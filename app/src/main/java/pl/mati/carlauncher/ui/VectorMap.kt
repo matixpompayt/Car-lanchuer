@@ -74,8 +74,16 @@ import pl.mati.carlauncher.data.RouteRepository
 private class VectorHolder(ctx: Context) {
     val view: MapView
     var map: MapLibreMap? = null
-    var style: Style? = null
+    private var styleRef: Style? = null
+    /**
+     * Wczytany styl mapy – null, gdy mapa została zamknięta albo wczytuje się nowy styl
+     * (stary obiekt wtedy już nie działa i każde jego użycie wywalało aplikację).
+     */
+    var style: Style?
+        get() = styleRef?.takeIf { !released && it.isFullyLoaded }
+        set(v) { styleRef = v }
     var ready by mutableStateOf(false)
+    private var released = false
     private val density = ctx.resources.displayMetrics.density
 
     init {
@@ -126,11 +134,12 @@ private class VectorHolder(ctx: Context) {
 
     private fun loadStyle(ctx: Context) {
         val m = map ?: return
-        if (ready) return
+        if (ready || released) return
         styleAt = android.os.SystemClock.uptimeMillis()
         pl.mati.carlauncher.data.Diag.mapState = "ładuje styl (próba ${styleTries + 1})"
         if (styleTries > 0) pl.mati.carlauncher.data.Diag.log("Mapa: ponawiam wczytanie (próba ${styleTries + 1}, sieć: ${pl.mati.carlauncher.data.Diag.netDesc})")
         m.setStyle(Style.Builder().fromUri(CarMapStyle.STYLE_URL)) { st ->
+            if (released) return@setStyle
             val ms = android.os.SystemClock.uptimeMillis() - styleAt
             pl.mati.carlauncher.data.Diag.mapState = "wczytana"
             pl.mati.carlauncher.data.Diag.log("Mapa: wczytana w ${ms} ms (próba ${styleTries + 1}, sieć: ${pl.mati.carlauncher.data.Diag.netDesc})")
@@ -138,9 +147,18 @@ private class VectorHolder(ctx: Context) {
         }
     }
 
+    /** Mapa znika z ekranu: anuluj wszystko, co czeka (render auta, ponowienia, powrót kamery). */
+    fun release() {
+        released = true
+        renderGen++
+        main.removeCallbacksAndMessages(null)
+        retryH.removeCallbacksAndMessages(null)
+        try { renderer.shutdownNow() } catch (_: Exception) {}
+    }
+
     /** Internet wrócił – gdy mapa wciąż pusta, wczytaj od razu. */
     fun retryNow() {
-        if (ready || map == null) return
+        if (released || ready || map == null) return
         retryH.removeCallbacks(retry)
         loadStyle(appCtx)
     }
@@ -283,19 +301,26 @@ private class VectorHolder(ctx: Context) {
 
     /** Renderuje model auta z 36 kątów (co 10°) dla bieżącego widoku 2D/3D – w tle. */
     fun renderCar() {
+        if (released) return
         val body = Prefs.carBody.value
         val paint = Prefs.carPaint.value
         val is3d = Prefs.map3d.value
         val elev = if (is3d) 32.0 else 90.0
         val size = ((if (is3d) 92 else 70) * density).toInt()
         val gen = ++renderGen
+        if (renderer.isShutdown) return
         renderer.execute {
             val faces = Model3D.car(body, paint)
             val frames = (0 until 36).map { i -> Model3D.carIcon(body, paint, i * 10.0, elev, size, faces) }
             main.post {
+                // mapa zamknięta / nowy styl w trakcie renderowania – te klatki już niepotrzebne
                 val st = style ?: return@post
                 if (gen != renderGen) return@post
-                frames.forEachIndexed { i, b -> st.addImage("car3d_$i", b) }
+                try {
+                    frames.forEachIndexed { i, b -> st.addImage("car3d_$i", b) }
+                } catch (_: Exception) {
+                    return@post
+                }
                 framesReady = true
                 updateMe()
             }
@@ -804,6 +829,7 @@ fun VectorMap(modifier: Modifier, full: Boolean = false) {
         lifecycle?.addObserver(observer)
         onDispose {
             lifecycle?.removeObserver(observer)
+            h.release()
             try {
                 h.view.onPause()
                 h.view.onStop()
