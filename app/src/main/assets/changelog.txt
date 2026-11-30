@@ -2,6 +2,10 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
+## next
+Powrót do 2.0-beta.18
+- Cofnięte zmiany z 2.0-beta.19 (optymalizacja) – na radiu zacinała się i wyłączała; aplikacja działa dokładnie jak w 2.0-beta.18
+
 ## 2.0-beta.19 · 2026-11-26
 Płynniej na radiu – nic nie usunięte
 - Cała aplikacja zbudowana z optymalizacją (R8): szybszy start, płynniejsze przewijanie i animacje, mniejszy plik aktualizacji
