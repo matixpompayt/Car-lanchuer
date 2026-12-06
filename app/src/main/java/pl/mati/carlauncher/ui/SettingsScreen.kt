@@ -939,6 +939,16 @@ private fun LazyListScope.carPage() {
             onClick = if (saved != null) ({ Prefs.setObdOil(null); mac?.let { ObdManager.start(it) }; Unit }) else null,
         ) { if (saved != null) Text("Szukaj od nowa", fontSize = 16.sp, color = LocalAccent.current) }
     }
+    item {
+        val mac by Prefs.obdMac.collectAsState()
+        val sup by ObdManager.supported.collectAsState()
+        if (mac != null) SettingRow(
+            "Podgląd danych z adaptera",
+            if (sup.isNotEmpty()) "${sup.size} wartości OBD2 z auta, bloki pomiarowe VAG (jak VCDS), konsola ELM327"
+            else "Wszystko, co przychodzi przez kostkę: OBD2, bloki VAG (jak VCDS), konsola ELM327",
+            onClick = { ObdViewer.open.value = true },
+        ) { Chevron() }
+    }
     item { SectionLabel("Dane z radia (CAN) – bez adaptera") }
     item {
         val maps by pl.mati.carlauncher.data.CanRepository.mappings.collectAsState()

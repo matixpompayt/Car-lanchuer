@@ -210,6 +210,7 @@ private fun Shell() {
         VolumeHud()
         ServiceAlertOverlay()
         CanScannerOverlay()
+        ObdViewerOverlay()
         VoiceOverlay()
         WhatsNewOverlay()
         CallOverlay()

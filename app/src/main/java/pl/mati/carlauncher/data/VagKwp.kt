@@ -7,7 +7,7 @@ import java.io.IOException
  * Każdy odczyt: otwarcie kanału do modułu → (sesja 10 89) → 21 [blok] → zamknięcie, potem powrót
  * ELM do zwykłego OBD2. Moduły: 0x01 silnik, 0x17 zegary.
  */
-internal object VagKwp {
+object VagKwp {
 
     /** Jedno pole bloku: wzór VAG + dwa bajty (a, b). */
     class Field(val formula: Int, val a: Int, val b: Int) {
@@ -19,7 +19,56 @@ internal object VagKwp {
                 else -> null
             }
 
-        override fun toString() = "f%02X a=%d b=%d".format(formula, a, b) + (tempC?.let { " (%.1f °C)".format(it) } ?: "")
+        /** Wartość i jednostka jak w VCDS (najczęstsze wzory VAG); nieznany wzór – null. */
+        fun decoded(): Pair<String, String>? {
+            fun n(v: Double, dec: Int = 1) = String.format(java.util.Locale("pl"), "%.${dec}f", v)
+            val A = a.toDouble()
+            val B = b.toDouble()
+            return when (formula) {
+                0x01 -> n(A * B / 5, 0) to "/min"
+                0x02 -> n(A * 0.002 * B) to "%"
+                0x03 -> n(A * B * 0.002) to "°"
+                0x04 -> n(kotlin.math.abs(B - 127) * 0.01 * A) to (if (b > 127) "° po GMP" else "° przed GMP")
+                0x05 -> n(A * (B - 100) * 0.1) to "°C"
+                0x06 -> n(A * B * 0.001, 2) to "V"
+                0x07 -> n(A * B * 0.01, 0) to "km/h"
+                0x08 -> n(A * B * 0.1) to ""
+                0x09 -> n((B - 127) * 0.02 * A) to "°"
+                0x0A -> (if (b == 0) "zimny" else "ciepły") to ""
+                0x0B -> n(0.0001 * A * (B - 128) + 1, 3) to ""
+                0x0C -> n(A * B * 0.001, 3) to "Ω"
+                0x0D -> n((B - 127) * 0.001 * A, 3) to "mm"
+                0x0E -> n(A * B * 0.005, 3) to "bar"
+                0x0F -> n(A * B * 0.01, 2) to "ms"
+                0x10 -> Integer.toBinaryString(0x100 or (b and a)).substring(1) to ""
+                0x11 -> "${a.toChar()}${b.toChar()}" to ""
+                0x12 -> n(A * B * 0.04, 0) to "mbar"
+                0x13 -> n(A * B * 0.01, 2) to "l"
+                0x14 -> n(A * (B - 128) / 128) to "%"
+                0x15 -> n(A * B * 0.001, 3) to "V"
+                0x16 -> n(A * B * 0.001, 3) to "ms"
+                0x17 -> n(B / 256 * A) to "%"
+                0x18 -> n(A * B * 0.001, 3) to "A"
+                0x19 -> n(B * 1.421 + A / 182, 2) to "g/s"
+                0x1A -> n(B - A, 0) to "°C"
+                0x1B -> n(kotlin.math.abs(B - 128) * 0.01 * A) to "°"
+                0x1C -> n(B - A, 0) to ""
+                0x1E -> n(B / 12 * A) to "°KW"
+                0x1F -> n(B / 2560 * A) to "°C"
+                0x21 -> n(if (a == 0) 100 * B else 100 * B / A) to "%"
+                0x22 -> n((B - 128) * 0.01 * A, 2) to "kW"
+                0x23 -> n(A * B * 0.01, 2) to "l/h"
+                0x24 -> n(A * 2560 + B * 10, 0) to "km"
+                0x27 -> n(B / 256 * A, 2) to "mg/h"
+                0x2C -> "%d:%02d".format(a, b) to "h"
+                0x36 -> (a * 256 + b).toString() to ""
+                0x37 -> n(A * B / 200, 2) to "s"
+                0x3C -> n((A * 256 + B) * 0.01, 2) to "s"
+                else -> null
+            }
+        }
+
+        override fun toString() = "f%02X a=%d b=%d".format(formula, a, b) + (decoded()?.let { (v, u) -> " = $v $u".trimEnd() } ?: "")
     }
 
     private class Frame(val id: Int, val d: IntArray)
@@ -28,7 +77,7 @@ internal object VagKwp {
      * Blok [group] z modułu [module]. Zwraca pola albo null (moduł nie odpowiada / nie ma bloku).
      * Zawsze przywraca ELM do trybu OBD2. [log] – opis kroków do dziennika (diagnostyka).
      */
-    suspend fun readGroup(io: ObdManager.ElmIo, module: Int, group: Int, log: (String) -> Unit): List<Field>? {
+    internal suspend fun readGroup(io: ObdManager.ElmIo, module: Int, group: Int, log: (String) -> Unit): List<Field>? {
         var open = false
         try {
             // TP2.0 działa tylko na CAN 11 bit / 500 kbit (protokół 6)

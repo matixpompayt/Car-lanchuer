@@ -2,6 +2,13 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
+## next
+Podgląd danych z adaptera OBD
+- Ustawienia → Samochód → „Podgląd danych z adaptera”: wszystko, co przychodzi przez kostkę ELM327
+- OBD2 na żywo: wersja adaptera, protokół auta i wszystkie wartości, które sterownik silnika podaje (nazwa, wartość, surowe bajty)
+- Bloki VAG jak w VCDS: wybierz sterownik (silnik, zegary, ABS, klima…) i numer bloku – odczyt raz albo na żywo; wartości liczone wzorami VAG, pod spodem surowy wzór i bajty
+- Konsola: komendy wysyłane do ELM327 i jego odpowiedzi
+
 ## 2.0-beta.22 · 2026-12-06
 Temperatura oleju z adaptera OBD
 - Nowy wskaźnik „Olej” na ekranie Auto (pojawia się, gdy adapter odczytuje temperaturę), kafel „Temperatura oleju (OBD)” do wyboru na ekranie głównym, wiersz w motywach VW i Sport

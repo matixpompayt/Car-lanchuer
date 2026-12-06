@@ -58,6 +58,39 @@ object ObdManager {
     /** Skąd jest temperatura oleju (opis do ustawień), null = jeszcze nie wiadomo. */
     val oilSource = MutableStateFlow<String?>(null)
 
+    // ---------- podgląd danych z adaptera ----------
+
+    /** Adapter: wersja (ATI) i protokół auta (ATDP). */
+    data class AdapterInfo(val version: String? = null, val protocol: String? = null)
+    val info = MutableStateFlow(AdapterInfo())
+    /** PIDy mode 01, które auto obsługuje (z map 0100/0120/…). */
+    val supported = MutableStateFlow<List<Int>>(emptyList())
+    /** Podgląd otwarty: odpytuj wszystkie obsługiwane PIDy i zapisuj konsolę. */
+    val explore = MutableStateFlow(false)
+    /** Ostatnie surowe bajty każdego PID-u (do podglądu) i czas odczytu. */
+    class PidRaw(val bytes: IntArray, val at: Long)
+    val pidValues = MutableStateFlow<Map<Int, PidRaw>>(emptyMap())
+    /** Konsola: ostatnie komendy i odpowiedzi ELM (tylko przy otwartym podglądzie). */
+    val console = MutableStateFlow<List<String>>(emptyList())
+
+    /** Ręczny odczyt bloku VAG z podglądu: moduł, blok, czy co chwilę (na żywo). */
+    data class VagReq(val module: Int, val group: Int, val live: Boolean)
+    class VagRead(val module: Int, val group: Int, val fields: List<VagKwp.Field>?, val error: String?, val at: Long)
+    val vagReq = MutableStateFlow<VagReq?>(null)
+    val vagResult = MutableStateFlow<VagRead?>(null)
+    /** Wszystkie odczytane bloki w tym połączeniu („moduł/blok” → pola), także z szukania oleju. */
+    val vagSeen = MutableStateFlow<Map<Pair<Int, Int>, List<VagKwp.Field>>>(emptyMap())
+
+    private fun seen(module: Int, group: Int, f: List<VagKwp.Field>) {
+        vagSeen.value = vagSeen.value + ((module to group) to f)
+    }
+
+    private fun addConsole(cmd: String, resp: String) {
+        val r = resp.replace("\r", " ").replace('\r', ' ').replace('\n', ' ').replace(Regex("\\s+"), " ").trim()
+        val t = String.format(java.util.Locale.US, "%tT", System.currentTimeMillis())
+        console.value = (console.value + "$t  > $cmd   < ${r.ifEmpty { "(nic)" }}").takeLast(120)
+    }
+
     /** Miejsce temperatury oleju w blokach VAG: moduł (adres VCDS), blok, pole (1–4). */
     private data class OilSrc(val module: Int, val group: Int, val field: Int) {
         fun key() = "%02X:%d:%d".format(module, group, field)
@@ -104,6 +137,11 @@ object ObdManager {
         status.value = Status.OFF
         message.value = null
         oilSource.value = null
+        info.value = AdapterInfo()
+        supported.value = emptyList()
+        pidValues.value = emptyMap()
+        vagSeen.value = emptyMap()
+        vagResult.value = null
         data.value = ObdData()
     }
 
@@ -115,6 +153,7 @@ object ObdManager {
                 val s = connect(mac)
                 socket = s
                 val io = ElmIo(s.inputStream, s.outputStream)
+                io.tap = { c, r -> if (explore.value) addConsole(c, r) }
                 initElm(io)
                 status.value = Status.CONNECTED
                 message.value = null
@@ -177,9 +216,29 @@ object ObdManager {
         }
         // Pierwsze zapytanie wymusza wykrycie protokołu (SEARCHING...)
         val r = io.cmd("0100", 15000)
-        if (pidBytes(r, "00") == null) {
-            throw IOException("ECU nie odpowiada – włącz zapłon")
+        val first = pidBytes(r, "00") ?: throw IOException("ECU nie odpowiada – włącz zapłon")
+        // do podglądu: wersja adaptera, protokół, obsługiwane PIDy (mapy 0100, 0120, 0140…)
+        try {
+            info.value = AdapterInfo(
+                io.cmd("ATI").lines().map { it.trim() }.lastOrNull { it.isNotEmpty() },
+                io.cmd("ATDP").lines().map { it.trim() }.lastOrNull { it.isNotEmpty() },
+            )
+        } catch (_: IOException) {
         }
+        val pids = ArrayList<Int>()
+        var map = first
+        var base = 0
+        while (true) {
+            for (i in 0 until 32) {
+                val byte = map.getOrNull(i / 8) ?: 0
+                if (byte and (0x80 shr (i % 8)) != 0) pids += base + i + 1
+            }
+            val next = base + 0x20
+            if (next > 0xC0 || !pids.contains(next)) break
+            map = try { pidBytes(io.cmd("01%02X".format(next)), "%02X".format(next)) } catch (_: IOException) { null } ?: break
+            base = next
+        }
+        supported.value = pids.filter { it % 0x20 != 0 }
     }
 
     private suspend fun poll(io: ElmIo) {
@@ -188,12 +247,17 @@ object ObdManager {
         var cycle = 0
         var d = ObdData()
 
+        val raws = HashMap<Int, PidRaw>()
+        var exploreIdx = 0
+        var vagNext = 0L
+
         suspend fun query(pid: String): IntArray? {
             if ((failures[pid] ?: 0) >= 3) return null // PID nieobsługiwany – pomijamy
             return try {
                 val bytes = pidBytes(io.cmd("01$pid"), pid)
                 timeouts = 0
                 failures[pid] = if (bytes == null) (failures[pid] ?: 0) + 1 else 0
+                if (bytes != null && explore.value) raws[pid.toInt(16)] = PidRaw(bytes, System.currentTimeMillis())
                 bytes
             } catch (e: IOException) {
                 if (++timeouts >= 3) throw e
@@ -212,6 +276,7 @@ object ObdManager {
             val src = oilSrc
             if (src != null) {
                 val t = VagKwp.readGroup(io, src.module, src.group) { if (oilFails == 0) vlog(it) }
+                    ?.also { seen(src.module, src.group, it) }
                     ?.getOrNull(src.field - 1)?.tempC?.takeIf { it in -40.0..170.0 }
                 if (t != null) {
                     oilFails = 0
@@ -231,6 +296,7 @@ object ObdManager {
             oilSource.value = "szukam…"
             for (c in OIL_CANDIDATES) {
                 val fields = VagKwp.readGroup(io, c.module, c.group) { vlog(it) } ?: continue
+                seen(c.module, c.group, fields)
                 vlog(c.label() + " → " + fields.joinToString(" | "))
                 val t = fields.getOrNull(c.field - 1)?.tempC?.takeIf { it in -40.0..170.0 } ?: continue
                 oilSrc = c
@@ -272,6 +338,27 @@ object ObdManager {
                 oilAt = System.currentTimeMillis() + 20_000
             }
 
+            // podgląd: po kolei pozostałe obsługiwane PIDy (2 na obieg), żeby widzieć wszystko z auta
+            if (explore.value) {
+                val all = supported.value.filter { it !in REGULAR }
+                repeat(minOf(2, all.size)) {
+                    val p = all[exploreIdx++ % all.size]
+                    query("%02X".format(p))
+                }
+                pidValues.value = HashMap(raws)
+                // ręczny odczyt bloku VAG
+                val vr = vagReq.value
+                if (vr != null && System.currentTimeMillis() >= vagNext) {
+                    var err: String? = null
+                    val f = VagKwp.readGroup(io, vr.module, vr.group) { err = it }
+                    if (f != null) seen(vr.module, vr.group, f)
+                    vagResult.value = VagRead(vr.module, vr.group, f, if (f == null) (err ?: "brak odpowiedzi") else null, System.currentTimeMillis())
+                    if (!vr.live) { if (vagReq.value == vr) vagReq.value = null } else vagNext = System.currentTimeMillis() + 1500
+                }
+            } else if (raws.isNotEmpty()) {
+                raws.clear()
+            }
+
             data.value = d
             cycle++
             delay(40)
@@ -298,8 +385,25 @@ object ObdManager {
         return null
     }
 
+    /** PIDy odpytywane zawsze (reszta tylko w podglądzie). */
+    private val REGULAR = setOf(0x0D, 0x0C, 0x0B, 0x05, 0x04, 0x33, 0x5C)
+
     internal class ElmIo(private val input: InputStream, private val output: OutputStream) {
+        /** Podgląd komend i odpowiedzi (konsola). */
+        var tap: ((String, String) -> Unit)? = null
+
         suspend fun cmd(command: String, timeoutMs: Long = 2500): String {
+            try {
+                val r = raw(command, timeoutMs)
+                tap?.invoke(command, r)
+                return r
+            } catch (e: IOException) {
+                tap?.invoke(command, "!! ${e.message}")
+                throw e
+            }
+        }
+
+        private suspend fun raw(command: String, timeoutMs: Long): String {
             while (input.available() > 0) input.read()
             output.write("$command\r".toByteArray(Charsets.US_ASCII))
             output.flush()
