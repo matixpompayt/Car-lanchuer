@@ -73,8 +73,22 @@ object ObdManager {
     /** Konsola: ostatnie komendy i odpowiedzi ELM (tylko przy otwartym podglądzie). */
     val console = MutableStateFlow<List<String>>(emptyList())
 
-    /** Ręczny odczyt bloku VAG z podglądu: moduł, blok, czy co chwilę (na żywo). */
-    data class VagReq(val module: Int, val group: Int, val live: Boolean)
+    /**
+     * Odczyt bloków VAG z podglądu: moduł, bloki (po kolei w jednym kanale), [live] – w kółko
+     * aż do zmiany, [scan] – przegląd wszystkich (pomija nieistniejące, pokazuje postęp).
+     */
+    data class VagReq(val module: Int, val groups: List<Int>, val live: Boolean, val scan: Boolean = false)
+    /** Skanowanie: (zrobione, wszystkie, znalezione). */
+    val vagProgress = MutableStateFlow<Triple<Int, Int, Int>?>(null)
+
+    /** Dane auta z OBD2: VIN, nazwa sterownika, numery kalibracji, kody błędów (zapisane i oczekujące). */
+    class CarInfo(
+        val vin: String?, val ecu: String?, val calIds: List<String>,
+        val dtc: List<String>, val pending: List<String>, val at: Long, val note: String? = null,
+    )
+    val carInfo = MutableStateFlow<CarInfo?>(null)
+    /** 1 = odczytaj dane auta i błędy, 2 = skasuj błędy (OBD2 04) i odczytaj od nowa. */
+    val infoReq = MutableStateFlow(0)
     class VagRead(val module: Int, val group: Int, val fields: List<VagKwp.Field>?, val error: String?, val at: Long)
     val vagReq = MutableStateFlow<VagReq?>(null)
     val vagResult = MutableStateFlow<VagRead?>(null)
@@ -142,6 +156,8 @@ object ObdManager {
         pidValues.value = emptyMap()
         vagSeen.value = emptyMap()
         vagResult.value = null
+        vagProgress.value = null
+        carInfo.value = null
         data.value = ObdData()
     }
 
@@ -249,7 +265,6 @@ object ObdManager {
 
         val raws = HashMap<Int, PidRaw>()
         var exploreIdx = 0
-        var vagNext = 0L
 
         suspend fun query(pid: String): IntArray? {
             if ((failures[pid] ?: 0) >= 3) return null // PID nieobsługiwany – pomijamy
@@ -346,15 +361,14 @@ object ObdManager {
                     query("%02X".format(p))
                 }
                 pidValues.value = HashMap(raws)
-                // ręczny odczyt bloku VAG
-                val vr = vagReq.value
-                if (vr != null && System.currentTimeMillis() >= vagNext) {
-                    var err: String? = null
-                    val f = VagKwp.readGroup(io, vr.module, vr.group) { err = it }
-                    if (f != null) seen(vr.module, vr.group, f)
-                    vagResult.value = VagRead(vr.module, vr.group, f, if (f == null) (err ?: "brak odpowiedzi") else null, System.currentTimeMillis())
-                    if (!vr.live) { if (vagReq.value == vr) vagReq.value = null } else vagNext = System.currentTimeMillis() + 1500
+                // dane auta i kody błędów (raz po otwarciu podglądu albo na żądanie)
+                val ir = infoReq.value
+                if (ir != 0 || carInfo.value == null) {
+                    infoReq.value = 0
+                    carInfo.value = readCarInfo(io, clear = ir == 2)
                 }
+                // bloki VAG – zwykłe OBD stoi, dopóki trwa odczyt / podgląd na żywo
+                vagReq.value?.let { runVag(io, it) }
             } else if (raws.isNotEmpty()) {
                 raws.clear()
             }
@@ -363,6 +377,122 @@ object ObdManager {
             cycle++
             delay(40)
         }
+    }
+
+    /** Bloki VAG w jednym otwartym kanale (szybko); kanał zerwany – otwiera od nowa. */
+    private suspend fun runVag(io: ElmIo, vr: VagReq) {
+        var err: String? = null
+        val log: (String) -> Unit = { err = it }
+        fun alive() = vagReq.value == vr && explore.value
+        var s = VagKwp.Session.open(io, vr.module, log)
+        if (s == null) {
+            vagResult.value = VagRead(vr.module, vr.groups.firstOrNull() ?: 0, null, err ?: "sterownik nie odpowiada", System.currentTimeMillis())
+            if (vagReq.value == vr) vagReq.value = null
+            return
+        }
+        var found = 0
+        var fails = 0
+        try {
+            do {
+                for ((i, g) in vr.groups.withIndex()) {
+                    if (!alive()) return
+                    if (vr.scan) vagProgress.value = Triple(i, vr.groups.size, found)
+                    when (val r = s!!.read(g)) {
+                        is VagKwp.Read.Ok -> {
+                            fails = 0
+                            if (r.fields.isNotEmpty()) { seen(vr.module, g, r.fields); found++ }
+                            if (!vr.scan) vagResult.value = VagRead(vr.module, g, r.fields, null, System.currentTimeMillis())
+                        }
+                        is VagKwp.Read.Missing -> {
+                            fails = 0
+                            if (!vr.scan) vagResult.value = VagRead(vr.module, g, null, "sterownik nie ma bloku %03d".format(g), System.currentTimeMillis())
+                        }
+                        VagKwp.Read.Fail -> {
+                            // kanał zerwany – otwórz od nowa (najwyżej 3 razy pod rząd)
+                            s.close()
+                            if (++fails > 3) {
+                                vagResult.value = VagRead(vr.module, g, null, err ?: "sterownik przestał odpowiadać", System.currentTimeMillis())
+                                return
+                            }
+                            s = VagKwp.Session.open(io, vr.module, log) ?: run {
+                                vagResult.value = VagRead(vr.module, g, null, err ?: "sterownik nie odpowiada", System.currentTimeMillis())
+                                return
+                            }
+                        }
+                    }
+                }
+            } while (vr.live && alive())
+            if (vr.scan) vagProgress.value = Triple(vr.groups.size, vr.groups.size, found)
+        } finally {
+            s?.close()
+            if (!vr.live && vagReq.value == vr) vagReq.value = null
+        }
+    }
+
+    /** Odpowiedzi ELM na zapytanie OBD2 – każda wiadomość osobno (także wieloramkowe „0: 1: 2:”). */
+    private fun messages(raw: String): List<IntArray> {
+        val up = raw.uppercase()
+        if (listOf("NO DATA", "ERROR", "UNABLE", "STOPPED", "?").any { up.contains(it) }) return emptyList()
+        val out = ArrayList<IntArray>()
+        var cur: StringBuilder? = null
+        fun flush() { cur?.let { if (it.length >= 2) out += hexBytes(it.toString()) }; cur = null }
+        for (line in up.replace("SEARCHING...", "").split('\r', '\n').map { it.replace(" ", "").trim() }.filter { it.isNotEmpty() }) {
+            val c = line.indexOf(':')
+            when {
+                c in 1..2 -> {
+                    // ramka wieloramkowej odpowiedzi: „0:” zaczyna nową wiadomość
+                    if (line.substring(0, c) == "0") flush()
+                    if (cur == null) cur = StringBuilder()
+                    cur!!.append(line.substring(c + 1))
+                }
+                line.length <= 3 -> flush() // sama długość przed ramkami (np. „014”)
+                else -> { flush(); out += hexBytes(line) }
+            }
+        }
+        flush()
+        return out
+    }
+
+    private fun hexBytes(h: String): IntArray {
+        val clean = h.filter { it in '0'..'9' || it in 'A'..'F' }
+        return IntArray(clean.length / 2) { clean.substring(it * 2, it * 2 + 2).toInt(16) }
+    }
+
+    private fun ascii(b: List<Int>) = b.filter { it in 0x20..0x7E }.map { it.toChar() }.joinToString("").trim()
+
+    /** Kod błędu OBD2 z dwóch bajtów (np. 01 33 → P0133). */
+    private fun dtc(b0: Int, b1: Int) = "%c%d%X%02X".format("PCBU"[b0 shr 6], (b0 shr 4) and 3, b0 and 0xF, b1)
+
+    private fun dtcs(msgs: List<IntArray>, mode: Int): List<String> {
+        val out = LinkedHashSet<String>()
+        for (m in msgs) {
+            if (m.isEmpty() || m[0] != mode) continue
+            // CAN: drugi bajt = liczba kodów
+            val start = if (m.size >= 2 && (m.size - 2) == m[1] * 2) 2 else 1
+            var i = start
+            while (i + 1 < m.size) {
+                if (m[i] != 0 || m[i + 1] != 0) out += dtc(m[i], m[i + 1])
+                i += 2
+            }
+        }
+        return out.toList()
+    }
+
+    private suspend fun readCarInfo(io: ElmIo, clear: Boolean): CarInfo {
+        var note: String? = null
+        if (clear) {
+            note = try {
+                if (io.cmd("04", 5000).uppercase().replace(" ", "").contains("44")) "Błędy skasowane" else "Sterownik nie skasował błędów (włącz zapłon, zgaś silnik)"
+            } catch (e: IOException) { "Kasowanie: ${e.message}" }
+        }
+        suspend fun ask(c: String) = try { messages(io.cmd(c, 5000)) } catch (_: IOException) { emptyList() }
+        val vin = ask("0902").firstOrNull { it.size > 3 && it[0] == 0x49 && it[1] == 0x02 }?.let { ascii(it.drop(3)).takeLast(17) }
+        val ecu = ask("090A").firstOrNull { it.size > 3 && it[0] == 0x49 && it[1] == 0x0A }?.let { ascii(it.drop(3)).trim('-', ' ') }
+        val cal = ask("0904").filter { it.size > 3 && it[0] == 0x49 && it[1] == 0x04 }
+            .flatMap { m -> m.drop(3).chunked(16).map { ascii(it) } }.filter { it.isNotEmpty() }
+        val stored = dtcs(ask("03"), 0x43)
+        val pending = dtcs(ask("07"), 0x47)
+        return CarInfo(vin?.ifEmpty { null }, ecu?.ifEmpty { null }, cal, stored, pending, System.currentTimeMillis(), note)
     }
 
     /** Wyciąga bajty danych z odpowiedzi "41 xx AA BB ..." (spacje wyłączone przez ATS0). */

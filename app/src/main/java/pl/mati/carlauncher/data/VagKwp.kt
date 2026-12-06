@@ -73,56 +73,51 @@ object VagKwp {
 
     private class Frame(val id: Int, val d: IntArray)
 
+    /** Wynik odczytu bloku w otwartym kanale. */
+    sealed class Read {
+        class Ok(val fields: List<Field>) : Read()
+        /** Moduł odpowiedział, ale takiego bloku nie ma (odmowa KWP 7F). */
+        class Missing(val code: Int) : Read()
+        /** Brak odpowiedzi / kanał zerwany – trzeba otworzyć od nowa. */
+        object Fail : Read()
+    }
+
     /**
-     * Blok [group] z modułu [module]. Zwraca pola albo null (moduł nie odpowiada / nie ma bloku).
-     * Zawsze przywraca ELM do trybu OBD2. [log] – opis kroków do dziennika (diagnostyka).
+     * Otwarty kanał TP2.0 do jednego modułu – wiele bloków po kolei bez ponownego łączenia
+     * (ok. 0,2 s na blok zamiast ok. 1 s). Na koniec [close] – wraca ELM do zwykłego OBD2.
      */
-    internal suspend fun readGroup(io: ObdManager.ElmIo, module: Int, group: Int, log: (String) -> Unit): List<Field>? {
-        var open = false
-        try {
-            // TP2.0 działa tylko na CAN 11 bit / 500 kbit (protokół 6)
-            val dp = io.cmd("ATDPN").uppercase()
-            if (!dp.contains("6")) { log("protokół $dp – nie CAN 500k, pomijam"); return null }
-            io.cmd("ATH1")
-            io.cmd("ATCAF0")
-            io.cmd("ATSH200")
-            io.cmd("ATCRA%03X".format(0x200 + module))
-            // 1) kanał: [moduł] C0, nadajemy dowolnie (00 10 = „wybierz”), odbieramy na 0x300, KWP (01)
-            val setup = frames(io.cmd("%02XC00010000301".format(module) + "1", 1500))
-                .firstOrNull { it.id == 0x200 + module && it.d.size >= 6 && it.d[1] == 0xD0 }
-                ?: run { log("moduł %02X: brak kanału TP2.0".format(module)); return null }
-            val rx = setup.d[2] or ((setup.d[3] and 0x07) shl 8)
-            val tx = setup.d[4] or ((setup.d[5] and 0x07) shl 8)
-            open = true
-            io.cmd("ATSH%03X".format(tx))
-            io.cmd("ATCRA%03X".format(rx))
-            // 2) parametry kanału
-            frames(io.cmd("A00F8AFF32FF1", 1000)).firstOrNull { it.id == rx && it.d.isNotEmpty() && it.d[0] == 0xA1 }
-                ?: run { log("moduł %02X: brak parametrów kanału".format(module)); return null }
-            var seq = 0
+    internal class Session private constructor(
+        private val io: ObdManager.ElmIo,
+        val module: Int,
+        private val rx: Int,
+        private val log: (String) -> Unit,
+    ) {
+        private var seq = 0
+        private var closed = false
 
-            suspend fun request(kwp: IntArray, expectLen: Int): IntArray? {
-                val frame = intArrayOf(0x10 or seq, 0, kwp.size) + kwp
-                seq = (seq + 1) and 0x0F
-                // ACK modułu + ramki odpowiedzi (pierwsza: 2 bajty długości + 5 danych, kolejne po 7)
-                val expect = 1 + (expectLen + 2 + 6) / 7
-                val got = frames(io.cmd(hex(frame) + "%X".format(expect.coerceAtMost(15)), 2500)).filter { it.id == rx }
-                val res = collect(got)
-                if (res.ackSeq >= 0) {
-                    // potwierdzenie ostatniej ramki modułu (inaczej moduł zamknie kanał)
-                    try { io.cmd("%02X".format(0xB0 or ((res.ackSeq + 1) and 0x0F)), 1000) } catch (_: IOException) {}
-                }
-                return res.data
+        private suspend fun request(kwp: IntArray, expectLen: Int): IntArray? {
+            val frame = intArrayOf(0x10 or seq, 0, kwp.size) + kwp
+            seq = (seq + 1) and 0x0F
+            // ACK modułu + ramki odpowiedzi (pierwsza: 2 bajty długości + 5 danych, kolejne po 7)
+            val expect = 1 + (expectLen + 2 + 6) / 7
+            val got = frames(io.cmd(hex(frame) + "%X".format(expect.coerceAtMost(15)), 2500)).filter { it.id == rx }
+            val res = collect(got)
+            if (res.ackSeq >= 0) {
+                // potwierdzenie ostatniej ramki modułu (inaczej moduł zamknie kanał)
+                try { io.cmd("%02X".format(0xB0 or ((res.ackSeq + 1) and 0x0F)), 1000) } catch (_: IOException) {}
             }
+            return res.data
+        }
 
-            // 3) sesja diagnostyczna (jak VCDS); brak zgody nie przeszkadza w odczycie bloków
-            request(intArrayOf(0x10, 0x89), 2)
-            // 4) blok pomiarowy
-            val r = request(intArrayOf(0x21, group), 14)
-            if (r == null) { log("moduł %02X blok %03d: brak odpowiedzi".format(module, group)); return null }
+        suspend fun read(group: Int): Read {
+            if (closed) return Read.Fail
+            val r = try { request(intArrayOf(0x21, group), 14) } catch (e: IOException) {
+                log("moduł %02X: ${e.message}".format(module)); null
+            } ?: run { log("moduł %02X blok %03d: brak odpowiedzi".format(module, group)); return Read.Fail }
+            if (r.size >= 3 && r[0] == 0x7F) return Read.Missing(r[2])
             if (r.size < 2 || r[0] != 0x61 || r[1] != group) {
                 log("moduł %02X blok %03d: odpowiedź %s".format(module, group, hex(r)))
-                return null
+                return Read.Missing(-1)
             }
             val fields = ArrayList<Field>()
             var i = 2
@@ -130,15 +125,69 @@ object VagKwp {
                 fields += Field(r[i], r[i + 1], r[i + 2])
                 i += 3
             }
-            return fields
-        } catch (e: IOException) {
-            log("moduł %02X: ${e.message}".format(module))
-            return null
-        } finally {
-            if (open) try { io.cmd("A81", 500) } catch (_: Exception) {}
-            // z powrotem zwykłe OBD2
-            for (c in listOf("ATCAF1", "ATH0", "ATSH7DF", "ATAR")) try { io.cmd(c) } catch (_: Exception) {}
+            return Read.Ok(fields)
         }
+
+        suspend fun close() {
+            if (closed) return
+            closed = true
+            try { io.cmd("A81", 500) } catch (_: Exception) {}
+            restoreObd(io)
+        }
+
+        companion object {
+            /** Otwiera kanał do modułu (adres VCDS: 01 silnik, 17 zegary…); null = moduł nie odpowiada. */
+            suspend fun open(io: ObdManager.ElmIo, module: Int, log: (String) -> Unit): Session? {
+                var ok = false
+                try {
+                    // TP2.0 działa tylko na CAN 11 bit / 500 kbit (protokół 6)
+                    val dp = io.cmd("ATDPN").uppercase()
+                    if (!dp.contains("6")) { log("protokół $dp – nie CAN 500k, pomijam"); return null }
+                    io.cmd("ATH1")
+                    io.cmd("ATCAF0")
+                    io.cmd("ATSH200")
+                    io.cmd("ATCRA%03X".format(0x200 + module))
+                    // kanał: [moduł] C0, nadajemy dowolnie (00 10 = „wybierz”), odbieramy na 0x300, KWP (01)
+                    val setup = frames(io.cmd("%02XC00010000301".format(module) + "1", 1500))
+                        .firstOrNull { it.id == 0x200 + module && it.d.size >= 6 && it.d[1] == 0xD0 }
+                        ?: run { log("moduł %02X: brak kanału TP2.0".format(module)); return null }
+                    val rx = setup.d[2] or ((setup.d[3] and 0x07) shl 8)
+                    val tx = setup.d[4] or ((setup.d[5] and 0x07) shl 8)
+                    io.cmd("ATSH%03X".format(tx))
+                    io.cmd("ATCRA%03X".format(rx))
+                    frames(io.cmd("A00F8AFF32FF1", 1000)).firstOrNull { it.id == rx && it.d.isNotEmpty() && it.d[0] == 0xA1 }
+                        ?: run { log("moduł %02X: brak parametrów kanału".format(module)); return null }
+                    val s = Session(io, module, rx, log)
+                    // sesja diagnostyczna (jak VCDS); brak zgody nie przeszkadza w odczycie bloków
+                    s.request(intArrayOf(0x10, 0x89), 2)
+                    ok = true
+                    return s
+                } catch (e: IOException) {
+                    log("moduł %02X: ${e.message}".format(module))
+                    return null
+                } finally {
+                    if (!ok) {
+                        try { io.cmd("A81", 500) } catch (_: Exception) {}
+                        restoreObd(io)
+                    }
+                }
+            }
+        }
+    }
+
+    /** Jeden blok: otwórz kanał, odczytaj, zamknij. */
+    internal suspend fun readGroup(io: ObdManager.ElmIo, module: Int, group: Int, log: (String) -> Unit): List<Field>? {
+        val s = Session.open(io, module, log) ?: return null
+        try {
+            return (s.read(group) as? Read.Ok)?.fields
+        } finally {
+            s.close()
+        }
+    }
+
+    /** Z powrotem zwykłe OBD2. */
+    private suspend fun restoreObd(io: ObdManager.ElmIo) {
+        for (c in listOf("ATCAF1", "ATH0", "ATSH7DF", "ATAR")) try { io.cmd(c) } catch (_: Exception) {}
     }
 
     private class Collected(val data: IntArray?, val last: Boolean, val ackSeq: Int)

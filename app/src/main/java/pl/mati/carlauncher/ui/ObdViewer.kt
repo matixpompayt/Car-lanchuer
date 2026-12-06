@@ -179,9 +179,10 @@ private fun PidsTab() {
     val vals by ObdManager.pidValues.collectAsState()
     val rows = remember(sup) { sup.chunked(3) }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { CarInfoCard() }
         item {
             Text(
-                "Wszystko, co sterownik silnika podaje przez standardowe OBD2. Każda wartość odświeża się po kolei co kilka sekund.",
+                "Wszystko, co sterownik silnika podaje przez standardowe OBD2 (tyle udostępnia – więcej danych jest w zakładce „Bloki VAG”). Każda wartość odświeża się po kolei co kilka sekund.",
                 fontSize = 15.sp, color = CarColors.Muted,
             )
         }
@@ -211,7 +212,61 @@ private fun PidsTab() {
     }
 }
 
+@Composable
+private fun CarInfoCard() {
+    val ci by ObdManager.carInfo.collectAsState()
+    var askClear by remember { mutableStateOf(false) }
+    CarCard(Modifier.fillMaxWidth(), radius = 20.dp) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Auto (OBD2)", fontSize = 16.sp, color = CarColors.Muted)
+                    val c = ci
+                    if (c == null) Text("Czytam VIN i kody błędów…", fontSize = 20.sp, color = CarColors.Text)
+                    else {
+                        Text("VIN: ${c.vin ?: "—"}", fontSize = 20.sp, fontFamily = FontFamily.Monospace, color = CarColors.Text)
+                        listOfNotNull(c.ecu?.let { "Sterownik: $it" }, c.calIds.takeIf { it.isNotEmpty() }?.let { "Kalibracja: ${it.joinToString(", ")}" })
+                            .forEach { Text(it, fontSize = 15.sp, color = CarColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    }
+                }
+                SecondaryButton("Odśwież", { ObdManager.infoReq.value = 1 }, height = 48.dp)
+                Spacer(Modifier.width(10.dp))
+                SecondaryButton("Skasuj błędy", { askClear = true }, height = 48.dp, icon = Icons.Rounded.Delete)
+            }
+            ci?.let { c ->
+                val codes = c.dtc.map { it to false } + c.pending.filter { it !in c.dtc }.map { it to true }
+                Text(
+                    if (codes.isEmpty()) "Błędy silnika (OBD2): brak" else "Błędy silnika (OBD2): " + codes.joinToString("   ") { (code, pend) -> if (pend) "$code (oczekujący)" else code },
+                    fontSize = 18.sp, fontFamily = FontFamily.Monospace,
+                    color = if (codes.isEmpty()) CarColors.Green else CarColors.Orange,
+                )
+                c.note?.let { Text(it, fontSize = 15.sp, color = LocalAccent.current) }
+            }
+            if (askClear) {
+                // potwierdzenie na miejscu (panel byłby schowany pod podglądem)
+                Text(
+                    "Skasować błędy silnika? Zgaśnie kontrolka, ale skasują się też testy gotowości (readiness) – auto musi potem przejechać kilka cykli. Najlepiej przy włączonym zapłonie i zgaszonym silniku.",
+                    fontSize = 15.sp, color = CarColors.Orange,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SecondaryButton("Anuluj", { askClear = false }, height = 48.dp)
+                    SecondaryButton("Tak, skasuj", { ObdManager.infoReq.value = 2; askClear = false }, height = 48.dp, icon = Icons.Rounded.Delete)
+                }
+            }
+        }
+    }
+}
+
 // ---------- bloki VAG ----------
+
+/** Typowe bloki silnika TDI (PD / EDC16) z opisami pól jak w VCDS. */
+private val ENGINE_LIVE = listOf(
+    11 to listOf("Obroty", "Doładowanie zadane", "Doładowanie rzeczywiste", "Zawór N75"),
+    3 to listOf("Obroty", "MAF zadany", "MAF rzeczywisty", "Zawór EGR (N18)"),
+    8 to listOf("Obroty", "Dawka – żądanie kierowcy", "Dawka – limit obrotów", "Dawka – limit MAF"),
+    10 to listOf("MAF", "Ciśnienie atmosferyczne", "Ciśnienie w kolektorze", "Pedał gazu"),
+    13 to listOf("Równomierność cyl. 1", "Równomierność cyl. 2", "Równomierność cyl. 3", "Równomierność cyl. 4"),
+)
 
 private val MODULES = listOf(0x01 to "Silnik", 0x17 to "Zegary", 0x03 to "ABS", 0x08 to "Klima", 0x19 to "Gateway", 0x09 to "Elektronika")
 
@@ -220,10 +275,13 @@ private fun VagTab() {
     val req by ObdManager.vagReq.collectAsState()
     val res by ObdManager.vagResult.collectAsState()
     val seenMap by ObdManager.vagSeen.collectAsState()
-    var module by remember { mutableIntStateOf(0x17) }
-    var group by remember { mutableIntStateOf(50) }
-    val live = req?.live == true
-    val busy = req != null && !live
+    val prog by ObdManager.vagProgress.collectAsState()
+    var module by remember { mutableIntStateOf(0x01) }
+    var group by remember { mutableIntStateOf(11) }
+    val engineLive = req?.let { it.live && it.module == 0x01 && it.groups == ENGINE_LIVE.map { e -> e.first } } == true
+    val live = req?.live == true && !engineLive
+    val scanning = req?.scan == true
+    val busy = req != null && !req!!.live && !scanning
 
     LazyColumn(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
@@ -232,6 +290,25 @@ private fun VagTab() {
                 fontSize = 15.sp, color = CarColors.Muted,
             )
         }
+        // silnik na żywo: doładowanie, MAF, dawka, równomierność – kilka bloków naraz, z opisami
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Silnik na żywo", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = CarColors.Text)
+                    Text("Bloki 011, 003, 008, 010, 013 z sterownika silnika – odświeżanie ok. co 1 s. Opisy pól typowe dla TDI.", fontSize = 14.sp, color = CarColors.Muted)
+                }
+                CarChip(if (engineLive) "Zatrzymaj" else "Start", engineLive, {
+                    ObdManager.vagReq.value = if (engineLive) null else ObdManager.VagReq(0x01, ENGINE_LIVE.map { it.first }, live = true)
+                }, icon = Icons.Rounded.PlayArrow)
+            }
+        }
+        if (engineLive || ENGINE_LIVE.any { seenMap.containsKey(0x01 to it.first) }) {
+            items(ENGINE_LIVE) { (g, names) ->
+                val f = seenMap[0x01 to g]
+                LabeledBlock("Silnik · blok %03d".format(g), names, f)
+            }
+        }
+        item { Spacer(Modifier.height(6.dp)) }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 MODULES.forEach { (m, name) -> CarChip("%02X %s".format(m, name), module == m, { module = m }) }
@@ -246,18 +323,34 @@ private fun VagTab() {
                 listOf(1, 2, 3, 4, 50, 125).forEach { g -> CarChip("%03d".format(g), group == g, { group = g }) }
                 Spacer(Modifier.weight(1f))
                 SecondaryButton(if (busy) "Czytam…" else "Odczytaj", {
-                    if (!busy) ObdManager.vagReq.value = ObdManager.VagReq(module, group, live = false)
+                    if (!busy) ObdManager.vagReq.value = ObdManager.VagReq(module, listOf(group), live = false)
                 }, height = 56.dp, icon = Icons.Rounded.PlayArrow)
                 CarChip("Na żywo", live, {
-                    ObdManager.vagReq.value = if (live) null else ObdManager.VagReq(module, group, live = true)
+                    ObdManager.vagReq.value = if (live) null else ObdManager.VagReq(module, listOf(group), live = true)
                 })
+            }
+        }
+        // przegląd wszystkich bloków sterownika (jak lista w VCDS) – ok. 0,2 s na blok
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                SecondaryButton(if (scanning) "Zatrzymaj skanowanie" else "Skanuj wszystkie bloki %02X".format(module), {
+                    ObdManager.vagReq.value = if (scanning) null else ObdManager.VagReq(module, (1..255).toList(), live = false, scan = true)
+                }, height = 52.dp)
+                prog?.let { (done, all, found) ->
+                    Text(
+                        (if (scanning) "Blok $done z $all" else "Skanowanie zakończone") + " · znalezione: $found",
+                        fontSize = 16.sp, color = CarColors.Muted,
+                    )
+                }
             }
         }
         // zmiana bloku w trybie na żywo – czytaj nowy
         item {
             LaunchedEffect(module, group) {
                 val r = ObdManager.vagReq.value
-                if (r != null && r.live && (r.module != module || r.group != group)) ObdManager.vagReq.value = ObdManager.VagReq(module, group, true)
+                if (r != null && r.live && !engineLive && (r.module != module || r.groups != listOf(group))) {
+                    ObdManager.vagReq.value = ObdManager.VagReq(module, listOf(group), true)
+                }
             }
             res?.let { r -> BlockCard("Sterownik %02X · blok %03d".format(r.module, r.group) + if (live) " · na żywo" else "", r.fields, r.error) }
         }
@@ -274,6 +367,28 @@ private fun VagTab() {
                         f.joinToString("   ") { fd -> fd.decoded()?.let { (v, u) -> "$v $u".trim() } ?: "f%02X %d/%d".format(fd.formula, fd.a, fd.b) },
                         fontSize = 16.sp, color = CarColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
+                }
+            }
+        }
+    }
+}
+
+/** Blok z opisami pól (silnik na żywo). */
+@Composable
+private fun LabeledBlock(title: String, names: List<String>, fields: List<pl.mati.carlauncher.data.VagKwp.Field>?) {
+    CarCard(Modifier.fillMaxWidth(), radius = 18.dp) {
+        Column(Modifier.padding(horizontal = 18.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(title, fontSize = 14.sp, color = CarColors.Dim)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                names.forEachIndexed { i, n ->
+                    val d = fields?.getOrNull(i)?.decoded()
+                    Column(Modifier.weight(1f)) {
+                        Text(n, fontSize = 14.sp, color = CarColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            Text(d?.first ?: "--", fontFamily = Condensed, fontSize = 30.sp, color = CarColors.Text, maxLines = 1)
+                            if (!d?.second.isNullOrEmpty()) Text(" ${d!!.second}", fontSize = 14.sp, color = CarColors.Muted, modifier = Modifier.padding(bottom = 4.dp))
+                        }
+                    }
                 }
             }
         }
