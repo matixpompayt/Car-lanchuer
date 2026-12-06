@@ -109,6 +109,7 @@ fun HomeVw() {
             VwMfa(
                 listOf(
                     "PŁYN CHŁ." to (d.coolant?.let { "$it °C" } ?: "--"),
+                ) + listOfNotNull(d.oil?.let { "OLEJ" to "$it °C" }) + listOf(
                     "NAPIĘCIE" to (d.voltage?.let { String.format(PL, "%.1f V", it) } ?: "--"),
                     "DOŁADOWANIE" to (d.boostBar?.let { String.format(PL, "%.1f bar", it) } ?: "--"),
                     "OGRANICZENIE" to (lim?.let { "$it km/h" } ?: "--"),
@@ -242,6 +243,7 @@ fun HomeSport() {
             TelemetryBar("OBROTY", d.rpm?.toFloat(), 0f, 4500f, d.rpm?.toString() ?: "--", "obr/min", 4000f)
             TelemetryBar("DOŁADOWANIE", d.boostBar, 0f, 2f, d.boostBar?.let { String.format(PL, "%.2f", it) } ?: "--", "bar", null)
             TelemetryBar("PŁYN CHŁODZĄCY", d.coolant?.toFloat(), 40f, 120f, d.coolant?.toString() ?: "--", "°C", 105f)
+            d.oil?.let { TelemetryBar("OLEJ", it.toFloat(), 40f, 140f, it.toString(), "°C", 130f) }
             TelemetryBar("NAPIĘCIE", d.voltage, 11f, 15f, d.voltage?.let { String.format(PL, "%.1f", it) } ?: "--", "V", null)
             Spacer(Modifier.weight(1f))
             MiniPlayer(Modifier.fillMaxWidth().height(80.dp))

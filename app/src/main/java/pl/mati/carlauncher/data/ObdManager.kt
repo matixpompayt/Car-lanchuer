@@ -17,6 +17,7 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.UUID
+import kotlin.math.roundToInt
 
 /**
  * ELM327 po Bluetooth Classic (SPP). Odpytuje standardowe PIDy OBD2 (mode 01).
@@ -35,6 +36,8 @@ object ObdManager {
         val mapKpa: Int? = null,
         val baroKpa: Int? = null,
         val voltage: Float? = null,
+        /** Temperatura oleju: PID 5C albo blok pomiarowy VAG (zegary / silnik). */
+        val oil: Int? = null,
         // tylko z radia (dekoder CAN)
         val outside: Int? = null,
         val fuelPct: Int? = null,
@@ -52,6 +55,36 @@ object ObdManager {
     val status = MutableStateFlow(Status.OFF)
     val data = MutableStateFlow(ObdData())
     val message = MutableStateFlow<String?>(null)
+    /** Skąd jest temperatura oleju (opis do ustawień), null = jeszcze nie wiadomo. */
+    val oilSource = MutableStateFlow<String?>(null)
+
+    /** Miejsce temperatury oleju w blokach VAG: moduł (adres VCDS), blok, pole (1–4). */
+    private data class OilSrc(val module: Int, val group: Int, val field: Int) {
+        fun key() = "%02X:%d:%d".format(module, group, field)
+        fun label() = when (module) {
+            0x17 -> "zegary (17)"
+            0x01 -> "silnik (01)"
+            else -> "moduł %02X".format(module)
+        } + " · blok %03d, pole %d".format(group, field)
+
+        companion object {
+            fun parse(s: String?): OilSrc? = try {
+                s?.split(':')?.takeIf { it.size == 3 }?.let { OilSrc(it[0].toInt(16), it[1].toInt(), it[2].toInt()) }
+            } catch (_: Exception) { null }
+        }
+    }
+
+    /**
+     * Gdzie szukać, po kolei: zegary (czujnik poziomu/temperatury oleju G266 jest podłączony do zegarów
+     * w PQ35 – Touran/Golf 5), potem bloki silnika z temperaturą oleju w innych sterownikach.
+     */
+    private val OIL_CANDIDATES = listOf(
+        OilSrc(0x17, 50, 3),
+        OilSrc(0x17, 3, 3),
+        OilSrc(0x01, 29, 1),
+        OilSrc(0x01, 134, 1),
+        OilSrc(0x01, 7, 2),
+    )
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var job: Job? = null
@@ -70,6 +103,7 @@ object ObdManager {
         closeSocket()
         status.value = Status.OFF
         message.value = null
+        oilSource.value = null
         data.value = ObdData()
     }
 
@@ -167,6 +201,49 @@ object ObdManager {
             }
         }
 
+        // temperatura oleju z bloków VAG (gdy auto nie ma PID 5C) – co 20 s, odczyt trwa ok. 1 s
+        var oilSrc = OilSrc.parse(Prefs.obdOil.value)
+        var oilSearched = false
+        var oilFails = 0
+        var oilAt = System.currentTimeMillis() + 3_000
+        fun vlog(m: String) = Diag.log("OBD olej: $m")
+
+        suspend fun vagOil(): Int? {
+            val src = oilSrc
+            if (src != null) {
+                val t = VagKwp.readGroup(io, src.module, src.group) { if (oilFails == 0) vlog(it) }
+                    ?.getOrNull(src.field - 1)?.tempC?.takeIf { it in -40.0..170.0 }
+                if (t != null) {
+                    oilFails = 0
+                    oilSource.value = src.label()
+                    return t.roundToInt()
+                }
+                if (++oilFails >= 5) {
+                    // zapisane miejsce przestało działać – poszukaj od nowa
+                    vlog("${src.label()} nie odpowiada – szukam od nowa")
+                    oilSrc = null
+                    Prefs.setObdOil(null)
+                }
+                return null
+            }
+            if (oilSearched) return null
+            oilSearched = true
+            oilSource.value = "szukam…"
+            for (c in OIL_CANDIDATES) {
+                val fields = VagKwp.readGroup(io, c.module, c.group) { vlog(it) } ?: continue
+                vlog(c.label() + " → " + fields.joinToString(" | "))
+                val t = fields.getOrNull(c.field - 1)?.tempC?.takeIf { it in -40.0..170.0 } ?: continue
+                oilSrc = c
+                Prefs.setObdOil(c.key())
+                oilSource.value = c.label()
+                Diag.log("OBD: temperatura oleju – ${c.label()} (${t.roundToInt()} °C)")
+                return t.roundToInt()
+            }
+            oilSource.value = "nie znaleziono w zegarach ani w silniku"
+            Diag.log("OBD: temperatury oleju nie znaleziono (szczegóły wyżej w dzienniku)")
+            return null
+        }
+
         while (currentCoroutineContext().isActive) {
             query("0D")?.let { d = d.copy(speed = it[0]) }
             query("0C")?.let { if (it.size >= 2) d = d.copy(rpm = (it[0] * 256 + it[1]) / 4) }
@@ -185,6 +262,14 @@ object ObdManager {
             }
             if (cycle % 50 == 0) {
                 query("33")?.let { d = d.copy(baroKpa = it[0]) }
+            }
+            // olej: najpierw standardowy PID 5C; gdy auto go nie ma – bloki VAG (jak w VCDS)
+            if (cycle % 25 == 0 && (failures["5C"] ?: 0) < 3) {
+                query("5C")?.let { d = d.copy(oil = it[0] - 40); oilSource.value = "OBD2 (PID 5C)" }
+            } else if ((failures["5C"] ?: 0) >= 3 && System.currentTimeMillis() >= oilAt) {
+                val t = vagOil()
+                if (t != null) d = d.copy(oil = t)
+                oilAt = System.currentTimeMillis() + 20_000
             }
 
             data.value = d
@@ -213,7 +298,7 @@ object ObdManager {
         return null
     }
 
-    private class ElmIo(private val input: InputStream, private val output: OutputStream) {
+    internal class ElmIo(private val input: InputStream, private val output: OutputStream) {
         suspend fun cmd(command: String, timeoutMs: Long = 2500): String {
             while (input.available() > 0) input.read()
             output.write("$command\r".toByteArray(Charsets.US_ASCII))

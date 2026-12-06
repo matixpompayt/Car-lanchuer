@@ -1,0 +1,129 @@
+package pl.mati.carlauncher.data
+
+import java.io.IOException
+
+/**
+ * Bloki pomiarowe VAG (jak „Measuring Blocks” w VCDS) przez ELM327: VW TP2.0 + KWP2000 na CAN 500k.
+ * Każdy odczyt: otwarcie kanału do modułu → (sesja 10 89) → 21 [blok] → zamknięcie, potem powrót
+ * ELM do zwykłego OBD2. Moduły: 0x01 silnik, 0x17 zegary.
+ */
+internal object VagKwp {
+
+    /** Jedno pole bloku: wzór VAG + dwa bajty (a, b). */
+    class Field(val formula: Int, val a: Int, val b: Int) {
+        /** Temperatura w °C (wzory temperatury VAG), inaczej null. */
+        val tempC: Double?
+            get() = when (formula) {
+                0x05 -> a * (b - 100) * 0.1
+                0x1A -> (b - a).toDouble()
+                else -> null
+            }
+
+        override fun toString() = "f%02X a=%d b=%d".format(formula, a, b) + (tempC?.let { " (%.1f °C)".format(it) } ?: "")
+    }
+
+    private class Frame(val id: Int, val d: IntArray)
+
+    /**
+     * Blok [group] z modułu [module]. Zwraca pola albo null (moduł nie odpowiada / nie ma bloku).
+     * Zawsze przywraca ELM do trybu OBD2. [log] – opis kroków do dziennika (diagnostyka).
+     */
+    suspend fun readGroup(io: ObdManager.ElmIo, module: Int, group: Int, log: (String) -> Unit): List<Field>? {
+        var open = false
+        try {
+            // TP2.0 działa tylko na CAN 11 bit / 500 kbit (protokół 6)
+            val dp = io.cmd("ATDPN").uppercase()
+            if (!dp.contains("6")) { log("protokół $dp – nie CAN 500k, pomijam"); return null }
+            io.cmd("ATH1")
+            io.cmd("ATCAF0")
+            io.cmd("ATSH200")
+            io.cmd("ATCRA%03X".format(0x200 + module))
+            // 1) kanał: [moduł] C0, nadajemy dowolnie (00 10 = „wybierz”), odbieramy na 0x300, KWP (01)
+            val setup = frames(io.cmd("%02XC00010000301".format(module) + "1", 1500))
+                .firstOrNull { it.id == 0x200 + module && it.d.size >= 6 && it.d[1] == 0xD0 }
+                ?: run { log("moduł %02X: brak kanału TP2.0".format(module)); return null }
+            val rx = setup.d[2] or ((setup.d[3] and 0x07) shl 8)
+            val tx = setup.d[4] or ((setup.d[5] and 0x07) shl 8)
+            open = true
+            io.cmd("ATSH%03X".format(tx))
+            io.cmd("ATCRA%03X".format(rx))
+            // 2) parametry kanału
+            frames(io.cmd("A00F8AFF32FF1", 1000)).firstOrNull { it.id == rx && it.d.isNotEmpty() && it.d[0] == 0xA1 }
+                ?: run { log("moduł %02X: brak parametrów kanału".format(module)); return null }
+            var seq = 0
+
+            suspend fun request(kwp: IntArray, expectLen: Int): IntArray? {
+                val frame = intArrayOf(0x10 or seq, 0, kwp.size) + kwp
+                seq = (seq + 1) and 0x0F
+                // ACK modułu + ramki odpowiedzi (pierwsza: 2 bajty długości + 5 danych, kolejne po 7)
+                val expect = 1 + (expectLen + 2 + 6) / 7
+                val got = frames(io.cmd(hex(frame) + "%X".format(expect.coerceAtMost(15)), 2500)).filter { it.id == rx }
+                val res = collect(got)
+                if (res.ackSeq >= 0) {
+                    // potwierdzenie ostatniej ramki modułu (inaczej moduł zamknie kanał)
+                    try { io.cmd("%02X".format(0xB0 or ((res.ackSeq + 1) and 0x0F)), 1000) } catch (_: IOException) {}
+                }
+                return res.data
+            }
+
+            // 3) sesja diagnostyczna (jak VCDS); brak zgody nie przeszkadza w odczycie bloków
+            request(intArrayOf(0x10, 0x89), 2)
+            // 4) blok pomiarowy
+            val r = request(intArrayOf(0x21, group), 14)
+            if (r == null) { log("moduł %02X blok %03d: brak odpowiedzi".format(module, group)); return null }
+            if (r.size < 2 || r[0] != 0x61 || r[1] != group) {
+                log("moduł %02X blok %03d: odpowiedź %s".format(module, group, hex(r)))
+                return null
+            }
+            val fields = ArrayList<Field>()
+            var i = 2
+            while (i + 2 < r.size) {
+                fields += Field(r[i], r[i + 1], r[i + 2])
+                i += 3
+            }
+            return fields
+        } catch (e: IOException) {
+            log("moduł %02X: ${e.message}".format(module))
+            return null
+        } finally {
+            if (open) try { io.cmd("A81", 500) } catch (_: Exception) {}
+            // z powrotem zwykłe OBD2
+            for (c in listOf("ATCAF1", "ATH0", "ATSH7DF", "ATAR")) try { io.cmd(c) } catch (_: Exception) {}
+        }
+    }
+
+    private class Collected(val data: IntArray?, val last: Boolean, val ackSeq: Int)
+
+    /** Skleja ramki danych TP2.0 w jedną wiadomość KWP (pomija ACK i parametry). */
+    private fun collect(frames: List<Frame>): Collected {
+        val out = ArrayList<Int>()
+        var need = -1
+        var last = false
+        var ackSeq = -1
+        for (f in frames) {
+            if (f.d.isEmpty()) continue
+            val op = f.d[0] shr 4
+            if (op > 3) continue // B/9 = potwierdzenia, A = parametry
+            var start = 1
+            if (need < 0) {
+                if (f.d.size < 3) continue
+                need = (f.d[1] shl 8) or f.d[2]
+                start = 3
+            }
+            for (k in start until f.d.size) out += f.d[k]
+            // 0x/1x – moduł czeka na nasze potwierdzenie
+            if (op == 0 || op == 1) ackSeq = f.d[0] and 0x0F
+            if (op == 1 || op == 3) { last = true; break }
+        }
+        val data = if (last && need >= 0 && out.size >= need) out.take(need).toIntArray() else null
+        return Collected(data, last, ackSeq)
+    }
+
+    private fun frames(raw: String): List<Frame> =
+        raw.uppercase().split('\r', '\n')
+            .map { it.replace(" ", "").trim() }
+            .filter { it.length >= 5 && it.length % 2 == 1 && it.all { c -> c in '0'..'9' || c in 'A'..'F' } }
+            .map { l -> Frame(l.substring(0, 3).toInt(16), IntArray((l.length - 3) / 2) { k -> l.substring(3 + k * 2, 5 + k * 2).toInt(16) }) }
+
+    private fun hex(b: IntArray) = b.joinToString("") { "%02X".format(it) }
+}

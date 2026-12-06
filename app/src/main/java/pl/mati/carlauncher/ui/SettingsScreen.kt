@@ -925,6 +925,20 @@ private fun LazyListScope.carPage() {
             }
         }
     }
+    item {
+        val mac by Prefs.obdMac.collectAsState()
+        val src by ObdManager.oilSource.collectAsState()
+        val saved by Prefs.obdOil.collectAsState()
+        if (mac != null) SettingRow(
+            "Temperatura oleju",
+            when {
+                src != null -> "Źródło: $src"
+                saved != null -> "Odczyt po połączeniu z adapterem (zapamiętane miejsce)"
+                else -> "Po połączeniu adapter sam znajdzie temperaturę oleju (zegary / silnik, jak w VCDS)"
+            },
+            onClick = if (saved != null) ({ Prefs.setObdOil(null); mac?.let { ObdManager.start(it) }; Unit }) else null,
+        ) { if (saved != null) Text("Szukaj od nowa", fontSize = 16.sp, color = LocalAccent.current) }
+    }
     item { SectionLabel("Dane z radia (CAN) – bez adaptera") }
     item {
         val maps by pl.mati.carlauncher.data.CanRepository.mappings.collectAsState()
@@ -949,6 +963,7 @@ private fun LazyListScope.carPage() {
             "Prędkość" to ((d.speed ?: gps)?.let { "$it km/h" } ?: "--"),
             "Obroty" to (d.rpm?.toString() ?: "--"),
             "Płyn" to (d.coolant?.let { "$it °C" } ?: "--"),
+        ) + listOfNotNull(d.oil?.let { "Olej" to "$it °C" }) + listOf(
             "MAP" to (d.mapKpa?.let { "$it kPa" } ?: "--"),
             "Obciążenie" to (d.load?.let { "$it %" } ?: "--"),
             "Napięcie" to (d.voltage?.let { "${it.pl1()} V" } ?: "--"),

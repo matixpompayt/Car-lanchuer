@@ -34,6 +34,7 @@ object Vehicle {
             mapKpa = o.mapKpa ?: i(CanRepository.Field.MAP),
             baroKpa = o.baroKpa,
             voltage = o.voltage ?: c[CanRepository.Field.VOLTAGE]?.toFloat(),
+            oil = o.oil,
             outside = i(CanRepository.Field.OUTSIDE),
             fuelPct = i(CanRepository.Field.FUEL),
             rangeKm = i(CanRepository.Field.RANGE),

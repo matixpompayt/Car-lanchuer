@@ -2,6 +2,13 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
+## next
+Temperatura oleju z adaptera OBD
+- Nowy wskaźnik „Olej” na ekranie Auto (pojawia się, gdy adapter odczytuje temperaturę), kafel „Temperatura oleju (OBD)” do wyboru na ekranie głównym, wiersz w motywach VW i Sport
+- Najpierw standardowy odczyt OBD2 (PID 5C); gdy auto go nie ma (VW), adapter czyta bloki pomiarowe VAG jak VCDS – zegary (czujnik oleju jest podłączony do zegarów), a potem sterownik silnika. Znalezione miejsce się zapamiętuje
+- Odczyt co 20 s (temperatura oleju zmienia się powoli), w tym czasie inne wskazania stoją ok. 1 s
+- Ustawienia → Samochód → „Temperatura oleju”: skąd jest odczyt, „Szukaj od nowa”; kroki wyszukiwania w dzienniku błędów
+
 ## 2.0-beta.21 · 2026-11-30
 Naprawione wyłączanie się CAR OS
 - CAR OS wyłączał się, gdy ekran z mapą zamknął się (albo szybko przełączyło się ekrany), zanim dorysował się model auta 3D (ok. 1–2 s) – ten sam błąd był w 2.0-beta.18, 19 i 20. Teraz zamknięta mapa porzuca wszystko, co jeszcze na nią czekało

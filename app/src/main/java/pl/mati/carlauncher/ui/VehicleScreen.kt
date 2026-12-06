@@ -62,6 +62,22 @@ fun VehicleScreen() {
                     color = if (c != null && c >= 105) CarColors.Red else accent,
                     modifier = Modifier.weight(1f),
                 )
+                // olej – gdy adapter OBD go odczytuje (PID 5C albo blok VAG z zegarów)
+                val oilSrc by ObdManager.oilSource.collectAsState()
+                val o = d.oil
+                if (o != null || (oilSrc != null && !oilSrc!!.startsWith("nie znaleziono"))) {
+                    GaugeTile(
+                        "Olej", o?.toString() ?: "--", "°C",
+                        fraction = o?.let { (it - 40) / 100f } ?: 0f,
+                        color = when {
+                            o == null -> accent
+                            o >= 130 -> CarColors.Red
+                            o < 70 -> Color(0xFF4DA3FF) // zimny olej – oszczędzaj silnik
+                            else -> accent
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
                 val b = d.boostBar
                 GaugeTile(
                     "Doładowanie", b?.pl1() ?: "--", "bar",

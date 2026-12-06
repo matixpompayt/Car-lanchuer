@@ -39,6 +39,8 @@ object Prefs {
 
     val accent = MutableStateFlow(DEFAULT_ACCENT)
     val obdMac = MutableStateFlow<String?>(null)
+    /** Gdzie auto ma temperaturę oleju (blok VAG „moduł:blok:pole”), znalezione automatycznie. */
+    val obdOil = MutableStateFlow<String?>(null)
     /** Odświeżanie danych z auta (ekran „Informacje” w MainApp): -1 wył., 0 tylko po starcie, N = co N min. */
     val carInfoRefresh = MutableStateFlow(15)
     /** Ręcznie wybrany ekran z danymi auta (ComponentName.flattenToString), null = sam wykryj. */
@@ -161,6 +163,7 @@ object Prefs {
         sp = p
         accent.value = p.getInt("accent", DEFAULT_ACCENT)
         obdMac.value = p.getString("obd_mac", null)
+        obdOil.value = p.getString("obd_oil", null)
         carInfoRefresh.value = p.getInt("car_info_refresh", 15)
         carInfoApp.value = p.getString("car_info_app", null)
         carInfoHidden.value = p.getBoolean("car_info_hidden", true)
@@ -258,6 +261,7 @@ object Prefs {
 
     fun setAccent(color: Int) { accent.value = color; edit { putInt("accent", color) } }
     fun setObdMac(mac: String?) { obdMac.value = mac; edit { putString("obd_mac", mac) } }
+    fun setObdOil(src: String?) { obdOil.value = src; edit { putString("obd_oil", src) } }
     fun setCarInfoRefresh(v: Int) { carInfoRefresh.value = v; edit { putInt("car_info_refresh", v) } }
     fun setCarInfoApp(v: String?) { carInfoApp.value = v; edit { putString("car_info_app", v) } }
     fun setCarInfoHidden(v: Boolean) { carInfoHidden.value = v; edit { putBoolean("car_info_hidden", v) } }
