@@ -2,7 +2,7 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
-## next
+## 2.0-beta.24 · 2026-12-06
 Więcej danych z adaptera OBD
 - Podgląd adaptera → Bloki VAG → „Silnik na żywo”: doładowanie zadane i rzeczywiste, N75, MAF zadany i rzeczywisty, EGR, dawka paliwa i jej limity, ciśnienia, pedał gazu, równomierność pracy cylindrów – odświeżanie ok. co 1 s, z opisami pól
 - „Skanuj wszystkie bloki”: przegląda bloki 001–255 wybranego sterownika (silnik, zegary, ABS, klima…) i pokazuje wszystkie, które odpowiadają; postęp i liczba znalezionych
