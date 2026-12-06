@@ -2,7 +2,7 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
-## next
+## 2.0-beta.22 · 2026-12-06
 Temperatura oleju z adaptera OBD
 - Nowy wskaźnik „Olej” na ekranie Auto (pojawia się, gdy adapter odczytuje temperaturę), kafel „Temperatura oleju (OBD)” do wyboru na ekranie głównym, wiersz w motywach VW i Sport
 - Najpierw standardowy odczyt OBD2 (PID 5C); gdy auto go nie ma (VW), adapter czyta bloki pomiarowe VAG jak VCDS – zegary (czujnik oleju jest podłączony do zegarów), a potem sterownik silnika. Znalezione miejsce się zapamiętuje
