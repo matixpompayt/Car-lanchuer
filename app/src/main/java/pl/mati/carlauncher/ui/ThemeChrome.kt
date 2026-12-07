@@ -213,7 +213,7 @@ fun FloatingNav(current: Screen, modifier: Modifier) {
     val nav = rememberLiquidNav(vertical = false)
     val sel = NAV_ITEMS.indexOfFirst { it.active(current) }
     Row(
-        modifier.height(100.dp).clip(RoundedCornerShape(50.dp))
+        modifier.height(100.dp).snowCap(50.dp).clip(RoundedCornerShape(50.dp))
             .then(
                 if (glass) Modifier.carSurface(RoundedCornerShape(50.dp), CarColors.Overlay, heavy = true).liquidNavHost(nav, sel)
                 else Modifier.background(CarColors.Overlay).border(1.dp, CarColors.Text.copy(alpha = 0.08f), RoundedCornerShape(50.dp)),

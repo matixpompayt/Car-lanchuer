@@ -403,6 +403,34 @@ private fun LazyListScope.lookPage() {
         val v by Prefs.animations.collectAsState()
         SettingRow("Animacje", "Płynne przejścia, wejście kart, efekt wciśnięcia – wyłącz na wolnym radiu", onClick = { Prefs.setAnimations(!v) }) { CarSwitch(v) }
     }
+    item { SectionLabel("Zima") }
+    item {
+        val mode by Prefs.winter.collectAsState()
+        val on by pl.mati.carlauncher.data.Winter.active.collectAsState()
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                "Śnieg na całym ekranie, zaśnieżona mapa i auto, szron w rogach (zetrzyj palcem), lampki, sanie Mikołaja, fajerwerki o północy w Sylwestra" +
+                    if (on) " – teraz włączone" else "",
+                fontSize = 16.sp, color = CarColors.Muted,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                CarChip("Auto (1.12 – 6.01)", mode == "auto", { Prefs.setWinter("auto"); pl.mati.carlauncher.data.Winter.tick() })
+                CarChip("Zawsze", mode == "on", { Prefs.setWinter("on"); pl.mati.carlauncher.data.Winter.tick() })
+                CarChip("Wyłączona", mode == "off", { Prefs.setWinter("off"); pl.mati.carlauncher.data.Winter.tick() })
+            }
+        }
+    }
+    item {
+        val ice by Prefs.iceWarn.collectAsState()
+        SettingRow("Ostrzeżenie „Uwaga, ślisko”", "Przy 4 °C i mniej: komunikat z sygnałem i płatek śniegu na pasku (jak w zegarach VW)", onClick = { Prefs.setIceWarn(!ice) }) { CarSwitch(ice) }
+    }
+    item {
+        val on by pl.mati.carlauncher.data.Winter.active.collectAsState()
+        if (on) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            SecondaryButton("Pokaż fajerwerki", { pl.mati.carlauncher.data.Winter.showFireworks() }, height = 56.dp)
+            SecondaryButton("Puść sanie nad mapą", { pl.mati.carlauncher.data.Winter.sleighNow.value++; UiState.go(Screen.HOME) }, height = 56.dp)
+        }
+    }
     item { SectionLabel("Kolor akcentu") }
     item {
         val accent by Prefs.accent.collectAsState()

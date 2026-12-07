@@ -310,7 +310,8 @@ private class VectorHolder(ctx: Context) {
         val gen = ++renderGen
         if (renderer.isShutdown) return
         renderer.execute {
-            val faces = Model3D.car(body, paint)
+            // zima: śnieg na dachu, masce i klapie
+            val faces = Model3D.car(body, paint).let { if (pl.mati.carlauncher.data.Winter.active.value) Model3D.snowy(it) else it }
             val frames = (0 until 36).map { i -> Model3D.carIcon(body, paint, i * 10.0, elev, size, faces) }
             main.post {
                 // mapa zamknięta / nowy styl w trakcie renderowania – te klatki już niepotrzebne
@@ -729,7 +730,8 @@ fun VectorMap(modifier: Modifier, full: Boolean = false) {
     // ikona auta: typ nadwozia i kolor
     val carBody by Prefs.carBody.collectAsState()
     val carPaint by Prefs.carPaint.collectAsState()
-    LaunchedEffect(carBody, carPaint, is3d, ready) {
+    val winter by pl.mati.carlauncher.data.Winter.active.collectAsState()
+    LaunchedEffect(carBody, carPaint, is3d, ready, winter) {
         if (ready) h.renderCar()
     }
 
@@ -737,7 +739,7 @@ fun VectorMap(modifier: Modifier, full: Boolean = false) {
     val lightMap = CarColors.isLight
     val mapTheme by Prefs.mapTheme.collectAsState()
     val realBld by Prefs.mapRealBuildings.collectAsState()
-    LaunchedEffect(lightMap, mapTheme, realBld, ready) {
+    LaunchedEffect(lightMap, mapTheme, realBld, ready, winter) {
         if (ready) h.applyTheme(lightMap)
     }
 
@@ -854,6 +856,8 @@ fun VectorMap(modifier: Modifier, full: Boolean = false) {
         HouseNumbersOverlay(if (ready) h.map else null, if (ready) h.style else null, houseNums && is3d, CarColors.isLight, Modifier.fillMaxSize())
         // skośne dachy, kominy, attyki (dla „budynków jak prawdziwe”; na radiu mniej budynków naraz)
         BuildingRoofsOverlay(if (ready) h.map else null, if (ready) h.style else null, realBld && is3d, 350)
+        // zima: sanie Mikołaja co kilka minut
+        SleighOverlay(Modifier.matchParentSize())
         // na pełnym ekranie przyciski są w układzie licznika (ClusterMap)
         if (!full) Column(
             Modifier.align(Alignment.CenterEnd).padding(end = 16.dp),

@@ -133,6 +133,15 @@ object BuildingSkins {
 
     /** Dachy: 6 dla domów, 3 płaskie, 2 wieżowce. */
     internal fun roofColors(miami: Boolean, light: Boolean): IntArray = when {
+        // zima: dachy pod śniegiem (lekko różne odcienie, żeby było widać kształty)
+        pl.mati.carlauncher.data.Winter.active.value && light -> longArrayOf(
+            0xFFF7F9FC, 0xFFEEF2F7, 0xFFF3F6FA, 0xFFE9EEF4, 0xFFF5F8FB, 0xFFECF0F5,
+            0xFFF1F4F8, 0xFFE6EBF1, 0xFFDDE4EB, 0xFFE2E8EF, 0xFFEAEFF4,
+        )
+        pl.mati.carlauncher.data.Winter.active.value -> longArrayOf(
+            0xFFB9C6D4, 0xFFAEBCCB, 0xFFB4C1CF, 0xFFA7B5C5, 0xFFBCC8D5, 0xFFAAB8C7,
+            0xFF9FAEBF, 0xFF97A7B9, 0xFF8FA0B3, 0xFF94A5B8, 0xFF9AAABC,
+        )
         miami && light -> longArrayOf(
             0xFFD9785F, 0xFFE58A7A, 0xFF3E9C9C, 0xFFC96A8A, 0xFFE0A050, 0xFF8A6AB0,
             0xFFF3E6EE, 0xFFE3D6E8, 0xFFC8B8D8, 0xFF8FA6C8, 0xFFB7C9E0,

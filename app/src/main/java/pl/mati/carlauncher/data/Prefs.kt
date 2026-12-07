@@ -92,6 +92,10 @@ object Prefs {
     val radioApp = MutableStateFlow("")
     val btApp = MutableStateFlow("")
     val animations = MutableStateFlow(true)
+    /** Zima: „auto” (1.12–6.01), „on” (zawsze), „off”. */
+    val winter = MutableStateFlow("auto")
+    /** Ostrzeżenie „Uwaga, ślisko” przy temperaturze ≤ 4 °C. */
+    val iceWarn = MutableStateFlow(true)
     /** Interfejs Glass w stylu iOS 26 (wczesny dostęp) – nakładka na każdy motyw. */
     val glassUi = MutableStateFlow(false)
     /** Animacja kropli w menu Glass (wył. = kropla od razu przeskakuje, wygląd zostaje). */
@@ -201,6 +205,8 @@ object Prefs {
         radioApp.value = p.getString("radio_app", "") ?: ""
         btApp.value = p.getString("bt_app", "") ?: ""
         animations.value = p.getBoolean("animations", true)
+        winter.value = p.getString("winter", "auto") ?: "auto"
+        iceWarn.value = p.getBoolean("ice_warn", true)
         glassUi.value = p.getBoolean("glass_ui", false)
         glassAnim.value = p.getBoolean("glass_anim", true)
         glassFrost.value = p.getBoolean("glass_frost", false)
@@ -330,6 +336,8 @@ object Prefs {
     fun setLightVariant(v: String) { lightVariant.value = v; edit { putString("light_variant", v) } }
     fun setBlockStatusBar(v: Boolean) { blockStatusBar.value = v; edit { putBoolean("block_status_bar", v) } }
     fun setAnimations(v: Boolean) { animations.value = v; edit { putBoolean("animations", v) } }
+    fun setWinter(v: String) { winter.value = v; edit { putString("winter", v) } }
+    fun setIceWarn(v: Boolean) { iceWarn.value = v; edit { putBoolean("ice_warn", v) } }
     fun setGlassUi(v: Boolean) { glassUi.value = v; edit { putBoolean("glass_ui", v) } }
     fun setGlassAnim(v: Boolean) { glassAnim.value = v; edit { putBoolean("glass_anim", v) } }
     fun setGlassFrost(v: Boolean) { glassFrost.value = v; edit { putBoolean("glass_frost", v) } }

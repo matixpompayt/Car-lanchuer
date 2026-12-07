@@ -374,6 +374,7 @@ const val MAX_TILES = 8
 val TILE_DEFS = listOf(
     "speed" to "Prędkość",
     "coolant" to "Płyn chłodzący",
+    "xmas" to "Odliczanie do Świąt i Sylwestra",
     "oil" to "Temperatura oleju (OBD)",
     "boost" to "Doładowanie",
     "voltage" to "Napięcie",
@@ -569,6 +570,11 @@ internal fun TileContent(k: String, m: Modifier, size: androidx.compose.ui.unit.
             ) { UiState.go(Screen.VEHICLE) }
         }
         "coolant" -> SmallTile("Płyn chł.", d.coolant?.toString() ?: "--", "°C", m, size) { UiState.go(Screen.VEHICLE) }
+        "xmas" -> {
+            @Suppress("UNUSED_VARIABLE") val tick by rememberNow()
+            val (label, value, unit) = pl.mati.carlauncher.data.Winter.countdown()
+            SmallTile(label, value, unit, m, size) { pl.mati.carlauncher.data.Winter.sleighNow.value++ }
+        }
         "oil" -> SmallTile("Olej", d.oil?.toString() ?: "--", "°C", m, size) { UiState.go(Screen.VEHICLE) }
         "boost" -> SmallTile("Doład.", d.boostBar?.pl1() ?: "--", "bar", m, size) { UiState.go(Screen.VEHICLE) }
         "voltage" -> SmallTile("Napięcie", d.voltage?.pl1() ?: "--", "V", m, size) { UiState.go(Screen.VEHICLE) }

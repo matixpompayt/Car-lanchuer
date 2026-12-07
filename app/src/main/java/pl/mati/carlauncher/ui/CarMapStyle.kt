@@ -77,6 +77,24 @@ object CarMapStyle {
         glow = true,
     )
 
+    /** Zima – dzień: śnieg na terenach i w parkach, lód na wodzie, odśnieżone ciemne drogi z białymi poboczami. */
+    private val WINTER_DAY = MapColors(
+        "#EDF1F5", "#BCD0DF", "#E2E9EF", "#D6DCE3", "#E4E9EE", "#DCE2E8", "#EEF2F6",
+        "#9EB9CE", "#B4BBC5", "#AEB5BF", "#FFFFFF", "#56606B", "#646D78", "#727B86", "#C7CFD8", "#C9D0D8", "#7E8792",
+        "#2C343E", "#525C68", "#3B6A8E", "#F5F8FB",
+        "#D6DCE3", "#CDD4DC", "#C3CBD4",
+        "#D8DEE5", "#A9B2BC", "#46505C", "#F5F8FB",
+    )
+
+    /** Zima – noc: śnieg w świetle latarni (niebieskawo-szary), ciemny asfalt, jasne zaspy przy drogach. */
+    private val WINTER_NIGHT = MapColors(
+        "#2A3544", "#152536", "#2E3A4A", "#333F4F", "#2C3847", "#2F3A49", "#2B3646",
+        "#25445E", "#4F5B6B", "#435062", "#8DA0B5", "#11161D", "#151B23", "#19202A", "#3E4A5B", "#3A4656", "#1C232D",
+        "#E4ECF4", "#B3C0CE", "#8DB6D6", "#141A22",
+        "#3A4656", "#435061", "#4C5A6C",
+        "#364252", "#5A6779", "#C8D3DF", "#141A22",
+    )
+
     const val THEME_STD = "std"
     const val THEME_MIAMI = "miami"
     /** Poświata neonowych dróg (pod drogami). */
@@ -85,7 +103,7 @@ object CarMapStyle {
     private const val MARKS = "caros-road-marks"
     const val NEON = "caros-neon-outline"
 
-    private fun pal(light: Boolean): MapColors = when (pl.mati.carlauncher.data.Prefs.mapTheme.value) {
+    private fun pal(light: Boolean): MapColors = if (winter()) (if (light) WINTER_DAY else WINTER_NIGHT) else when (pl.mati.carlauncher.data.Prefs.mapTheme.value) {
         THEME_MIAMI -> if (light) MIAMI_DAY else MIAMI_NIGHT
         else -> if (light) LIGHT else DARK
     }
@@ -369,11 +387,12 @@ object CarMapStyle {
     }
 
     private fun realBuildings() = pl.mati.carlauncher.data.Prefs.mapRealBuildings.value
+    private fun winter() = pl.mati.carlauncher.data.Winter.active.value
     private fun miami() = pl.mati.carlauncher.data.Prefs.mapTheme.value == THEME_MIAMI
 
     /** Prefiks warstw budynków dla stylu, pory dnia i rodzaju (realistyczne / bryły). */
     private fun buildingsId(light: Boolean) =
-        BUILDINGS_3D + "-" + pl.mati.carlauncher.data.Prefs.mapTheme.value + (if (light) "-l" else "-d") + (if (realBuildings()) "-r" else "-p")
+        BUILDINGS_3D + "-" + pl.mati.carlauncher.data.Prefs.mapTheme.value + (if (light) "-l" else "-d") + (if (realBuildings()) "-r" else "-p") + (if (winter()) "-w" else "")
 
     /** Warstwy budynków: realistyczne (ściany z oknami, sklepy, dachy) albo jedna bryła w kolorze. */
     private fun buildingLayers(style: Style, prefix: String, src: String, light: Boolean): List<FillExtrusionLayer> =

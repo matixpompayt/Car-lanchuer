@@ -2,6 +2,20 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
+## next
+Zima ❄
+- Ustawienia → Wygląd → „Zima”: Auto (1 grudnia – 6 stycznia), Zawsze albo Wyłączona
+- Śnieg pada na całym ekranie; w czasie jazdy leci w ekran jak na szybę – im szybciej, tym mocniej
+- Zaśnieżona mapa: biały teren i parki, śnieg na dachach budynków 3D, lód na wodzie, odśnieżone drogi z zaspami na poboczach; w dzień i w nocy
+- Auto 3D na mapie ze śniegiem na dachu, masce i klapie
+- Czapy śniegu z soplami na kartach, doku i dolnym pasku
+- Szron w rogach ekranu – zetrzyj palcem, po półtorej minuty odrasta
+- Migające lampki choinkowe wzdłuż górnego paska
+- Sanie Mikołaja z reniferami przelatują co kilka minut nad mapą (albo od razu: Ustawienia → Zima → „Puść sanie nad mapą”)
+- Kafel „Odliczanie do Świąt i Sylwestra” (do wybrania na ekranie głównym)
+- O północy w Sylwestra fajerwerki na cały ekran i życzenia (podgląd: „Pokaż fajerwerki”)
+- „Uwaga, ślisko!” przy 4 °C i mniej: komunikat z sygnałem i płatek śniegu na pasku (temperatura z auta, a bez niej – z pogody); można wyłączyć
+
 ## 2.0-beta.24 · 2026-12-06
 Więcej danych z adaptera OBD
 - Podgląd adaptera → Bloki VAG → „Silnik na żywo”: doładowanie zadane i rzeczywiste, N75, MAF zadany i rzeczywisty, EGR, dawka paliwa i jej limity, ciśnienia, pedał gazu, równomierność pracy cylindrów – odświeżanie ok. co 1 s, z opisami pól

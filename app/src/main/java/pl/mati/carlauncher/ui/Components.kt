@@ -228,6 +228,8 @@ fun CarCard(
     Box(
         modifier
             .stagger()
+            // zima: czapa śniegu na górnej krawędzi karty
+            .snowCap(th.radius(radius))
             .clip(shape)
             .carSurface(shape, color)
             .then(if (!border) Modifier else Modifier.border(th.borderWidth, CarColors.Border, shape)),

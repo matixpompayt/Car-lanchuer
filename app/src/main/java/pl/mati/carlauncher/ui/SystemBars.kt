@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AcUnit
 import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.BluetoothDisabled
 import androidx.compose.material.icons.rounded.DarkMode
@@ -120,6 +121,8 @@ fun StatusBar() {
             Modifier.align(Alignment.TopCenter).padding(top = 6.dp).size(56.dp, 5.dp)
                 .clip(RoundedCornerShape(3.dp)).background(CarColors.Switch),
         )
+        // zima: lampki choinkowe wzdłuż paska
+        ChristmasLights(Modifier.matchParentSize())
         Row(
             Modifier.fillMaxSize().padding(horizontal = 24.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -137,6 +140,12 @@ fun StatusBar() {
                     }
                 }
                 ServiceBarIcon()
+                // płatek śniegu przy ≤ 4 °C (możliwe oblodzenie), jak w zegarach VW
+                val iceOn by Prefs.iceWarn.collectAsState()
+                val outT = outsideTemp()
+                if (iceOn && outT != null && outT <= 4) {
+                    Icon(Icons.Rounded.AcUnit, "Uwaga, ślisko", tint = Color(0xFF7CC8FF), modifier = Modifier.size(22.dp))
+                }
                 temp?.let { BarIcon(Icons.Rounded.Thermostat, "$it°C") }
                 BarIcon(if (bt) Icons.Rounded.Bluetooth else Icons.Rounded.BluetoothDisabled, null)
                 BarIcon(if (wifi) Icons.Rounded.Wifi else Icons.Rounded.WifiOff, null)

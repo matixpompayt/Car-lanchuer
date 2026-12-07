@@ -43,6 +43,7 @@ import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -109,6 +110,11 @@ private fun Shell() {
     val cc by UiState.controlCenter.collectAsState()
     val wall by Prefs.wallpaper.collectAsState()
     val settingsPage by UiState.settingsPage.collectAsState()
+    // zima: stan eventu co minutę (i od razu po zmianie w ustawieniach)
+    val winterMode by Prefs.winter.collectAsState()
+    LaunchedEffect(winterMode) {
+        while (true) { pl.mati.carlauncher.data.Winter.tick(); delay(60_000) }
+    }
 
     // Launcher: wstecz nigdy nie zamyka aplikacji.
     BackHandler(enabled = true) {
@@ -147,7 +153,7 @@ private fun Shell() {
             }
         }
     }
-    Box(Modifier.fillMaxSize().background(bgBrush)) {
+    Box(Modifier.fillMaxSize().background(bgBrush).frostWipe()) {
         if (th.bg == BgStyle.SPORT) CarbonPattern()
         if (th.bg == BgStyle.RETRO) RetroBackground()
         if (th.bg == BgStyle.MIAMI) MiamiBackground()
@@ -204,6 +210,7 @@ private fun Shell() {
         DestinationBanner()
         TireBanner()
         TurboBanner()
+        IceWarningBanner()
         // panele (tankowanie, udostępnianie, kafle…) nad całym systemem
         PanelHost()
         ControlCenter()
@@ -214,6 +221,10 @@ private fun Shell() {
         VoiceOverlay()
         WhatsNewOverlay()
         CallOverlay()
+        // zima: szron w rogach, fajerwerki o północy, śnieg nad wszystkim
+        FrostOverlay()
+        FireworksOverlay()
+        SnowOverlay()
     }
 }
 
@@ -234,8 +245,8 @@ private fun Dock(current: Screen) {
             .fillMaxHeight()
             .then(
                 // Glass: dok to pływający szklany panel, a zaznaczenie – kropla
-                if (glass) Modifier.padding(start = 10.dp, top = 10.dp, bottom = 10.dp).clip(panel).carSurface(panel, CarColors.Dock).liquidNavHost(nav, sel)
-                else Modifier.background(CarColors.Dock),
+                if (glass) Modifier.padding(start = 10.dp, top = 10.dp, bottom = 10.dp).snowCap(34.dp).clip(panel).carSurface(panel, CarColors.Dock).liquidNavHost(nav, sel)
+                else Modifier.snowCap(0.dp).background(CarColors.Dock),
             )
             .padding(vertical = if (glass) 12.dp else 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

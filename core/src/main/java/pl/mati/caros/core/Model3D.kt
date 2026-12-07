@@ -17,6 +17,19 @@ import kotlin.math.sin
 object Model3D {
     fun car(body: String?, paint: Int): List<CarMesh.Face> = CarMesh.car(body, paint)
 
+    /**
+     * Zima: śnieg na powierzchniach skierowanych w górę (dach, maska, klapa) – lakier zamienia się
+     * w matowy biały; szyby i reszta bez zmian.
+     */
+    fun snowy(faces: List<CarMesh.Face>): List<CarMesh.Face> = faces.map { f ->
+        if (f.mat != CarMesh.PAINT || f.nz < 0.72) f
+        else CarMesh.Face(f.pts, Color.rgb(242, 246, 250), CarMesh.MATTE).also {
+            it.nx = f.nx; it.ny = f.ny; it.nz = f.nz
+            it.minZ = f.minZ
+            it.vn = f.vn
+        }
+    }
+
     /** Wymiary modelu auta do cienia (szerokość, długość w metrach). */
     fun carSize(body: String?): Pair<Double, Double> = CarMesh.size(body)
 
