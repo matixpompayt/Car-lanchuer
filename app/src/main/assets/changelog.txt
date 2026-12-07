@@ -2,7 +2,7 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
-## next
+## 2.0-beta.25 · 2026-12-07
 Zima ❄
 - Ustawienia → Wygląd → „Zima”: Auto (1 grudnia – 6 stycznia), Zawsze albo Wyłączona
 - Śnieg pada na całym ekranie; w czasie jazdy leci w ekran jak na szybę – im szybciej, tym mocniej
