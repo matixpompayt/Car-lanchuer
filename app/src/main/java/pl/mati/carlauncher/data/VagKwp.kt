@@ -82,16 +82,43 @@ object VagKwp {
         object Fail : Read()
     }
 
-    /**
-     * Otwarty kanał TP2.0 do jednego modułu – wiele bloków po kolei bez ponownego łączenia
-     * (ok. 0,2 s na blok zamiast ok. 1 s). Na koniec [close] – wraca ELM do zwykłego OBD2.
-     */
-    internal class Session private constructor(
+    /** Otwarte połączenie z jednym sterownikiem – wiele bloków po kolei; na koniec [close] (powrót do OBD2). */
+    internal abstract class Session(val module: Int) {
+        abstract suspend fun read(group: Int): Read
+        abstract suspend fun close()
+        /** Linia K (wolniej: inicjalizacja kilka sekund). */
+        abstract val kline: Boolean
+
+        companion object {
+            /**
+             * Otwiera połączenie z modułem (adres VCDS: 01 silnik, 17 zegary…). CAN 500k → VW TP2.0,
+             * linia K (ISO 9141 / 14230, starsze VW, np. Touran do ok. 2005) → KWP2000 po linii K.
+             */
+            suspend fun open(io: ObdManager.ElmIo, module: Int, log: (String) -> Unit): Session? {
+                val dp = try {
+                    io.cmd("ATDPN").uppercase().lines().map { it.trim() }.lastOrNull { it.isNotEmpty() } ?: ""
+                } catch (e: IOException) {
+                    log("${e.message}"); return null
+                }
+                // „A4” = automatycznie wykryty protokół 4
+                val proto = dp.removePrefix("A").firstOrNull() ?: '0'
+                return when (proto) {
+                    '6' -> Tp20Session.open(io, module, log)
+                    '3', '4', '5' -> KlineSession.open(io, module, proto, log)
+                    else -> { log("protokół $dp – bloki VAG tylko na CAN 500k albo linii K"); null }
+                }
+            }
+        }
+    }
+
+    /** VW TP2.0 na CAN 500k (auta od ok. 2005/2006). */
+    private class Tp20Session private constructor(
         private val io: ObdManager.ElmIo,
-        val module: Int,
+        module: Int,
         private val rx: Int,
         private val log: (String) -> Unit,
-    ) {
+    ) : Session(module) {
+        override val kline = false
         private var seq = 0
         private var closed = false
 
@@ -109,40 +136,25 @@ object VagKwp {
             return res.data
         }
 
-        suspend fun read(group: Int): Read {
+        override suspend fun read(group: Int): Read {
             if (closed) return Read.Fail
             val r = try { request(intArrayOf(0x21, group), 14) } catch (e: IOException) {
                 log("moduł %02X: ${e.message}".format(module)); null
             } ?: run { log("moduł %02X blok %03d: brak odpowiedzi".format(module, group)); return Read.Fail }
-            if (r.size >= 3 && r[0] == 0x7F) return Read.Missing(r[2])
-            if (r.size < 2 || r[0] != 0x61 || r[1] != group) {
-                log("moduł %02X blok %03d: odpowiedź %s".format(module, group, hex(r)))
-                return Read.Missing(-1)
-            }
-            val fields = ArrayList<Field>()
-            var i = 2
-            while (i + 2 < r.size) {
-                fields += Field(r[i], r[i + 1], r[i + 2])
-                i += 3
-            }
-            return Read.Ok(fields)
+            return parseBlock(r, group, module, log)
         }
 
-        suspend fun close() {
+        override suspend fun close() {
             if (closed) return
             closed = true
             try { io.cmd("A81", 500) } catch (_: Exception) {}
-            restoreObd(io)
+            restoreCan(io)
         }
 
         companion object {
-            /** Otwiera kanał do modułu (adres VCDS: 01 silnik, 17 zegary…); null = moduł nie odpowiada. */
             suspend fun open(io: ObdManager.ElmIo, module: Int, log: (String) -> Unit): Session? {
                 var ok = false
                 try {
-                    // TP2.0 działa tylko na CAN 11 bit / 500 kbit (protokół 6)
-                    val dp = io.cmd("ATDPN").uppercase()
-                    if (!dp.contains("6")) { log("protokół $dp – nie CAN 500k, pomijam"); return null }
                     io.cmd("ATH1")
                     io.cmd("ATCAF0")
                     io.cmd("ATSH200")
@@ -157,7 +169,7 @@ object VagKwp {
                     io.cmd("ATCRA%03X".format(rx))
                     frames(io.cmd("A00F8AFF32FF1", 1000)).firstOrNull { it.id == rx && it.d.isNotEmpty() && it.d[0] == 0xA1 }
                         ?: run { log("moduł %02X: brak parametrów kanału".format(module)); return null }
-                    val s = Session(io, module, rx, log)
+                    val s = Tp20Session(io, module, rx, log)
                     // sesja diagnostyczna (jak VCDS); brak zgody nie przeszkadza w odczycie bloków
                     s.request(intArrayOf(0x10, 0x89), 2)
                     ok = true
@@ -168,14 +180,102 @@ object VagKwp {
                 } finally {
                     if (!ok) {
                         try { io.cmd("A81", 500) } catch (_: Exception) {}
-                        restoreObd(io)
+                        restoreCan(io)
                     }
                 }
             }
         }
     }
 
-    /** Jeden blok: otwórz kanał, odczytaj, zamknij. */
+    /**
+     * KWP2000 po linii K (ISO 14230): inicjalizacja prosto do modułu (szybka, a gdy nie odpowie –
+     * 5 bodów na jego adres), potem 21 [blok] jak w VCDS. Moduły ze starym KW1281 – ELM327 nie obsłuży.
+     */
+    private class KlineSession private constructor(
+        private val io: ObdManager.ElmIo,
+        module: Int,
+        private val proto: Char,
+        private val log: (String) -> Unit,
+    ) : Session(module) {
+        override val kline = true
+        private var closed = false
+
+        override suspend fun read(group: Int): Read {
+            if (closed) return Read.Fail
+            val raw = try { io.cmd("21%02X".format(group), 4000) } catch (e: IOException) {
+                log("moduł %02X: ${e.message}".format(module)); return Read.Fail
+            }
+            val msgs = klineMessages(raw)
+            val ok = msgs.lastOrNull { it.size >= 2 && it[0] == 0x61 && it[1] == group }
+            if (ok != null) return parseBlock(ok, group, module, log)
+            msgs.lastOrNull { it.size >= 3 && it[0] == 0x7F }?.let { return Read.Missing(it[2]) }
+            log("moduł %02X blok %03d: %s".format(module, group, oneLine(raw)))
+            return Read.Fail
+        }
+
+        override suspend fun close() {
+            if (closed) return
+            closed = true
+            try { io.cmd("82", 1500) } catch (_: Exception) {} // koniec komunikacji z modułem
+            restoreKline(io, proto)
+        }
+
+        companion object {
+            suspend fun open(io: ObdManager.ElmIo, module: Int, proto: Char, log: (String) -> Unit): Session? {
+                try {
+                    val hdr = "81%02XF1".format(module)
+                    io.cmd("ATPC") // zamknij sesję OBD (adres 33)
+                    io.cmd("ATKW0") // VAG ma własne bajty klucza – nie sprawdzaj
+                    io.cmd("ATSH$hdr")
+                    io.cmd("ATWM${hdr}3E") // podtrzymanie połączenia z modułem
+                    io.cmd("ATIIA%02X".format(module))
+                    for ((p, name) in listOf('5' to "szybka", '4' to "5 bodów")) {
+                        io.cmd("ATSP$p")
+                        val raw = io.cmd("1089", 9000)
+                        val msgs = klineMessages(raw)
+                        if (msgs.any { it.isNotEmpty() && (it[0] == 0x50 || it[0] == 0x7F) }) {
+                            log("moduł %02X: połączono po linii K (inicjalizacja $name)".format(module))
+                            return KlineSession(io, module, proto, log)
+                        }
+                        log("moduł %02X: inicjalizacja $name – %s".format(module, oneLine(raw)))
+                        io.cmd("ATPC")
+                    }
+                    log("moduł %02X nie odpowiada po linii K (może stary protokół KW1281 – ELM327 go nie obsługuje)".format(module))
+                } catch (e: IOException) {
+                    log("moduł %02X: ${e.message}".format(module))
+                }
+                restoreKline(io, proto)
+                return null
+            }
+        }
+    }
+
+    private fun oneLine(raw: String) = raw.replace('\r', ' ').replace('\n', ' ').trim().take(60)
+
+    /** Odpowiedź KWP 61 [blok] [wzór a b]… → pola; 7F → brak bloku. */
+    private fun parseBlock(r: IntArray, group: Int, module: Int, log: (String) -> Unit): Read {
+        if (r.size >= 3 && r[0] == 0x7F) return Read.Missing(r[2])
+        if (r.size < 2 || r[0] != 0x61 || r[1] != group) {
+            log("moduł %02X blok %03d: odpowiedź %s".format(module, group, hex(r)))
+            return Read.Missing(-1)
+        }
+        val fields = ArrayList<Field>()
+        var i = 2
+        while (i + 2 < r.size) {
+            fields += Field(r[i], r[i + 1], r[i + 2])
+            i += 3
+        }
+        return Read.Ok(fields)
+    }
+
+    /** Wiadomości z odpowiedzi ELM na linii K (nagłówki wyłączone): każda linia szesnastkowa osobno. */
+    private fun klineMessages(raw: String): List<IntArray> =
+        raw.uppercase().split('\r', '\n')
+            .map { it.replace(" ", "").trim() }
+            .filter { it.length >= 2 && it.length % 2 == 0 && it.all { c -> c in '0'..'9' || c in 'A'..'F' } }
+            .map { l -> IntArray(l.length / 2) { k -> l.substring(k * 2, k * 2 + 2).toInt(16) } }
+
+    /** Jeden blok: połącz, odczytaj, rozłącz. */
     internal suspend fun readGroup(io: ObdManager.ElmIo, module: Int, group: Int, log: (String) -> Unit): List<Field>? {
         val s = Session.open(io, module, log) ?: return null
         try {
@@ -185,9 +285,16 @@ object VagKwp {
         }
     }
 
-    /** Z powrotem zwykłe OBD2. */
-    private suspend fun restoreObd(io: ObdManager.ElmIo) {
+    /** Z powrotem zwykłe OBD2 na CAN. */
+    private suspend fun restoreCan(io: ObdManager.ElmIo) {
         for (c in listOf("ATCAF1", "ATH0", "ATSH7DF", "ATAR")) try { io.cmd(c) } catch (_: Exception) {}
+    }
+
+    /** Z powrotem zwykłe OBD2 na linii K: domyślny adres 33, ponowna inicjalizacja. */
+    private suspend fun restoreKline(io: ObdManager.ElmIo, proto: Char) {
+        for (c in listOf("ATPC", "ATKW1", "ATIIA33", "ATSHC133F1", "ATWMC133F13E", "ATSP$proto")) try { io.cmd(c) } catch (_: Exception) {}
+        // inicjalizacja OBD od nowa (5 bodów trwa ok. 2–3 s)
+        try { io.cmd("0100", 9000) } catch (_: Exception) {}
     }
 
     private class Collected(val data: IntArray?, val last: Boolean, val ackSeq: Int)

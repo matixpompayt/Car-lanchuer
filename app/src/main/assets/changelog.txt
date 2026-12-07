@@ -2,6 +2,12 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
+## next
+Bloki VAG po linii K
+- Podgląd adaptera OBD → Bloki VAG działa też w autach z diagnostyką po linii K (KWP2000, np. Touran do ok. 2005) – wcześniej tylko CAN („protokół A4 – nie CAN 500k”)
+- Na linii K połączenie ze sterownikiem trwa kilka sekund, potem bloki co ok. 0,3 s; „Silnik na żywo” i skanowanie bloków działają w jednym połączeniu
+- Temperatura oleju po linii K: szukanie jednym połączeniem na sterownik, odczyt co 2 min (każde łączenie zatrzymuje zwykłe OBD na kilka sekund)
+
 ## 2.0-beta.25 · 2026-12-07
 Zima ❄
 - Ustawienia → Wygląd → „Zima”: Auto (1 grudnia – 6 stycznia), Zawsze albo Wyłączona

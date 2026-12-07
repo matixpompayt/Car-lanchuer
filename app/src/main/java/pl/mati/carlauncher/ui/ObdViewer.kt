@@ -286,7 +286,8 @@ private fun VagTab() {
     LazyColumn(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
             Text(
-                "Bloki pomiarowe jak w VCDS (protokół VW TP2.0). Wybierz sterownik i numer bloku. Odczyt trwa ok. 1 s, w tym czasie inne wskazania OBD stoją.",
+                if (ObdManager.isKline()) "Bloki pomiarowe jak w VCDS. Twoje auto ma diagnostykę po linii K: połączenie ze sterownikiem trwa kilka sekund, potem bloki idą co ok. 0,3 s. W tym czasie inne wskazania OBD stoją."
+                else "Bloki pomiarowe jak w VCDS (protokół VW TP2.0). Wybierz sterownik i numer bloku. Odczyt trwa ok. 1 s, w tym czasie inne wskazania OBD stoją.",
                 fontSize = 15.sp, color = CarColors.Muted,
             )
         }

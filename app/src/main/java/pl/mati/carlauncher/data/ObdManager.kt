@@ -309,16 +309,24 @@ object ObdManager {
             if (oilSearched) return null
             oilSearched = true
             oilSource.value = "szukam…"
-            for (c in OIL_CANDIDATES) {
-                val fields = VagKwp.readGroup(io, c.module, c.group) { vlog(it) } ?: continue
-                seen(c.module, c.group, fields)
-                vlog(c.label() + " → " + fields.joinToString(" | "))
-                val t = fields.getOrNull(c.field - 1)?.tempC?.takeIf { it in -40.0..170.0 } ?: continue
-                oilSrc = c
-                Prefs.setObdOil(c.key())
-                oilSource.value = c.label()
-                Diag.log("OBD: temperatura oleju – ${c.label()} (${t.roundToInt()} °C)")
-                return t.roundToInt()
+            // jedno połączenie na sterownik (na linii K każde łączenie trwa kilka sekund)
+            for ((module, cands) in OIL_CANDIDATES.groupBy { it.module }) {
+                val sess = VagKwp.Session.open(io, module) { vlog(it) } ?: continue
+                try {
+                    for (c in cands) {
+                        val fields = (sess.read(c.group) as? VagKwp.Read.Ok)?.fields ?: continue
+                        seen(c.module, c.group, fields)
+                        vlog(c.label() + " → " + fields.joinToString(" | "))
+                        val t = fields.getOrNull(c.field - 1)?.tempC?.takeIf { it in -40.0..170.0 } ?: continue
+                        oilSrc = c
+                        Prefs.setObdOil(c.key())
+                        oilSource.value = c.label()
+                        Diag.log("OBD: temperatura oleju – ${c.label()} (${t.roundToInt()} °C)")
+                        return t.roundToInt()
+                    }
+                } finally {
+                    sess.close()
+                }
             }
             oilSource.value = "nie znaleziono w zegarach ani w silniku"
             Diag.log("OBD: temperatury oleju nie znaleziono (szczegóły wyżej w dzienniku)")
@@ -350,7 +358,8 @@ object ObdManager {
             } else if ((failures["5C"] ?: 0) >= 3 && System.currentTimeMillis() >= oilAt) {
                 val t = vagOil()
                 if (t != null) d = d.copy(oil = t)
-                oilAt = System.currentTimeMillis() + 20_000
+                // linia K: każde połączenie ze sterownikiem to kilka sekund bez zwykłego OBD – rzadziej
+                oilAt = System.currentTimeMillis() + if (isKline()) 120_000 else 20_000
             }
 
             // podgląd: po kolei pozostałe obsługiwane PIDy (2 na obieg), żeby widzieć wszystko z auta
@@ -514,6 +523,9 @@ object ObdManager {
         }
         return null
     }
+
+    /** Auto rozmawia po linii K (ISO 9141 / 14230), nie po CAN. */
+    fun isKline(): Boolean = info.value.protocol?.let { it.contains("9141") || it.contains("14230") || it.contains("KWP") } == true
 
     /** PIDy odpytywane zawsze (reszta tylko w podglądzie). */
     private val REGULAR = setOf(0x0D, 0x0C, 0x0B, 0x05, 0x04, 0x33, 0x5C)
