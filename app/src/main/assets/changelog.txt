@@ -2,7 +2,7 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
-## next
+## 2.0-beta.26 · 2026-12-07
 Bloki VAG po linii K
 - Podgląd adaptera OBD → Bloki VAG działa też w autach z diagnostyką po linii K (KWP2000, np. Touran do ok. 2005) – wcześniej tylko CAN („protokół A4 – nie CAN 500k”)
 - Na linii K połączenie ze sterownikiem trwa kilka sekund, potem bloki co ok. 0,3 s; „Silnik na żywo” i skanowanie bloków działają w jednym połączeniu
