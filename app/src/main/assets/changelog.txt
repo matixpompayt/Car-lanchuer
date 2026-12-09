@@ -2,6 +2,10 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
+## next
+Zima
+- Sanie Mikołaja lecą niżej, przez środek mapy – u góry zasłaniały je pasek i karty
+
 ## 2.0-beta.28 · 2026-12-09
 Zima: szron i Nowy Rok
 - Szron w rogach ekranu tylko przy 0 °C i mrozie (czujnik auta, a bez niego pogoda) – narasta powoli, znika od +2 °C

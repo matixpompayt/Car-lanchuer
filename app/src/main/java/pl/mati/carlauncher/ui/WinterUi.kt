@@ -514,7 +514,8 @@ private fun sleighPos(t: Float, area: IntSize): Pair<Float, Float> {
     val w = area.width.toFloat()
     val h = area.height.toFloat()
     val x = -0.2f * w + t * 1.4f * w
-    val y = h * 0.24f - sin(t * PI.toFloat()) * h * 0.1f + sin(t * 30f) * 3f
+    // środek mapy – u góry zasłaniały go pasek i karty nawigacji
+    val y = h * 0.47f - sin(t * PI.toFloat()) * h * 0.08f + sin(t * 30f) * 3f
     return x to y
 }
 
