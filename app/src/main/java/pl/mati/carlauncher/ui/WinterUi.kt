@@ -780,9 +780,10 @@ private fun NewYearShow() {
             if (nextChain <= 0f && !busy) {
                 // taśma petard – seria małych wybuchów jeden po drugim
                 nextChain = r(4.5f, 7f)
-                val n = 10 + rnd.nextInt(7)
                 val gap = r(26f, 36f) * d
-                val x0 = w * r(0.08f, 0.55f)
+                val x0 = w * r(0.06f, 0.4f)
+                // cała taśma mieści się na ekranie
+                val n = minOf(10 + rnd.nextInt(7), ((w * 0.95f - x0) / gap).toInt()).coerceAtLeast(4)
                 val y0 = h * r(0.76f, 0.92f)
                 val step = r(0.07f, 0.11f)
                 for (k in 0 until n) crackers += Cracker(x0 + k * gap, y0 + r(-5f, 5f) * d, 0.35f + k * step, true)
