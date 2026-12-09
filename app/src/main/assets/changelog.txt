@@ -2,7 +2,7 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
-## next
+## 2.0-beta.35 · 2026-12-09
 Zima
 - Szron dokładnie od 0 °C w dół (0, −1, −2…) – powyżej zera znika
 - Im zimniej, tym większy szron w rogach: przy 0 °C mały, od −8 °C pełny (rośnie powoli przy spadku temperatury)
