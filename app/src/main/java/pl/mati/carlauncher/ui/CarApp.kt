@@ -1,5 +1,6 @@
 package pl.mati.carlauncher.ui
 
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
@@ -110,10 +111,22 @@ private fun Shell() {
     val cc by UiState.controlCenter.collectAsState()
     val wall by Prefs.wallpaper.collectAsState()
     val settingsPage by UiState.settingsPage.collectAsState()
-    // zima: stan eventu co minutę (i od razu po zmianie w ustawieniach)
+    // zima: stan eventu równo co minutę (północ w Sylwestra co do minuty) i od razu po zmianie w ustawieniach
     val winterMode by Prefs.winter.collectAsState()
     LaunchedEffect(winterMode) {
-        while (true) { pl.mati.carlauncher.data.Winter.tick(); delay(60_000) }
+        while (true) {
+            pl.mati.carlauncher.data.Winter.tick()
+            delay(60_000 - System.currentTimeMillis() % 60_000 + 200)
+        }
+    }
+    // …i po każdym włączeniu ekranu / wybudzeniu radia (noworoczny pokaz przy pierwszym włączeniu w nowym roku)
+    val lifecycle = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) pl.mati.carlauncher.data.Winter.tick()
+        }
+        lifecycle.addObserver(obs)
+        onDispose { lifecycle.removeObserver(obs) }
     }
 
     // Launcher: wstecz nigdy nie zamyka aplikacji.
@@ -221,7 +234,7 @@ private fun Shell() {
         VoiceOverlay()
         WhatsNewOverlay()
         CallOverlay()
-        // zima: szron w rogach, fajerwerki o północy, śnieg nad wszystkim
+        // zima: szron w rogach (mróz), petardy i fajerwerki w Nowy Rok, śnieg nad wszystkim
         FrostOverlay()
         FireworksOverlay()
         SnowOverlay()

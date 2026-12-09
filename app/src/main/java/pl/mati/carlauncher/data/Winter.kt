@@ -9,7 +9,7 @@ import java.util.Calendar
  */
 object Winter {
     val active = MutableStateFlow(false)
-    /** Pokaz fajerwerków (o północy w Sylwestra albo z ustawień): do kiedy (ms). */
+    /** Pokaz petard i fajerwerków (Nowy Rok albo podgląd z ustawień): do kiedy (ms). */
     val fireworksUntil = MutableStateFlow(0L)
     /** Sanie nad mapą: zwiększ, żeby puścić od razu (z ustawień). */
     val sleighNow = MutableStateFlow(0)
@@ -27,20 +27,25 @@ object Winter {
         return m == Calendar.DECEMBER || (m == Calendar.JANUARY && d <= 6)
     }
 
-    /** Co minutę: stan eventu i fajerwerki o północy 1 stycznia (pierwsze 2 minuty roku). */
+    /**
+     * Co minutę (równo z pełną minutą) i po każdym włączeniu ekranu: stan eventu i noworoczny pokaz.
+     * Pokaz raz w roku: o północy 1 stycznia, a jeśli radio było wtedy wyłączone – przy pierwszym
+     * włączeniu po tej chwili (do końca stycznia). W czasie jazdy czeka na postój.
+     */
     fun tick() {
         val c = Calendar.getInstance()
         active.value = compute(c)
-        if (active.value && c.get(Calendar.MONTH) == Calendar.JANUARY && c.get(Calendar.DAY_OF_MONTH) == 1 &&
-            c.get(Calendar.HOUR_OF_DAY) == 0 && c.get(Calendar.MINUTE) < 2
+        val y = c.get(Calendar.YEAR)
+        // y ≥ 2027: radio po starcie bywa ze złą datą, zanim złapie czas z GPS / sieci
+        if (Prefs.winter.value != "off" && y >= 2027 && c.get(Calendar.MONTH) == Calendar.JANUARY &&
+            Prefs.newYearShown.value < y && (Vehicle.data.value.speed ?: 0) <= 5
         ) {
-            val end = c.clone() as Calendar
-            end.set(Calendar.MINUTE, 2); end.set(Calendar.SECOND, 0)
-            if (fireworksUntil.value < end.timeInMillis) fireworksUntil.value = end.timeInMillis
+            Prefs.setNewYearShown(y)
+            showFireworks(30)
         }
     }
 
-    fun showFireworks(seconds: Int = 25) {
+    fun showFireworks(seconds: Int = 30) {
         fireworksUntil.value = System.currentTimeMillis() + seconds * 1000L
     }
 

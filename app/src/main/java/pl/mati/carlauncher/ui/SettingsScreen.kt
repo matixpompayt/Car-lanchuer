@@ -409,7 +409,8 @@ private fun LazyListScope.lookPage() {
         val on by pl.mati.carlauncher.data.Winter.active.collectAsState()
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                "Śnieg na całym ekranie, zaśnieżona mapa i auto, szron w rogach (zetrzyj palcem), lampki, sanie Mikołaja, fajerwerki o północy w Sylwestra" +
+                "Śnieg na całym ekranie, zaśnieżona mapa i auto, lampki, sanie Mikołaja. Szron w rogach przy 0 °C i mrozie (zetrzyj palcem). " +
+                    "Petardy i fajerwerki w Nowy Rok – raz: o północy albo przy pierwszym włączeniu radia po 1 stycznia" +
                     if (on) " – teraz włączone" else "",
                 fontSize = 16.sp, color = CarColors.Muted,
             )
@@ -425,10 +426,16 @@ private fun LazyListScope.lookPage() {
         SettingRow("Ostrzeżenie „Uwaga, ślisko”", "Przy 4 °C i mniej: komunikat z sygnałem i płatek śniegu na pasku (jak w zegarach VW)", onClick = { Prefs.setIceWarn(!ice) }) { CarSwitch(ice) }
     }
     item {
+        val snd by Prefs.fireworksSound.collectAsState()
+        SettingRow("Dźwięk petard i fajerwerków", "Huki w Nowy Rok – tylko na postoju", onClick = { Prefs.setFireworksSound(!snd) }) { CarSwitch(snd) }
+    }
+    item {
+        val mode by Prefs.winter.collectAsState()
         val on by pl.mati.carlauncher.data.Winter.active.collectAsState()
-        if (on) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            SecondaryButton("Pokaż fajerwerki", { pl.mati.carlauncher.data.Winter.showFireworks() }, height = 56.dp)
-            SecondaryButton("Puść sanie nad mapą", { pl.mati.carlauncher.data.Winter.sleighNow.value++; UiState.go(Screen.HOME) }, height = 56.dp)
+        if (mode != "off") Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            SecondaryButton("Pokaż petardy", { pl.mati.carlauncher.data.Winter.showFireworks() }, height = 56.dp)
+            SecondaryButton("Pokaż szron", { Frost.previewUntil.value = System.currentTimeMillis() + 30_000 }, height = 56.dp)
+            if (on) SecondaryButton("Puść sanie nad mapą", { pl.mati.carlauncher.data.Winter.sleighNow.value++; UiState.go(Screen.HOME) }, height = 56.dp)
         }
     }
     item { SectionLabel("Kolor akcentu") }

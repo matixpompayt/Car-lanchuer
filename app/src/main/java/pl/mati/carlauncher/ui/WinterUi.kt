@@ -77,6 +77,23 @@ import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.random.Random
+import android.media.AudioAttributes
+import android.media.SoundPool
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.flow.MutableStateFlow
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import kotlin.math.exp
+import kotlin.math.tanh
 
 // =====================================================================
 // Śnieg na całym ekranie
@@ -237,6 +254,10 @@ object Frost {
     internal var radiusPx = 400f
     /** Szron odrasta w ciągu 90 s. */
     const val REGROW_MS = 90_000L
+    /** Szron widoczny (mróz albo podgląd) – tylko wtedy da się go ścierać. */
+    @Volatile internal var on = false
+    /** Podgląd z ustawień: do kiedy (ms). */
+    val previewUntil = MutableStateFlow(0L)
 
     internal fun record(p: Offset) {
         val w = area.width.toFloat()
@@ -258,7 +279,7 @@ fun Modifier.frostWipe(): Modifier = this.pointerInput(Unit) {
     awaitPointerEventScope {
         while (true) {
             val e = awaitPointerEvent(PointerEventPass.Initial)
-            if (!Winter.active.value) continue
+            if (!Frost.on) continue
             e.changes.forEach { if (it.pressed) Frost.record(it.position) }
         }
     }
@@ -310,10 +331,33 @@ private fun frostTexture(s: Int): Bitmap {
     return b
 }
 
+/**
+ * Szron pojawia się przy 0 °C i mrozie (czujnik auta, a bez niego pogoda) i powoli narasta.
+ * Znika dopiero od +2 °C, żeby nie migał, gdy temperatura skacze między 0 a 1 °C. Wyłączona zima = brak szronu.
+ */
 @Composable
 fun FrostOverlay() {
-    val on by Winter.active.collectAsState()
-    if (!on) return
+    val mode by Prefs.winter.collectAsState()
+    val t = outsideTemp()
+    var cold by remember { mutableStateOf(false) }
+    LaunchedEffect(t) {
+        val v = t ?: return@LaunchedEffect
+        if (v <= 0) cold = true else if (v >= 2) cold = false
+    }
+    val previewUntil by Frost.previewUntil.collectAsState()
+    var preview by remember { mutableStateOf(false) }
+    LaunchedEffect(previewUntil) {
+        val left = previewUntil - System.currentTimeMillis()
+        preview = left > 0
+        if (left > 0) { delay(left); preview = false }
+    }
+    val on = mode != "off" && (cold || preview)
+    SideEffect { Frost.on = on }
+    AnimatedVisibility(on, enter = fadeIn(tween(4000)), exit = fadeOut(tween(4000))) { FrostLayer() }
+}
+
+@Composable
+private fun FrostLayer() {
     val density = LocalDensity.current.density
     val sizePx = (300 * density).toInt()
     val tex by produceState<ImageBitmap?>(null, sizePx) {
@@ -532,84 +576,343 @@ private fun DrawScope.drawSleigh(t: Float) {
 }
 
 // =====================================================================
-// Fajerwerki (północ w Sylwestra albo podgląd z ustawień)
+// Nowy Rok: petardy i fajerwerki – raz w roku (północ 1 stycznia albo pierwsze włączenie radia po niej)
 // =====================================================================
 
-private class Particle(var x: Float, var y: Float, var vx: Float, var vy: Float, var life: Float, val color: Color, val rocket: Boolean, val maxLife: Float)
+/** kind: 0 gwiazda, 1 trzaskająca gwiazda (mruga), 2 iskra petardy, 3 strzęp papieru, 4 rakieta, 5 iskra lontu / ślad, 6 złota wierzba */
+private class Bit(
+    var x: Float, var y: Float, var vx: Float, var vy: Float,
+    val kind: Int, val color: Color, val maxLife: Float, val size: Float,
+) {
+    var life = 1f
+    var spin = 0f
+    var spinV = 0f
+}
+
+/** Błysk wybuchu z falą uderzeniową; [t] 0 → 1. */
+private class Blast(val x: Float, val y: Float, val r: Float, val color: Color) { var t = 0f }
+
+private class Puff(var x: Float, var y: Float, var r: Float, val grow: Float, val maxLife: Float, val vx: Float) { var life = 1f }
+
+/** Petarda z palącym się lontem – wybucha, gdy lont się skończy. */
+private class Cracker(val x: Float, val y: Float, var fuse: Float, val small: Boolean)
 
 private val FW_COLORS = listOf(Color(0xFFFF453A), Color(0xFFFFD60A), Color(0xFF32D74B), Color(0xFF64D2FF), Color(0xFFBF5AF2), Color(0xFFFF9F0A), Color.White)
+private val SPARKS = listOf(Color.White, Color(0xFFFFF3B0), Color(0xFFFFD60A), Color(0xFFFF9F0A))
+private val PAPER = listOf(Color(0xFFD7262B), Color(0xFFB3141B), Color(0xFFE8453C), Color(0xFFF2C94C))
+private val GOLD = Color(0xFFFFC65A)
+
+/** Dźwięki generowane w aplikacji: huk petardy, trzask z taśmy, boom fajerwerku z trzaskaniem. */
+private class BangSounds {
+    private val pool = SoundPool.Builder()
+        .setMaxStreams(8)
+        .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+        .build()
+    var bang = 0
+    var crack = 0
+    var boom = 0
+
+    suspend fun load(dir: File) {
+        withContext(Dispatchers.IO) { try {
+            val rate = 22050
+            bang = pool.load(wav(File(dir, "fx_bang.wav"), synth(rate, 0.05f, 80f, 0.7f, 0.6f, 0.3f, 0, 1), rate), 1)
+            crack = pool.load(wav(File(dir, "fx_crack.wav"), synth(rate, 0.018f, 160f, 0.85f, 0.22f, 0.15f, 0, 2), rate), 1)
+            boom = pool.load(wav(File(dir, "fx_boom.wav"), synth(rate, 0.14f, 55f, 0.3f, 1.4f, 0.35f, 45, 3), rate), 1)
+        } catch (_: Exception) {
+        } }
+    }
+
+    /** [pan] 0 = lewo, 1 = prawo; lekko losowa wysokość, żeby każdy huk był inny. */
+    fun play(id: Int, pan: Float, vol: Float) {
+        if (id == 0) return
+        val p = pan.coerceIn(0f, 1f)
+        try { pool.play(id, vol * (1.15f - p * 0.6f).coerceAtMost(1f), vol * (0.55f + p * 0.6f).coerceAtMost(1f), 1, 0, 0.9f + Random.nextFloat() * 0.2f) } catch (_: Exception) {}
+    }
+
+    fun release() {
+        try { pool.release() } catch (_: Exception) {}
+    }
+
+    private fun synth(rate: Int, tau: Float, thump: Float, bright: Float, len: Float, echo: Float, crackles: Int, seed: Int): ShortArray {
+        val n = (rate * len).toInt()
+        val out = FloatArray(n)
+        val rnd = Random(seed)
+        var lp = 0f
+        for (i in 0 until n) {
+            val t = i.toFloat() / rate
+            val att = if (t < 0.0015f) t / 0.0015f else 1f
+            lp += bright * (rnd.nextFloat() * 2f - 1f - lp)
+            // dudnienie z opadającym tonem
+            val body = sin(2 * PI * thump * (t - 0.4f * t * t)).toFloat() * exp(-t / (tau * 1.8f))
+            out[i] = (lp * 1.6f * exp(-t / tau) + body * 0.9f) * att
+        }
+        // trzaskanie gwiazd po wybuchu fajerwerku
+        repeat(crackles) {
+            val start = (rate * (0.25f + rnd.nextFloat() * (len - 0.4f))).toInt()
+            val cl = (rate * 0.004f).toInt()
+            val amp = 0.2f + rnd.nextFloat() * 0.35f
+            for (k in 0 until cl) { val j = start + k; if (j < n) out[j] += (rnd.nextFloat() * 2f - 1f) * amp * exp(-k.toFloat() / (cl * 0.3f)) }
+        }
+        // odbicie od budynków
+        val d = (rate * 0.11f).toInt()
+        if (echo > 0f) for (i in n - 1 downTo d) out[i] += out[i - d] * echo
+        val fade = (rate * 0.01f).toInt()
+        val k = 2.2f
+        val norm = tanh(k)
+        return ShortArray(n) { i ->
+            val f = if (i > n - fade) (n - i).toFloat() / fade else 1f
+            (tanh(out[i] * k) / norm * 0.92f * f * 32767f).toInt().toShort()
+        }
+    }
+
+    private fun wav(f: File, pcm: ShortArray, rate: Int): String {
+        val b = ByteBuffer.allocate(44 + pcm.size * 2).order(ByteOrder.LITTLE_ENDIAN)
+        b.put("RIFF".toByteArray()); b.putInt(36 + pcm.size * 2); b.put("WAVE".toByteArray())
+        b.put("fmt ".toByteArray()); b.putInt(16); b.putShort(1); b.putShort(1); b.putInt(rate); b.putInt(rate * 2); b.putShort(2); b.putShort(16)
+        b.put("data".toByteArray()); b.putInt(pcm.size * 2)
+        for (s in pcm) b.putShort(s)
+        f.writeBytes(b.array())
+        return f.absolutePath
+    }
+}
 
 @Composable
 fun FireworksOverlay() {
     val until by Winter.fireworksUntil.collectAsState()
-    var nowMs by remember { mutableStateOf(System.currentTimeMillis()) }
-    val show = until > nowMs
+    var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(until) {
         while (System.currentTimeMillis() < until) { nowMs = System.currentTimeMillis(); delay(500) }
         nowMs = System.currentTimeMillis()
     }
-    AnimatedVisibility(show, enter = fadeIn(), exit = fadeOut()) {
-        val parts = remember { ArrayList<Particle>() }
-        val tick = remember { mutableIntStateOf(0) }
-        var area by remember { mutableStateOf(IntSize.Zero) }
-        val year = Calendar.getInstance().let { if (it.get(Calendar.MONTH) == Calendar.DECEMBER) it.get(Calendar.YEAR) + 1 else it.get(Calendar.YEAR) }
-        LaunchedEffect(area) {
-            if (area == IntSize.Zero) return@LaunchedEffect
-            val rnd = Random(System.nanoTime())
-            val w = area.width.toFloat()
-            val h = area.height.toFloat()
-            var nextRocket = 0f
-            while (true) {
-                val dt = 0.033f
-                nextRocket -= dt
-                if (nextRocket <= 0f) {
-                    nextRocket = 0.35f + rnd.nextFloat() * 0.6f
-                    parts += Particle(w * (0.12f + rnd.nextFloat() * 0.76f), h + 10f, (rnd.nextFloat() - 0.5f) * 60f, -(h * (0.75f + rnd.nextFloat() * 0.35f)), 1f, FW_COLORS[rnd.nextInt(FW_COLORS.size)], true, 1f)
-                }
-                val born = ArrayList<Particle>()
-                for (p in parts) {
-                    p.vy += (if (p.rocket) h * 0.55f else 90f) * dt
-                    if (!p.rocket) { p.vx *= 0.985f; p.vy *= 0.985f }
-                    p.x += p.vx * dt
-                    p.y += p.vy * dt
-                    p.life -= dt / p.maxLife
-                    // rakieta w szczycie – wybuch
-                    if (p.rocket && p.vy >= -h * 0.05f) {
-                        p.life = 0f
-                        val n = 55 + rnd.nextInt(30)
-                        val speed = 140f + rnd.nextFloat() * 160f
-                        val col2 = FW_COLORS[rnd.nextInt(FW_COLORS.size)]
-                        repeat(n) { k ->
-                            val a = (k.toFloat() / n) * 2 * PI.toFloat() + rnd.nextFloat() * 0.1f
-                            val s = speed * (0.6f + rnd.nextFloat() * 0.4f)
-                            born += Particle(p.x, p.y, cos(a) * s, sin(a) * s, 1f, if (k % 3 == 0) col2 else p.color, false, 1.4f + rnd.nextFloat() * 0.8f)
-                        }
-                    }
-                }
-                parts.removeAll { it.life <= 0f }
-                parts += born
-                tick.intValue++
-                delay(33)
-            }
+    AnimatedVisibility(until > nowMs, enter = fadeIn(), exit = fadeOut(tween(900))) { NewYearShow() }
+}
+
+@Composable
+private fun NewYearShow() {
+    val ctx = LocalContext.current
+    val density = LocalDensity.current.density
+    val bits = remember { ArrayList<Bit>() }
+    val blasts = remember { ArrayList<Blast>() }
+    val puffs = remember { ArrayList<Puff>() }
+    val crackers = remember { ArrayList<Cracker>() }
+    val frame = remember { mutableLongStateOf(0L) }
+    val flash = remember { mutableFloatStateOf(0f) }
+    val shake = remember { mutableFloatStateOf(0f) }
+    var area by remember { mutableStateOf(IntSize.Zero) }
+    val sounds = remember { BangSounds() }
+    DisposableEffect(Unit) { onDispose { sounds.release() } }
+    LaunchedEffect(Unit) { sounds.load(ctx.cacheDir) }
+    val year = remember { Calendar.getInstance().let { if (it.get(Calendar.MONTH) == Calendar.DECEMBER) it.get(Calendar.YEAR) + 1 else it.get(Calendar.YEAR) } }
+
+    LaunchedEffect(area) {
+        if (area == IntSize.Zero) return@LaunchedEffect
+        val w = area.width.toFloat()
+        val h = area.height.toFloat()
+        val d = density
+        val rnd = Random(System.nanoTime())
+        fun r(a: Float, b: Float) = a + rnd.nextFloat() * (b - a)
+        // dźwięk tylko na postoju – huk w czasie jazdy mógłby przestraszyć
+        fun sound(id: Int, x: Float, vol: Float) {
+            if (Prefs.fireworksSound.value && (Vehicle.data.value.speed ?: 0) <= 5) sounds.play(id, x / w, vol)
         }
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)).onSizeChanged { area = it }) {
+
+        fun petarda(x: Float, y: Float, small: Boolean) {
+            val s = if (small) 0.55f else 1f
+            blasts += Blast(x, y, 95f * d * s, Color(0xFFFFE08A))
+            repeat(if (small) 12 else 34) {
+                val a = r(0f, 2 * PI.toFloat())
+                val v = r(260f, 640f) * d * s
+                bits += Bit(x, y, cos(a) * v, sin(a) * v - 60f * d, 2, SPARKS[rnd.nextInt(SPARKS.size)], r(0.25f, 0.55f), r(1.6f, 2.6f) * d)
+            }
+            repeat(if (small) 3 else 10) {
+                bits += Bit(x, y, r(-240f, 240f) * d * s, -r(120f, 380f) * d * s, 3, PAPER[rnd.nextInt(PAPER.size)], r(1.6f, 2.8f), r(4f, 7f) * d * (0.7f + 0.3f * s)).also {
+                    it.spin = r(0f, 6.3f); it.spinV = r(6f, 14f) * if (rnd.nextBoolean()) 1 else -1
+                }
+            }
+            repeat(if (small) 1 else 4) {
+                puffs += Puff(x + r(-14f, 14f) * d * s, y + r(-8f, 4f) * d, 14f * d * s, r(22f, 40f) * d * s, r(2.2f, 3.6f), r(-10f, 10f) * d)
+            }
+            flash.floatValue = maxOf(flash.floatValue, if (small) 0.05f else 0.2f)
+            shake.floatValue = maxOf(shake.floatValue, (if (small) 2.5f else 8f) * d)
+            if (small) sound(sounds.crack, x, 0.45f) else sound(sounds.bang, x, 0.8f)
+        }
+
+        fun burst(x: Float, y: Float, color: Color) {
+            val type = rnd.nextInt(3) // 0 kula, 1 trzaskająca, 2 złota wierzba
+            val n = when (type) { 1 -> 50; 2 -> 46; else -> 70 }
+            val speed = r(150f, 290f) * d
+            val col2 = FW_COLORS[rnd.nextInt(FW_COLORS.size)]
+            repeat(n) { k ->
+                val a = k.toFloat() / n * 2 * PI.toFloat() + r(0f, 0.12f)
+                val v = speed * r(0.55f, 1f)
+                when (type) {
+                    1 -> { bits += Bit(x, y, cos(a) * v, sin(a) * v, 1, if (k % 2 == 0) Color.White else GOLD, r(1.6f, 2.3f), 2.2f * d) }
+                    2 -> { bits += Bit(x, y, cos(a) * v * 0.8f, sin(a) * v * 0.8f, 6, GOLD, r(2.2f, 3f), 2f * d) }
+                    else -> { bits += Bit(x, y, cos(a) * v, sin(a) * v, 0, if (k % 3 == 0) col2 else color, r(1.3f, 2f), 2.4f * d) }
+                }
+            }
+            blasts += Blast(x, y, 70f * d, color)
+            flash.floatValue = maxOf(flash.floatValue, 0.08f)
+            sound(sounds.boom, x, 0.55f)
+        }
+
+        var nextRocket = 0.4f
+        var nextCracker = 0.15f
+        var nextChain = 2.5f
+        var last = 0L
+        while (true) {
+            val now = withFrameNanos { it }
+            val dt = if (last == 0L) 0.016f else ((now - last) / 1e9f).coerceIn(0.005f, 0.05f)
+            last = now
+            val busy = bits.size > 900
+
+            nextRocket -= dt
+            if (nextRocket <= 0f && !busy) {
+                nextRocket = r(0.6f, 1.3f)
+                bits += Bit(w * r(0.1f, 0.9f), h + 10f, r(-40f, 40f) * d, -h * r(0.7f, 0.95f), 4, FW_COLORS[rnd.nextInt(FW_COLORS.size)], 9f, 3f * d)
+            }
+            nextCracker -= dt
+            if (nextCracker <= 0f && !busy) {
+                nextCracker = r(0.7f, 1.5f)
+                crackers += Cracker(w * r(0.08f, 0.92f), h * r(0.62f, 0.9f), r(0.5f, 1f), false)
+            }
+            nextChain -= dt
+            if (nextChain <= 0f && !busy) {
+                // taśma petard – seria małych wybuchów jeden po drugim
+                nextChain = r(4.5f, 7f)
+                val n = 10 + rnd.nextInt(7)
+                val gap = r(26f, 36f) * d
+                val x0 = w * r(0.08f, 0.55f)
+                val y0 = h * r(0.76f, 0.92f)
+                val step = r(0.07f, 0.11f)
+                for (k in 0 until n) crackers += Cracker(x0 + k * gap, y0 + r(-5f, 5f) * d, 0.35f + k * step, true)
+            }
+
+            val ci = crackers.iterator()
+            while (ci.hasNext()) {
+                val c = ci.next()
+                c.fuse -= dt
+                if (c.fuse <= 0f) { petarda(c.x, c.y, c.small); ci.remove() }
+                else if (rnd.nextFloat() < 0.6f) {
+                    val top = c.y - (if (c.small) 14f else 20f) * d
+                    bits += Bit(c.x + 2f * d, top, r(-70f, 70f) * d, -r(40f, 150f) * d, 5, SPARKS[rnd.nextInt(SPARKS.size)], r(0.12f, 0.3f), 1.3f * d)
+                }
+            }
+
+            val born = ArrayList<Bit>()
+            for (p in bits) {
+                when (p.kind) {
+                    4 -> {
+                        p.vy += h * 0.55f * dt
+                        if (rnd.nextFloat() < 0.5f) born += Bit(p.x, p.y, r(-20f, 20f) * d, r(10f, 60f) * d, 5, GOLD, r(0.2f, 0.45f), 1.4f * d)
+                        if (p.vy >= -h * 0.05f) { p.life = 0f; burst(p.x, p.y, p.color) }
+                    }
+                    0, 1 -> { val k = exp(-dt * 1.1f); p.vx *= k; p.vy = p.vy * k + 70f * d * dt }
+                    6 -> { val k = exp(-dt * 1.6f); p.vx *= k; p.vy = p.vy * k + 55f * d * dt }
+                    2 -> { val k = exp(-dt * 5f); p.vx *= k; p.vy = p.vy * k + 160f * d * dt }
+                    3 -> {
+                        val k = exp(-dt * 2.2f)
+                        p.spin += p.spinV * dt
+                        p.vx = p.vx * k + cos(p.spin) * 60f * d * dt
+                        p.vy = p.vy * k + 380f * d * dt
+                    }
+                    else -> { val k = exp(-dt * 3f); p.vx *= k; p.vy = p.vy * k + 200f * d * dt }
+                }
+                p.x += p.vx * dt
+                p.y += p.vy * dt
+                if (p.kind != 4) p.life -= dt / p.maxLife
+            }
+            bits.removeAll { it.life <= 0f || it.y > h + 40f }
+            bits += born
+            for (b in blasts) b.t += dt / 0.35f
+            blasts.removeAll { it.t >= 1f }
+            for (s in puffs) { s.life -= dt / s.maxLife; s.r += s.grow * dt; s.y -= 14f * d * dt; s.x += s.vx * dt }
+            puffs.removeAll { it.life <= 0f }
+            flash.floatValue *= exp(-dt * 9f)
+            shake.floatValue *= exp(-dt * 12f)
+            frame.longValue = now
+        }
+    }
+
+    Box(
+        Modifier.fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.45f))
+            .onSizeChanged { area = it }
+            .clickable(remember { MutableInteractionSource() }, indication = null) { Winter.fireworksUntil.value = 0L },
+    ) {
+        Box(
+            Modifier.fillMaxSize().graphicsLayer {
+                val s = shake.floatValue
+                val f = frame.longValue
+                translationX = s * sin(f / 1.1e7f)
+                translationY = s * cos(f / 1.4e7f)
+            },
+        ) {
             Canvas(Modifier.fillMaxSize()) {
-                @Suppress("UNUSED_EXPRESSION") tick.intValue
-                for (p in parts) {
+                @Suppress("UNUSED_VARIABLE") val f = frame.longValue
+                val d = density
+                // dym
+                for (s in puffs) {
+                    val a = (s.life * 0.32f).coerceAtMost(((1f - s.life) * 8f).coerceAtMost(1f) * 0.32f)
+                    drawCircle(Brush.radialGradient(listOf(Color(0xFF9A9AA4).copy(alpha = a), Color.Transparent), Offset(s.x, s.y), s.r), s.r, Offset(s.x, s.y))
+                }
+                // petardy z palącym się lontem
+                for (c in crackers) {
+                    val bw = (if (c.small) 6f else 9f) * d
+                    val bh = (if (c.small) 14f else 22f) * d
+                    drawRoundRect(Color(0xFFC8161D), Offset(c.x - bw / 2, c.y - bh), Size(bw, bh), androidx.compose.ui.geometry.CornerRadius(2f * d))
+                    drawRect(Color(0xFFF2C94C), Offset(c.x - bw / 2, c.y - bh * 0.62f), Size(bw, bh * 0.16f))
+                    val tip = Offset(c.x + 2f * d, c.y - bh - 6f * d)
+                    drawLine(Color(0xFF6B5B45), Offset(c.x, c.y - bh), tip, 1.5f * d)
+                    val fl = 0.7f + 0.3f * sin(c.fuse * 70f)
+                    drawCircle(Brush.radialGradient(listOf(Color.White, Color(0xFFFFB347).copy(alpha = 0.8f), Color.Transparent), tip, 9f * d * fl), 9f * d * fl, tip)
+                }
+                // błyski i fale uderzeniowe
+                for (b in blasts) {
+                    val e = 1f - (1f - b.t) * (1f - b.t)
+                    val rad = b.r * (0.35f + 0.65f * e)
+                    val a = (1f - b.t) * (1f - b.t)
+                    drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = a), b.color.copy(alpha = a * 0.7f), Color.Transparent), Offset(b.x, b.y), rad), rad, Offset(b.x, b.y))
+                    if (b.t < 0.7f) drawCircle(Color.White.copy(alpha = 0.45f * (1f - b.t / 0.7f)), b.r * (0.4f + 2.2f * b.t), Offset(b.x, b.y), style = Stroke(3f * d * (1f - b.t)))
+                }
+                for (p in bits) {
                     val a = p.life.coerceIn(0f, 1f)
-                    if (p.rocket) {
-                        drawLine(Color(0xFFFFE2A0).copy(alpha = 0.9f), Offset(p.x, p.y), Offset(p.x - p.vx * 0.03f, p.y - p.vy * 0.03f), 3f * density, StrokeCap.Round)
-                    } else {
-                        drawLine(p.color.copy(alpha = a * 0.5f), Offset(p.x, p.y), Offset(p.x - p.vx * 0.05f, p.y - p.vy * 0.05f), 2.2f * density, StrokeCap.Round)
-                        drawCircle(p.color.copy(alpha = a), 2.4f * density, Offset(p.x, p.y))
+                    val pos = Offset(p.x, p.y)
+                    when (p.kind) {
+                        4 -> {
+                            drawLine(Color(0xFFFFE2A0).copy(alpha = 0.9f), pos, Offset(p.x - p.vx * 0.035f, p.y - p.vy * 0.035f), p.size, StrokeCap.Round)
+                            drawCircle(Color.White, p.size * 0.7f, pos)
+                        }
+                        0 -> {
+                            drawLine(p.color.copy(alpha = a * 0.5f), pos, Offset(p.x - p.vx * 0.06f, p.y - p.vy * 0.06f), p.size * 0.9f, StrokeCap.Round)
+                            drawCircle(p.color.copy(alpha = a), p.size, pos)
+                        }
+                        1 -> {
+                            // gwiazdy trzaskają (mrugają) pod koniec
+                            val on = p.life > 0.45f || sin(p.life * 90f + p.x) > 0f
+                            drawCircle(p.color.copy(alpha = if (on) a else a * 0.15f), p.size * if (on) 1f else 0.6f, pos)
+                        }
+                        6 -> drawLine(p.color.copy(alpha = a * 0.85f), pos, Offset(p.x - p.vx * 0.22f, p.y - p.vy * 0.22f), p.size, StrokeCap.Round)
+                        2 -> drawLine(p.color.copy(alpha = a), pos, Offset(p.x - p.vx * 0.025f, p.y - p.vy * 0.025f), p.size, StrokeCap.Round)
+                        3 -> {
+                            // strzęp papieru – obraca się w locie (raz szeroki, raz cienki)
+                            val half = p.size * (0.25f + 0.75f * kotlin.math.abs(cos(p.spin * 1.3f))) / 2f
+                            val dx = cos(p.spin) * half
+                            val dy = sin(p.spin) * half
+                            drawLine(p.color.copy(alpha = (a * 3f).coerceAtMost(1f)), Offset(p.x - dx, p.y - dy), Offset(p.x + dx, p.y + dy), p.size * 0.55f)
+                        }
+                        else -> drawCircle(p.color.copy(alpha = a), p.size, pos)
                     }
                 }
+                val fl = flash.floatValue
+                if (fl > 0.01f) drawRect(Color.White.copy(alpha = fl))
             }
             Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("Szczęśliwego Nowego Roku!", fontSize = 54.sp, fontWeight = FontWeight.Bold, color = Color.White, textAlign = TextAlign.Center)
                 Text("$year", fontFamily = Condensed, fontSize = 96.sp, color = Color(0xFFFFD60A))
             }
         }
+        Text("Dotknij, aby zamknąć", fontSize = 16.sp, color = Color.White.copy(alpha = 0.6f), modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 22.dp))
     }
 }
 

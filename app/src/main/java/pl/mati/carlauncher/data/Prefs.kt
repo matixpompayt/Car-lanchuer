@@ -100,6 +100,10 @@ object Prefs {
     val winter = MutableStateFlow("auto")
     /** Ostrzeżenie „Uwaga, ślisko” przy temperaturze ≤ 4 °C. */
     val iceWarn = MutableStateFlow(true)
+    /** Rok, w którym był już noworoczny pokaz (raz w roku). */
+    val newYearShown = MutableStateFlow(0)
+    /** Dźwięk petard i fajerwerków. */
+    val fireworksSound = MutableStateFlow(true)
     /** Interfejs Glass w stylu iOS 26 (wczesny dostęp) – nakładka na każdy motyw. */
     val glassUi = MutableStateFlow(false)
     /** Animacja kropli w menu Glass (wył. = kropla od razu przeskakuje, wygląd zostaje). */
@@ -213,6 +217,8 @@ object Prefs {
         animations.value = p.getBoolean("animations", true)
         winter.value = p.getString("winter", "auto") ?: "auto"
         iceWarn.value = p.getBoolean("ice_warn", true)
+        newYearShown.value = p.getInt("new_year_shown", 0)
+        fireworksSound.value = p.getBoolean("fireworks_sound", true)
         glassUi.value = p.getBoolean("glass_ui", false)
         glassAnim.value = p.getBoolean("glass_anim", true)
         glassFrost.value = p.getBoolean("glass_frost", false)
@@ -346,6 +352,8 @@ object Prefs {
     fun setAnimations(v: Boolean) { animations.value = v; edit { putBoolean("animations", v) } }
     fun setWinter(v: String) { winter.value = v; edit { putString("winter", v) } }
     fun setIceWarn(v: Boolean) { iceWarn.value = v; edit { putBoolean("ice_warn", v) } }
+    fun setNewYearShown(v: Int) { newYearShown.value = v; edit { putInt("new_year_shown", v) } }
+    fun setFireworksSound(v: Boolean) { fireworksSound.value = v; edit { putBoolean("fireworks_sound", v) } }
     fun setGlassUi(v: Boolean) { glassUi.value = v; edit { putBoolean("glass_ui", v) } }
     fun setGlassAnim(v: Boolean) { glassAnim.value = v; edit { putBoolean("glass_anim", v) } }
     fun setGlassFrost(v: Boolean) { glassFrost.value = v; edit { putBoolean("glass_frost", v) } }
