@@ -95,6 +95,7 @@ object CanRepository {
         appCtx = ctx.applicationContext
         load()
         Vehicle.start()
+        Gear.start(ctx.applicationContext)
         FytToolkit.start(ctx.applicationContext)
         TsCarBridge.start(ctx.applicationContext)
         scope.launch { pollLoop() }

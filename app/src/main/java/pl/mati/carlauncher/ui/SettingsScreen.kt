@@ -977,6 +977,26 @@ private fun LazyListScope.carPage() {
             onClick = { ObdViewer.open.value = true },
         ) { Chevron() }
     }
+    item { SectionLabel("Wrzucony bieg") }
+    item {
+        val learned by pl.mati.carlauncher.data.Gear.learned.collectAsState()
+        val st by pl.mati.carlauncher.data.Gear.state.collectAsState()
+        SettingRow(
+            "Wskazanie biegu" + if (st.gear != "–") " – teraz: ${st.gear}" else "",
+            if (learned.size < 2) "Uczę się przełożeń Twojej skrzyni – pojedź chwilę równo na każdym biegu (potrzebne obroty z adaptera OBD). Do tego czasu bieg jest liczony z typowych przełożeń"
+            else "Nauczone biegi (km/h na 1000 obr/min): " + learned.joinToString(" · ") { String.format(PL, "%.1f", it) },
+            onClick = null,
+        ) { }
+    }
+    item {
+        val hint by Prefs.gearHint.collectAsState()
+        SettingRow("Podpowiedź zmiany biegu", "Strzałka ↑ / ↓ przy biegu, jak w nowych VW – wyższy przy wysokich obrotach, niższy, gdy silnik się dusi", onClick = { Prefs.setGearHint(!hint) }) { CarSwitch(hint) }
+    }
+    item {
+        SettingRow("Ucz przełożeń od nowa", "Np. po zmianie skrzyni albo rozmiaru kół", onClick = { pl.mati.carlauncher.data.Gear.reset() }) {
+            Text("Wyczyść", fontSize = 16.sp, color = LocalAccent.current)
+        }
+    }
     item { SectionLabel("Dane z radia (CAN) – bez adaptera") }
     item {
         val maps by pl.mati.carlauncher.data.CanRepository.mappings.collectAsState()

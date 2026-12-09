@@ -77,6 +77,7 @@ private val MFA_RED = Color(0xFFFF4A3D)
 
 @Composable
 fun HomeVw() {
+    val gear by pl.mati.carlauncher.data.Gear.state.collectAsState()
     val d by Vehicle.data.collectAsState()
     val gps by LocationRepository.gpsSpeed.collectAsState()
     val temp by WeatherRepository.temperature.collectAsState()
@@ -108,6 +109,7 @@ fun HomeVw() {
             RoundGauge(rpm?.let { it / 1000f }, 6f, 1f, 1f, 4.5f, rpm?.toString() ?: "--", "obr/min", Modifier.size(278.dp))
             VwMfa(
                 listOf(
+                    "BIEG" to gear.gear + gear.hintText().let { if (it.isEmpty()) "" else "   $it" },
                     "PŁYN CHŁ." to (d.coolant?.let { "$it °C" } ?: "--"),
                 ) + listOfNotNull(d.oil?.let { "OLEJ" to "$it °C" }) + listOf(
                     "NAPIĘCIE" to (d.voltage?.let { String.format(PL, "%.1f V", it) } ?: "--"),
@@ -230,6 +232,7 @@ fun HomeSport() {
                     color = if (over) Color(0xFFFF1E1E) else CarColors.Text,
                 )
                 Column(Modifier.padding(start = 10.dp, bottom = 22.dp)) {
+                    GearBadge(60.dp, Modifier.padding(bottom = 8.dp))
                     Text("KM/H", fontSize = 22.sp, fontFamily = Condensed, color = accent)
                     lim?.let {
                         Box(

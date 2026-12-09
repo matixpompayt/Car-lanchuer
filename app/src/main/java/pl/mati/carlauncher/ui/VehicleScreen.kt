@@ -90,6 +90,8 @@ fun VehicleScreen() {
             Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
                 RpmGauge(d.rpm, profile.rpmMax, profile.rpmRed, Modifier.size(440.dp))
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    // wrzucony bieg (z obrotów i prędkości) + podpowiedź zmiany biegu
+                    GearBadge(64.dp, Modifier.padding(bottom = 4.dp))
                     Text(
                         (d.speed ?: gps)?.toString() ?: "--",
                         fontFamily = Condensed, fontWeight = FontWeight.Bold,

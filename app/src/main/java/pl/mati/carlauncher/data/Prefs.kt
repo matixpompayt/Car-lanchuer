@@ -57,6 +57,10 @@ object Prefs {
     /** Kanał aktualizacji: wersje testowe (beta 2.0) zamiast stabilnych. W wersji beta domyślnie włączony. */
     val updateBeta = MutableStateFlow(BuildConfig.BETA)
     val reverseCam = MutableStateFlow(true)
+    /** Podpowiedź zmiany biegu (↑ / ↓) przy wskazaniu biegu. */
+    val gearHint = MutableStateFlow(true)
+    /** Nauczone przełożenia skrzyni (histogram km/h na 1000 obr). */
+    val gearHist = MutableStateFlow<String?>(null)
     val mapsInBackground = MutableStateFlow(true)
     val roadAlerts = MutableStateFlow(true)
     /** Ostrzeżenia CamSam / Yanosika z telefonu (przez CAR OS Connect). */
@@ -179,6 +183,8 @@ object Prefs {
         updateWifiOnly.value = p.getBoolean("update_wifi_only", true)
         updateBeta.value = p.getBoolean("update_beta", BuildConfig.BETA)
         reverseCam.value = p.getBoolean("reverse_cam", true)
+        gearHint.value = p.getBoolean("gear_hint", true)
+        gearHist.value = p.getString("gear_hist", null)
         mapsInBackground.value = p.getBoolean("maps_bg", true)
         roadAlerts.value = p.getBoolean("road_alerts", true)
         phoneAlerts.value = p.getBoolean("phone_alerts", true)
@@ -279,6 +285,8 @@ object Prefs {
     fun setUpdateWifiOnly(v: Boolean) { updateWifiOnly.value = v; edit { putBoolean("update_wifi_only", v) } }
     fun setUpdateBeta(v: Boolean) { updateBeta.value = v; edit { putBoolean("update_beta", v) } }
     fun setReverseCam(v: Boolean) { reverseCam.value = v; edit { putBoolean("reverse_cam", v) } }
+    fun setGearHint(v: Boolean) { gearHint.value = v; edit { putBoolean("gear_hint", v) } }
+    fun setGearHist(v: String?) { gearHist.value = v; edit { putString("gear_hist", v) } }
     fun setHomeTiles(v: String) { homeTiles.value = v; edit { putString("home_tiles", v) } }
     fun setHomeSplit(v: Float) { val c = v.coerceIn(0.35f, 0.8f); homeSplit.value = c; edit { putFloat("home_split", c) } }
     fun setUiTheme(t: String) { uiTheme.value = t; ui2.value = t == "minimal"; edit { putString("ui_theme", t) } }

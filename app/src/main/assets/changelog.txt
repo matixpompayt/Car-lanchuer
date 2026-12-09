@@ -2,6 +2,14 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
+## next
+Wrzucony bieg
+- Wskazanie biegu jak w nowych autach: liczone z obrotów (adapter OBD) i prędkości; N na luzie i postoju, R na wstecznym, „–” przy wciśniętym sprzęgle
+- CAR OS sam uczy się przełożeń Twojej skrzyni w czasie jazdy (równa jazda na każdym biegu) – do tego czasu liczy z typowych przełożeń; nauczone zapisują się w radiu
+- Podpowiedź zmiany biegu ↑ / ↓ jak w VW: wyższy przy wysokich obrotach (gdy po zmianie silnik nie spadnie za nisko), niższy, gdy silnik się dusi; można wyłączyć
+- Bieg na ekranie Auto (nad prędkością), w motywie Sport (przy prędkości), w motywie VW (wiersz BIEG) i jako kafel „Wrzucony bieg” na ekranie głównym
+- Ustawienia → Samochód → Wrzucony bieg: nauczone przełożenia, podpowiedź, „Ucz przełożeń od nowa”
+
 ## 2.0-beta.26 · 2026-12-07
 Bloki VAG po linii K
 - Podgląd adaptera OBD → Bloki VAG działa też w autach z diagnostyką po linii K (KWP2000, np. Touran do ok. 2005) – wcześniej tylko CAN („protokół A4 – nie CAN 500k”)
