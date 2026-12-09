@@ -339,13 +339,13 @@ private fun frostTexture(s: Int): Bitmap {
 }
 
 /**
- * Szron pojawia się przy 0 °C i mrozie (czujnik auta, a bez niego pogoda) i powoli narasta.
+ * Szron pojawia się przy 0 °C i mrozie (pogoda w miejscu auta, a bez niej czujnik auta) i powoli narasta.
  * Znika dopiero od +2 °C, żeby nie migał, gdy temperatura skacze między 0 a 1 °C. Wyłączona zima = brak szronu.
  */
 @Composable
 fun FrostOverlay() {
     val mode by Prefs.winter.collectAsState()
-    val t = outsideTemp()
+    val t = frostTemp()
     // szron od 0 °C w dół – im zimniej, tym większy (0 °C mały, od −8 °C pełny); powyżej zera znika
     var cold by remember { mutableStateOf<Float?>(null) }
     LaunchedEffect(t) {
@@ -942,7 +942,17 @@ private fun NewYearShow() {
 fun outsideTemp(): Int? {
     val d by Vehicle.data.collectAsState()
     val w by WeatherRepository.temperature.collectAsState()
-    return d.outside ?: w
+    val car = d.outside
+    // czujnik z CAN potrafi podawać bzdury (np. stałe 0) – gdy za bardzo odbiega od pogody, wierz pogodzie
+    return if (car != null && w != null && kotlin.math.abs(car - w) > 5) w else car ?: w
+}
+
+/** Temperatura do szronu: pogoda w miejscu auta (jak w CAR OS Connect), czujnik auta tylko gdy pogody brak. */
+@Composable
+fun frostTemp(): Int? {
+    val d by Vehicle.data.collectAsState()
+    val w by WeatherRepository.temperature.collectAsState()
+    return w ?: d.outside
 }
 
 @Composable

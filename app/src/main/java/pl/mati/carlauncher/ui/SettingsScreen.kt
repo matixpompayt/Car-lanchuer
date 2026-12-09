@@ -442,6 +442,16 @@ private fun LazyListScope.lookPage() {
                     if (on) " – teraz włączone" else "",
                 fontSize = 16.sp, color = CarColors.Muted,
             )
+            run {
+                val w by pl.mati.carlauncher.data.WeatherRepository.temperature.collectAsState()
+                val d by pl.mati.carlauncher.data.Vehicle.data.collectAsState()
+                val f = frostTemp()
+                Text(
+                    "Temperatura: pogoda ${w?.let { "$it °C" } ?: "brak"} · czujnik auta ${d.outside?.let { "$it °C" } ?: "brak"} – " +
+                        if (f != null && f <= 0) "szron widoczny" else "bez szronu",
+                    fontSize = 16.sp, color = CarColors.Muted,
+                )
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 CarChip("Auto (1.12 – 6.01)", mode == "auto", { Prefs.setWinter("auto"); pl.mati.carlauncher.data.Winter.tick() })
                 CarChip("Zawsze", mode == "on", { Prefs.setWinter("on"); pl.mati.carlauncher.data.Winter.tick() })
