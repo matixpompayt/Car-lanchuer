@@ -2,7 +2,7 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
-## next
+## 2.0-beta.30 · 2026-12-09
 Zima
 - Sanie Mikołaja lecą niżej, przez środek mapy – u góry zasłaniały je pasek i karty
 
