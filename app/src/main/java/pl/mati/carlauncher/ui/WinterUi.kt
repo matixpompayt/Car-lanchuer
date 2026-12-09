@@ -738,6 +738,8 @@ private fun NewYearShow() {
             if (small) sound(sounds.crack, x, 0.45f) else sound(sounds.bang, x, 0.8f)
         }
 
+        // wybuch rakiety dzieje się w trakcie przeglądania listy iskier – nowe trafiają tu i dochodzą po pętli
+        val spawn = ArrayList<Bit>()
         fun burst(x: Float, y: Float, color: Color) {
             val type = rnd.nextInt(3) // 0 kula, 1 trzaskająca, 2 złota wierzba
             val n = when (type) { 1 -> 50; 2 -> 46; else -> 70 }
@@ -747,9 +749,9 @@ private fun NewYearShow() {
                 val a = k.toFloat() / n * 2 * PI.toFloat() + r(0f, 0.12f)
                 val v = speed * r(0.55f, 1f)
                 when (type) {
-                    1 -> { bits += Bit(x, y, cos(a) * v, sin(a) * v, 1, if (k % 2 == 0) Color.White else GOLD, r(1.6f, 2.3f), 2.2f * d) }
-                    2 -> { bits += Bit(x, y, cos(a) * v * 0.8f, sin(a) * v * 0.8f, 6, GOLD, r(2.2f, 3f), 2f * d) }
-                    else -> { bits += Bit(x, y, cos(a) * v, sin(a) * v, 0, if (k % 3 == 0) col2 else color, r(1.3f, 2f), 2.4f * d) }
+                    1 -> { spawn += Bit(x, y, cos(a) * v, sin(a) * v, 1, if (k % 2 == 0) Color.White else GOLD, r(1.6f, 2.3f), 2.2f * d) }
+                    2 -> { spawn += Bit(x, y, cos(a) * v * 0.8f, sin(a) * v * 0.8f, 6, GOLD, r(2.2f, 3f), 2f * d) }
+                    else -> { spawn += Bit(x, y, cos(a) * v, sin(a) * v, 0, if (k % 3 == 0) col2 else color, r(1.3f, 2f), 2.4f * d) }
                 }
             }
             blasts += Blast(x, y, 70f * d, color)
@@ -826,6 +828,8 @@ private fun NewYearShow() {
             }
             bits.removeAll { it.life <= 0f || it.y > h + 40f }
             bits += born
+            bits += spawn
+            spawn.clear()
             for (b in blasts) b.t += dt / 0.35f
             blasts.removeAll { it.t >= 1f }
             for (s in puffs) { s.life -= dt / s.maxLife; s.r += s.grow * dt; s.y -= 14f * d * dt; s.x += s.vx * dt }

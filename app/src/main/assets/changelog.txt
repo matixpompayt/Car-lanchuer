@@ -2,6 +2,10 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
+## next
+Poprawki
+- Pokaz petard i fajerwerków nie wyłącza już aplikacji po 2 sekundach (przy pierwszym wybuchu rakiety)
+
 ## 2.0-beta.30 · 2026-12-09
 Zima
 - Sanie Mikołaja lecą niżej, przez środek mapy – u góry zasłaniały je pasek i karty
