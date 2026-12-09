@@ -2,7 +2,7 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
-## next
+## 2.0-beta.32 · 2026-12-09
 Pogoda na ekranie
 - Śnieg pada tylko wtedy, gdy w pogodzie jest śnieg – gęstość według pogody (lekki / gęsty)
 - Deszcz: krople na szybie – większe spływają, zbierają mniejsze i zostawiają ślad; w jeździe pęd powietrza spycha je do góry i na boki; zetrzyj palcem; mżawka / deszcz / ulewa
