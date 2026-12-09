@@ -2,7 +2,7 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
-## next
+## 2.0-beta.27 · 2026-12-09
 Wrzucony bieg
 - Wskazanie biegu jak w nowych autach: liczone z obrotów (adapter OBD) i prędkości; N na luzie i postoju, R na wstecznym, „–” przy wciśniętym sprzęgle
 - CAR OS sam uczy się przełożeń Twojej skrzyni w czasie jazdy (równa jazda na każdym biegu) – do tego czasu liczy z typowych przełożeń; nauczone zapisują się w radiu
