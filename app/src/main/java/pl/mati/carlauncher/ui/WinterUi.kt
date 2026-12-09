@@ -941,8 +941,9 @@ private fun NewYearShow() {
 @Composable
 fun outsideTemp(): Int? {
     val d by Vehicle.data.collectAsState()
-    val w by WeatherRepository.temperature.collectAsState()
+    val weather by WeatherRepository.temperature.collectAsState()
     val car = d.outside
+    val w = weather
     // czujnik z CAN potrafi podawać bzdury (np. stałe 0) – gdy za bardzo odbiega od pogody, wierz pogodzie
     return if (car != null && w != null && kotlin.math.abs(car - w) > 5) w else car ?: w
 }
