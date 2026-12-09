@@ -444,7 +444,7 @@
    "pb95": 5.99,
    "pb98": 6.6,
    "on": 7.23,
-   "eli": "gov:maksymalna-cena-detaliczna-paliw-obowiazujaca-8-grudnia-2026-r",
+   "eli": "MP/2026/1206",
    "published": "2026-12-07",
    "from": "2026-12-08"
   },
@@ -452,9 +452,17 @@
    "pb95": 5.97,
    "pb98": 6.58,
    "on": 7.16,
-   "eli": "gov:maksymalna-cena-detaliczna-paliw-obowiazujaca-9-grudnia-2026-r",
+   "eli": "MP/2026/1211",
    "published": "2026-12-08",
    "from": "2026-12-09"
+  },
+  {
+   "pb95": 5.96,
+   "pb98": 6.55,
+   "on": 7.07,
+   "eli": "gov:maksymalna-cena-detaliczna-paliw-obowiazujaca-10-grudnia-2026-r",
+   "published": "2026-12-09",
+   "from": "2026-12-10"
   }
  ],
  "lpgHistory": [
@@ -620,6 +628,6 @@
   }
  ],
  "source": "Ceny maksymalne: obwieszczenia Ministra Energii (Monitor Polski). LPG: średnia detaliczna z serwisów cenowych.",
- "updated": "2026-12-09T04:05:02+00:00",
+ "updated": "2026-12-09T20:43:13+00:00",
  "v": 2
 }
