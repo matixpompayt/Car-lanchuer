@@ -403,13 +403,41 @@ private fun LazyListScope.lookPage() {
         val v by Prefs.animations.collectAsState()
         SettingRow("Animacje", "Płynne przejścia, wejście kart, efekt wciśnięcia – wyłącz na wolnym radiu", onClick = { Prefs.setAnimations(!v) }) { CarSwitch(v) }
     }
+    item { SectionLabel("Pogoda na ekranie") }
+    item {
+        val on by Prefs.weatherFx.collectAsState()
+        val code by pl.mati.carlauncher.data.WeatherRepository.code.collectAsState()
+        val day by pl.mati.carlauncher.data.WeatherRepository.isDay.collectAsState()
+        SettingRow(
+            "Efekty pogody",
+            "Śnieg pada, gdy w pogodzie jest śnieg; deszcz to krople na szybie (w jeździe zwiewa je pęd powietrza, zetrzyj palcem); " +
+                "burza z błyskawicami, mgła, słońce z promieniami w dzień, gwiazdy w pogodną noc" +
+                if (code != null) " – teraz: ${Sky.label(Sky.fromCode(code, day))}" else "",
+            onClick = { Prefs.setWeatherFx(!on) },
+        ) { CarSwitch(on) }
+    }
+    item {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Podgląd (30 s)", fontSize = 16.sp, color = CarColors.Muted)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                SecondaryButton("Śnieg", { Sky.showPreview(Sky.Fx.SNOW) }, height = 56.dp)
+                SecondaryButton("Deszcz", { Sky.showPreview(Sky.Fx.RAIN) }, height = 56.dp)
+                SecondaryButton("Burza", { Sky.showPreview(Sky.Fx.STORM) }, height = 56.dp)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                SecondaryButton("Mgła", { Sky.showPreview(Sky.Fx.FOG) }, height = 56.dp)
+                SecondaryButton("Słońce", { Sky.showPreview(Sky.Fx.SUN) }, height = 56.dp)
+                SecondaryButton("Gwiazdy", { Sky.showPreview(Sky.Fx.STARS) }, height = 56.dp)
+            }
+        }
+    }
     item { SectionLabel("Zima") }
     item {
         val mode by Prefs.winter.collectAsState()
         val on by pl.mati.carlauncher.data.Winter.active.collectAsState()
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                "Śnieg na całym ekranie, zaśnieżona mapa i auto, lampki, sanie Mikołaja. Szron w rogach przy 0 °C i mrozie (zetrzyj palcem). " +
+                "Zaśnieżona mapa i auto, lampki, sanie Mikołaja. Szron w rogach przy 0 °C i mrozie (zetrzyj palcem). " +
                     "Petardy i fajerwerki w Nowy Rok – raz: o północy albo przy pierwszym włączeniu radia po 1 stycznia" +
                     if (on) " – teraz włączone" else "",
                 fontSize = 16.sp, color = CarColors.Muted,

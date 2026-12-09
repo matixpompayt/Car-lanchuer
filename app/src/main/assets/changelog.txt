@@ -2,6 +2,16 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
+## next
+Pogoda na ekranie
+- Śnieg pada tylko wtedy, gdy w pogodzie jest śnieg – gęstość według pogody (lekki / gęsty)
+- Deszcz: krople na szybie – większe spływają, zbierają mniejsze i zostawiają ślad; w jeździe pęd powietrza spycha je do góry i na boki; zetrzyj palcem; mżawka / deszcz / ulewa
+- Burza: deszcz z błyskawicami (błysk ekranu i zygzak pioruna)
+- Mgła: mglista poświata przy dole ekranu i płynące kłęby
+- Słońce w dzień: ciepła poświata w rogu, obracające się promienie i odblask obiektywu
+- Pogodna noc: migoczące gwiazdy u góry i co jakiś czas spadająca gwiazda (w ciemnym motywie)
+- Działa cały rok, według pogody z Open-Meteo tam, gdzie jesteś; Ustawienia → Wygląd → Pogoda na ekranie (przełącznik i podgląd każdego efektu)
+
 ## 2.0-beta.31 · 2026-12-09
 Poprawki
 - Pokaz petard i fajerwerków nie wyłącza już aplikacji po 2 sekundach (przy pierwszym wybuchu rakiety)

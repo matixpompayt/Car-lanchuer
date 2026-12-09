@@ -115,8 +115,11 @@ private const val FLAKES = 90
  */
 @Composable
 fun SnowOverlay() {
-    val on by Winter.active.collectAsState()
-    if (!on) return
+    // pada tylko wtedy, gdy w pogodzie jest śnieg (albo podgląd z ustawień); gęstość wg pogody
+    val sky = skyNow()
+    val power = if (sky.fx == Sky.Fx.SNOW) sky.power else 0f
+    if (power <= 0f) return
+    val pw by androidx.compose.runtime.rememberUpdatedState(power)
     val flakes = remember { Array(FLAKES) { Flake() } }
     var area by remember { mutableStateOf(IntSize.Zero) }
     val tick = remember { mutableIntStateOf(0) }
@@ -173,7 +176,9 @@ fun SnowOverlay() {
 
     Canvas(Modifier.fillMaxSize().onSizeChanged { area = it }) {
         @Suppress("UNUSED_EXPRESSION") tick.intValue
-        for (p in flakes) {
+        val n = (FLAKES * (0.3f + 0.7f * pw)).toInt().coerceAtMost(FLAKES)
+        for (i in 0 until n) {
+            val p = flakes[i]
             if (p.sx.isNaN()) continue
             val r = ((0.9f + p.size) * dp / p.z.toFloat()).coerceAtMost(9f * dp)
             val a = (0.35f + 0.6f * (1f - p.z.toFloat())).coerceIn(0.3f, 0.95f)
@@ -279,6 +284,8 @@ fun Modifier.frostWipe(): Modifier = this.pointerInput(Unit) {
     awaitPointerEventScope {
         while (true) {
             val e = awaitPointerEvent(PointerEventPass.Initial)
+            // krople deszczu na szybie też da się zetrzeć
+            if (Glass.on) e.changes.forEach { if (it.pressed) Glass.touch(it.position) }
             if (!Frost.on) continue
             e.changes.forEach { if (it.pressed) Frost.record(it.position) }
         }

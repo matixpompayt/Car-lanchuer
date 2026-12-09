@@ -14,10 +14,13 @@ import java.net.URL
 import java.util.Locale
 import kotlin.math.roundToInt
 
-/** Temperatura zewnętrzna z Open-Meteo (bez klucza API), odświeżana co 15 min. */
+/** Temperatura zewnętrzna i pogoda (kod WMO, dzień/noc) z Open-Meteo (bez klucza API), odświeżane co 15 min. */
 object WeatherRepository {
 
     val temperature = MutableStateFlow<Int?>(null)
+    /** Kod pogody WMO (0 bezchmurnie, 61 deszcz, 71 śnieg, 95 burza…) – do efektów pogody na ekranie. */
+    val code = MutableStateFlow<Int?>(null)
+    val isDay = MutableStateFlow(true)
 
     private var job: Job? = null
 
@@ -36,7 +39,7 @@ object WeatherRepository {
         val url = URL(
             String.format(
                 Locale.US,
-                "https://api.open-meteo.com/v1/forecast?latitude=%.3f&longitude=%.3f&current=temperature_2m",
+                "https://api.open-meteo.com/v1/forecast?latitude=%.3f&longitude=%.3f&current=temperature_2m,weather_code,is_day",
                 lat, lon,
             ),
         )
@@ -45,8 +48,10 @@ object WeatherRepository {
         c.readTimeout = 10_000
         try {
             val body = c.inputStream.bufferedReader().use { it.readText() }
-            val t = JSONObject(body).getJSONObject("current").getDouble("temperature_2m")
-            temperature.value = t.roundToInt()
+            val cur = JSONObject(body).getJSONObject("current")
+            temperature.value = cur.getDouble("temperature_2m").roundToInt()
+            code.value = if (cur.has("weather_code")) cur.optInt("weather_code") else null
+            isDay.value = cur.optInt("is_day", 1) == 1
         } finally {
             c.disconnect()
         }

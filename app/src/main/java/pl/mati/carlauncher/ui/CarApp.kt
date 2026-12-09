@@ -234,7 +234,9 @@ private fun Shell() {
         VoiceOverlay()
         WhatsNewOverlay()
         CallOverlay()
-        // zima: szron w rogach (mróz), petardy i fajerwerki w Nowy Rok, śnieg nad wszystkim
+        // pogoda na ekranie (deszcz na szybie, burza, mgła, słońce, gwiazdy), szron w rogach (mróz),
+        // petardy i fajerwerki w Nowy Rok, śnieg nad wszystkim
+        WeatherFxOverlay()
         FrostOverlay()
         FireworksOverlay()
         SnowOverlay()
