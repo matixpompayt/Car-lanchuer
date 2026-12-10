@@ -2,7 +2,7 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
-## next
+## 2.0-beta.36 · 2026-12-10
 Poprawki
 - Temperatura na zewnątrz: czujnik auta z CAN jest sprawdzany z pogodą – gdy odbiega o ponad 4 °C (np. stałe 0 °C), radio go pomija i pokazuje temperaturę z pogody (pasek, kafel, motyw VW, ostrzeżenie)
 - „Uwaga, ślisko” wyświetla się najwyżej minutę (dotknij, żeby zamknąć) i nie częściej niż raz na 6 godzin
