@@ -36,8 +36,17 @@ object Gear {
     private var samples = 0
     private var total = 0f
 
-    /** Typowa skrzynia 6-biegowa diesla (km/h na 1000 obr) – tylko do numeracji nauczonych biegów. */
-    private val DEFAULT = doubleArrayOf(7.6, 13.8, 21.8, 30.5, 39.0, 47.5)
+    /**
+     * Skrzynia 02Q (Touran / Golf V 2.0 TDI, 6 biegów, dwa przełożenia główne 3,389 i 2,750) na 205/55 R16:
+     * km/h na 1000 obr/min. Liczy się tylko proporcja między biegami – rozmiar kół dopasowuje się sam.
+     */
+    private val DEFAULT = doubleArrayOf(9.05, 17.4, 27.1, 39.2, 49.0, 58.6)
+
+    /** Bieg w tabeli: numer, km/h na 1000 obr, czy nauczony (a nie wyliczony z proporcji skrzyni). */
+    data class Entry(val gear: Int, val ratio: Double, val learned: Boolean)
+
+    /** Pełna tabela 6 biegów (nauczone + brakujące wyliczone) – do ustawień. */
+    val table = MutableStateFlow<List<Entry>>(emptyList())
 
     private var lastT = 0L
     private var lastR = 0.0
@@ -59,6 +68,7 @@ object Gear {
     fun reset() {
         synchronized(hist) { hist.fill(0f); samples = 0; total = 0f }
         learned.value = emptyList()
+        table.value = emptyList()
         Prefs.setGearHist(null)
         state.value = State()
     }
@@ -82,8 +92,7 @@ object Gear {
         lastR = r
         if (steady) learn(r)
 
-        val peaks = learned.value
-        val ref = if (peaks.size >= 2) peaks else null
+        val ref = table.value.takeIf { learned.value.size >= 2 }
         val g = gearFor(r, ref)
         val gearText = when {
             g != null -> g.toString()
@@ -95,34 +104,59 @@ object Gear {
         if (now > saveAt) { saveAt = now + 60_000; save() }
     }
 
-    /** Numer biegu dla stosunku [r]; [peaks] – nauczone (null = typowe wartości, mniejsza dokładność). */
-    private fun gearFor(r: Double, peaks: List<Double>?): Int? {
-        val table = peaks?.let { numbered(it) } ?: DEFAULT.mapIndexed { i, x -> (i + 1) to x }
-        val tol = if (peaks != null) 0.07 else 0.12
-        val best = table.minByOrNull { abs(ln(r / it.second)) } ?: return null
-        return if (abs(ln(r / best.second)) < tol) best.first else null
+    /** Numer biegu dla stosunku [r]; [tab] – nauczona tabela (null = typowe wartości, mniejsza dokładność). */
+    private fun gearFor(r: Double, tab: List<Entry>?): Int? {
+        val t = tab ?: DEFAULT.mapIndexed { i, x -> Entry(i + 1, x, false) }
+        val best = t.minByOrNull { abs(ln(r / it.ratio)) } ?: return null
+        // nauczony bieg ±7 %, wyliczony ±9 % (połowa najmniejszego odstępu 5→6), bez nauki ±12 %
+        val tol = when {
+            tab == null -> 0.12
+            best.learned -> 0.07
+            else -> 0.09
+        }
+        return if (abs(ln(r / best.ratio)) < tol) best.gear else null
     }
 
-    /** Nauczone przełożenia z numerami: dopasowane po kolei do typowej skrzyni (gdy któregoś biegu jeszcze nie było). */
-    private fun numbered(peaks: List<Double>): List<Pair<Int, Double>> {
-        if (peaks.size >= DEFAULT.size) return peaks.mapIndexed { i, p -> (i + 1) to p }
-        val out = ArrayList<Pair<Int, Double>>()
-        var from = 0
-        for ((k, p) in peaks.withIndex()) {
-            // zostaw miejsce na pozostałe nauczone biegi
-            val last = DEFAULT.size - (peaks.size - k)
-            var bi = from
-            for (i in from..last) if (abs(ln(p / DEFAULT[i])) < abs(ln(p / DEFAULT[bi]))) bi = i
-            out += (bi + 1) to p
-            from = bi + 1
+    /**
+     * Numeracja nauczonych biegów: sprawdza każde możliwe przypisanie szczytów do biegów 1–6 (po kolei)
+     * i wybiera to, w którym proporcje między biegami najlepiej pasują do skrzyni 02Q – niezależnie od
+     * rozmiaru kół. Biegi, na których jeszcze nie jeździłeś, są wyliczane z tych proporcji.
+     */
+    private fun fit(peaks: List<Double>): List<Entry> {
+        val ld = DEFAULT.map { ln(it) }
+        if (peaks.isEmpty()) return emptyList()
+        val lp = peaks.map { ln(it) }
+        val k = lp.size.coerceAtMost(ld.size)
+        var best: IntArray? = null
+        var bestErr = Double.MAX_VALUE
+        var bestS = 0.0
+        val idx = IntArray(k)
+        fun rec(pos: Int, from: Int) {
+            if (pos == k) {
+                var s = 0.0
+                for (i in 0 until k) s += lp[i] - ld[idx[i]]
+                s /= k
+                var err = 0.0
+                for (i in 0 until k) { val e = lp[i] - ld[idx[i]] - s; err += e * e }
+                // lekka preferencja typowego rozmiaru kół (rozstrzyga przy 1–2 nauczonych biegach)
+                err += 0.3 * s * s
+                if (err < bestErr) { bestErr = err; best = idx.clone(); bestS = s }
+                return
+            }
+            for (g in from..(ld.size - (k - pos))) { idx[pos] = g; rec(pos + 1, g + 1) }
         }
-        return out
+        rec(0, 0)
+        val b = best ?: return emptyList()
+        return (ld.indices).map { g ->
+            val at = b.indexOf(g)
+            if (at >= 0) Entry(g + 1, peaks[at], true) else Entry(g + 1, kotlin.math.exp(ld[g] + bestS), false)
+        }
     }
 
     /** Podpowiedź zmiany biegu – pokazuje się po 1,5 s utrzymującego się warunku. */
-    private fun hint(g: Int?, n: Int, load: Int?, peaks: List<Double>?, now: Long): Pair<Int, Int?> {
-        if (!Prefs.gearHint.value || g == null || peaks == null) { hintKey = 0; return 0 to null }
-        val table = numbered(peaks).toMap()
+    private fun hint(g: Int?, n: Int, load: Int?, tab: List<Entry>?, now: Long): Pair<Int, Int?> {
+        if (!Prefs.gearHint.value || g == null || tab == null) { hintKey = 0; return 0 to null }
+        val table = tab.associate { it.gear to it.ratio }
         val cur = table[g]
         var want = 0
         var target: Int? = null
@@ -148,11 +182,16 @@ object Gear {
             total += 1f
             // powolne zapominanie (np. po zmianie opon)
             if (samples % 3000 == 0) { for (i in hist.indices) hist[i] *= 0.9f; total *= 0.9f }
-            if (samples % 40 == 0) learned.value = peaks()
+            if (samples % 40 == 0) setLearned(peaks())
         }
     }
 
     /** Wyraźne szczyty histogramu = biegi (co najmniej 14 % od siebie). */
+    private fun setLearned(p: List<Double>) {
+        learned.value = p
+        table.value = fit(p)
+    }
+
     private fun peaks(): List<Double> {
         val sm = FloatArray(BINS)
         for (i in 0 until BINS) {
@@ -166,7 +205,7 @@ object Gear {
         }
         // szczyt = co najmniej ok. 6 równych odczytów i 2,5 % wszystkich (wygładzanie dzieli przez ok. 3)
         val minCount = maxOf(6f, total * 0.025f) / 3f
-        val out = ArrayList<Double>()
+        val out = ArrayList<Pair<Double, Float>>()
         for (i in 0 until BINS) {
             if (sm[i] < minCount) continue
             var isMax = true
@@ -174,9 +213,10 @@ object Gear {
                 val j = i + k
                 if (k != 0 && j in 0 until BINS && (sm[j] > sm[i] || (sm[j] == sm[i] && j < i))) { isMax = false; break }
             }
-            if (isMax) out += exp(LMIN + (i + 0.5) * STEP)
+            if (isMax) out += exp(LMIN + (i + 0.5) * STEP) to sm[i]
         }
-        return out.take(7)
+        // najwyżej 6 biegów – najsilniejsze szczyty (przypadkowe, np. ślizgające się sprzęgło, odpadają)
+        return out.sortedByDescending { it.second }.take(6).map { it.first }.sorted()
     }
 
     private fun save() {
@@ -193,6 +233,6 @@ object Gear {
             total = hist.sum()
             samples = total.toInt()
         }
-        learned.value = peaks()
+        setLearned(peaks())
     }
 }

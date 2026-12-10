@@ -1030,7 +1030,8 @@ private fun LazyListScope.carPage() {
         SettingRow(
             "Wskazanie biegu" + if (st.gear != "–") " – teraz: ${st.gear}" else "",
             if (learned.size < 2) "Uczę się przełożeń Twojej skrzyni – pojedź chwilę równo na każdym biegu (potrzebne obroty z adaptera OBD). Do tego czasu bieg jest liczony z typowych przełożeń"
-            else "Nauczone biegi (km/h na 1000 obr/min): " + learned.joinToString(" · ") { String.format(PL, "%.1f", it) },
+            else "Biegi (km/h na 1000 obr/min, ~ = wyliczony, jeszcze nie nauczony): " +
+                pl.mati.carlauncher.data.Gear.table.value.joinToString(" · ") { "${it.gear}: " + (if (it.learned) "" else "~") + String.format(PL, "%.1f", it.ratio) },
             onClick = null,
         ) { }
     }
