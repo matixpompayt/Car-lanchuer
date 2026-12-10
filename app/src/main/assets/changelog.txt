@@ -2,7 +2,7 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
-## next
+## 2.0-beta.37 · 2026-12-10
 Poprawki – wrzucony bieg
 - Dobre numery biegów: 4 nie pokazuje się już jako 5, 5 jako 6, a 6 jako „–” – numeracja według proporcji skrzyni 02Q (Touran 2.0 TDI), rozmiar kół dopasowuje się sam
 - Biegi, na których jeszcze nie jechałeś równo, są wyliczane z proporcji skrzyni – szósty działa od razu
