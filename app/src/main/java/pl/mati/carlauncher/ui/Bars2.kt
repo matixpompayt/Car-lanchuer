@@ -74,7 +74,7 @@ fun BottomBar2(current: Screen) {
         ) {
             Icon(Icons.Rounded.DirectionsCar, "Pojazd", tint = if (current == Screen.VEHICLE) accent else CarColors.Text, modifier = Modifier.size(34.dp))
             Column {
-                Text((d.outside ?: temp)?.let { "$it°C" } ?: "--", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text(pl.mati.carlauncher.data.OutsideTemp.pick(d.outside, temp)?.let { "$it°C" } ?: "--", fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 Text("na zewnątrz", fontSize = 13.sp, color = CarColors.Muted)
             }
         }

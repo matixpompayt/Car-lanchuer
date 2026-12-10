@@ -387,7 +387,7 @@ val TILE_DEFS = listOf(
     "fuel" to "Zasięg (tankowania)",
     "week" to "Ten tydzień (km)",
     "month" to "Ten miesiąc (km)",
-    "outside" to "Temperatura zewnętrzna (CAN)",
+    "outside" to "Temperatura zewnętrzna",
     "battery" to "Akumulator",
     "shift" to "Najbliższa zmiana",
     "price" to "Cena paliwa (max)",
@@ -585,7 +585,7 @@ internal fun TileContent(k: String, m: Modifier, size: androidx.compose.ui.unit.
         "voltage" -> SmallTile("Napięcie", d.voltage?.pl1() ?: "--", "V", m, size) { UiState.go(Screen.VEHICLE) }
         "load" -> SmallTile("Obciąż.", d.load?.toString() ?: "--", "%", m, size) { UiState.go(Screen.VEHICLE) }
         "rpm" -> SmallTile("Obroty", d.rpm?.toString() ?: "--", "", m, size) { UiState.go(Screen.VEHICLE) }
-        "outside" -> SmallTile("Na zewnątrz", d.outside?.toString() ?: "--", "°C", m, size) { UiState.go(Screen.VEHICLE) }
+        "outside" -> SmallTile("Na zewnątrz", outsideTemp()?.toString() ?: "--", "°C", m, size) { UiState.go(Screen.VEHICLE) }
         "weather" -> {
             val temp by WeatherRepository.temperature.collectAsState()
             SmallTile("Pogoda", temp?.toString() ?: "--", "°C", m, size) { UiState.go(Screen.WEATHER) }

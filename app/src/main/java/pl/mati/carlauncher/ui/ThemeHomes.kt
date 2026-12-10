@@ -93,7 +93,7 @@ fun HomeVw() {
             VwMfa(
                 listOf(
                     "GODZ." to formatTime(now),
-                    "TEMP. ZEWN." to ((d.outside ?: temp)?.let { "$it °C" } ?: "--"),
+                    "TEMP. ZEWN." to (pl.mati.carlauncher.data.OutsideTemp.pick(d.outside, temp)?.let { "$it °C" } ?: "--"),
                     "ZASIĘG" to (fs.rangeKm?.let { "${it.roundToInt()} km" } ?: "--"),
                     "DZIŚ" to String.format(PL, "%.1f km", today),
                 ),

@@ -447,7 +447,8 @@ private fun LazyListScope.lookPage() {
                 val d by pl.mati.carlauncher.data.Vehicle.data.collectAsState()
                 val f = frostTemp()
                 Text(
-                    "Temperatura: pogoda ${w?.let { "$it °C" } ?: "brak"} · czujnik auta ${d.outside?.let { "$it °C" } ?: "brak"} – " +
+                    "Temperatura: pogoda ${w?.let { "$it °C" } ?: "brak"} · czujnik auta ${d.outside?.let { "$it °C" } ?: "brak"}" +
+                        (if (d.outside != null && !pl.mati.carlauncher.data.OutsideTemp.sensorOk) " (odbiega od pogody – pomijany)" else "") + " – " +
                         if (f != null && f <= 0) "szron widoczny" else "bez szronu",
                     fontSize = 16.sp, color = CarColors.Muted,
                 )

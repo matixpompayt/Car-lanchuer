@@ -942,10 +942,8 @@ private fun NewYearShow() {
 fun outsideTemp(): Int? {
     val d by Vehicle.data.collectAsState()
     val weather by WeatherRepository.temperature.collectAsState()
-    val car = d.outside
-    val w = weather
-    // czujnik z CAN potrafi podawać bzdury (np. stałe 0) – gdy za bardzo odbiega od pogody, wierz pogodzie
-    return if (car != null && w != null && kotlin.math.abs(car - w) > 5) w else car ?: w
+    // czujnik z CAN potrafi podawać bzdury (np. stałe 0) – sprawdzany z pogodą
+    return pl.mati.carlauncher.data.OutsideTemp.pick(d.outside, weather)
 }
 
 /** Temperatura do szronu: pogoda w miejscu auta (jak w CAR OS Connect), czujnik auta tylko gdy pogody brak. */
@@ -953,8 +951,10 @@ fun outsideTemp(): Int? {
 fun frostTemp(): Int? {
     val d by Vehicle.data.collectAsState()
     val w by WeatherRepository.temperature.collectAsState()
-    return w ?: d.outside
+    return w ?: pl.mati.carlauncher.data.OutsideTemp.pick(d.outside, null)
 }
+
+private object IceLast { @Volatile var at = 0L }
 
 @Composable
 fun IceWarningBanner() {
@@ -966,8 +966,10 @@ fun IceWarningBanner() {
     LaunchedEffect(t, enabled) {
         val v = t ?: return@LaunchedEffect
         if (v >= 6) armed = true
-        if (enabled && armed && v <= 4) {
+        // najwyżej raz na 6 h – bez ciągłego wyskakiwania
+        if (enabled && armed && v <= 4 && System.currentTimeMillis() - IceLast.at > 6 * 3_600_000L) {
             armed = false
+            IceLast.at = System.currentTimeMillis()
             shown = v
             show = true
             try {
@@ -977,7 +979,7 @@ fun IceWarningBanner() {
                 tg.release()
             } catch (_: Exception) {
             }
-            delay(9_400)
+            delay(59_400) // maks. minuta (dotknij, żeby zamknąć wcześniej)
             show = false
         }
     }
@@ -991,6 +993,7 @@ fun IceWarningBanner() {
                 Modifier.snowCap(24.dp)
                     .clip(RoundedCornerShape(24.dp))
                     .carSurface(RoundedCornerShape(24.dp), CarColors.Panel, heavy = true)
+                    .clickable { show = false }
                     .padding(horizontal = 22.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(18.dp),
