@@ -2,7 +2,7 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
-## next
+## 2.0-beta.39 · 2026-12-11
 Wrzucony bieg
 - Podpowiedź zmiany biegu: ↑ od 2500 obr/min w górę, ↓ od 1800 obr/min w dół (↓ tylko gdy po redukcji silnik nie wejdzie na obroty „w górę” – bez skakania strzałek)
 - Oba progi do ustawienia: Ustawienia → Samochód → Wrzucony bieg
