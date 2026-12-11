@@ -2,6 +2,10 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
+## next
+Mapa na pełnym ekranie
+- Wrzucony bieg z podpowiedzią ↑ / ↓ na mapie pełnoekranowej (licznik) – gdy są obroty z adaptera OBD; można go przesunąć i powiększyć w „Ustaw elementy”
+
 ## 2.0-beta.37 · 2026-12-10
 Poprawki – wrzucony bieg
 - Dobre numery biegów: 4 nie pokazuje się już jako 5, 5 jako 6, a 6 jako „–” – numeracja według proporcji skrzyni 02Q (Touran 2.0 TDI), rozmiar kół dopasowuje się sam
