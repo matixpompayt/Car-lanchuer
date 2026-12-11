@@ -163,10 +163,13 @@ object Gear {
         if (cur != null) {
             val up = table[g + 1]
             val down = table[g - 1]
-            // wyższy: wysokie obroty, a po zmianie silnik nie spadnie poniżej ~1400 obr (diesel)
-            if (up != null && n > 2300 && (load == null || load < 80) && n * cur / up >= 1400) { want = 1; target = g + 1 }
-            // niższy: silnik się „dusi”
-            else if (down != null && n < 1100) { want = -1; target = g - 1 }
+            val upAt = Prefs.gearUpRpm.value
+            val downAt = Prefs.gearDownRpm.value
+            // wyższy: od progu (domyślnie 2500 obr/min)
+            if (up != null && n >= upAt) { want = 1; target = g + 1 }
+            // niższy: od progu w dół (domyślnie 1800), ale tylko gdy po redukcji obroty nie dojdą do progu „w górę”
+            // – inaczej strzałki skakałyby góra–dół na niskich biegach
+            else if (down != null && n <= downAt && n * cur / down < upAt - 100) { want = -1; target = g - 1 }
         }
         val key = want * 10 + (target ?: 0)
         if (key != hintKey) { hintKey = key; hintSince = now }

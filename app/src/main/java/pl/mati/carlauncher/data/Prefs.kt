@@ -59,6 +59,9 @@ object Prefs {
     val reverseCam = MutableStateFlow(true)
     /** Podpowiedź zmiany biegu (↑ / ↓) przy wskazaniu biegu. */
     val gearHint = MutableStateFlow(true)
+    /** Progi podpowiedzi zmiany biegu (obr/min): wyższy od [gearUpRpm], niższy od [gearDownRpm] w dół. */
+    val gearUpRpm = MutableStateFlow(2500)
+    val gearDownRpm = MutableStateFlow(1800)
     /** Nauczone przełożenia skrzyni (histogram km/h na 1000 obr). */
     val gearHist = MutableStateFlow<String?>(null)
     val mapsInBackground = MutableStateFlow(true)
@@ -190,6 +193,8 @@ object Prefs {
         updateBeta.value = p.getBoolean("update_beta", BuildConfig.BETA)
         reverseCam.value = p.getBoolean("reverse_cam", true)
         gearHint.value = p.getBoolean("gear_hint", true)
+        gearUpRpm.value = p.getInt("gear_up_rpm", 2500)
+        gearDownRpm.value = p.getInt("gear_down_rpm", 1800)
         gearHist.value = p.getString("gear_hist", null)
         mapsInBackground.value = p.getBoolean("maps_bg", true)
         roadAlerts.value = p.getBoolean("road_alerts", true)
@@ -295,6 +300,8 @@ object Prefs {
     fun setUpdateBeta(v: Boolean) { updateBeta.value = v; edit { putBoolean("update_beta", v) } }
     fun setReverseCam(v: Boolean) { reverseCam.value = v; edit { putBoolean("reverse_cam", v) } }
     fun setGearHint(v: Boolean) { gearHint.value = v; edit { putBoolean("gear_hint", v) } }
+    fun setGearUpRpm(v: Int) { gearUpRpm.value = v; edit { putInt("gear_up_rpm", v) } }
+    fun setGearDownRpm(v: Int) { gearDownRpm.value = v; edit { putInt("gear_down_rpm", v) } }
     fun setGearHist(v: String?) { gearHist.value = v; edit { putString("gear_hist", v) } }
     fun setHomeTiles(v: String) { homeTiles.value = v; edit { putString("home_tiles", v) } }
     fun setHomeSplit(v: Float) { val c = v.coerceIn(0.35f, 0.8f); homeSplit.value = c; edit { putFloat("home_split", c) } }

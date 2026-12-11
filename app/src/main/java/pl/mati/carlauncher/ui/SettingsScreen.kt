@@ -1037,7 +1037,27 @@ private fun LazyListScope.carPage() {
     }
     item {
         val hint by Prefs.gearHint.collectAsState()
-        SettingRow("Podpowiedź zmiany biegu", "Strzałka ↑ / ↓ przy biegu, jak w nowych VW – wyższy przy wysokich obrotach, niższy, gdy silnik się dusi", onClick = { Prefs.setGearHint(!hint) }) { CarSwitch(hint) }
+        SettingRow("Podpowiedź zmiany biegu", "Strzałka ↑ / ↓ przy biegu, jak w nowych VW", onClick = { Prefs.setGearHint(!hint) }) { CarSwitch(hint) }
+    }
+    item {
+        val upAt by Prefs.gearUpRpm.collectAsState()
+        SettingRow("Wyższy bieg od", "Strzałka ↑ od tylu obrotów w górę", onClick = null) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                SecondaryButton("−", { Prefs.setGearUpRpm((upAt - 100).coerceAtLeast(Prefs.gearDownRpm.value + 300)) }, height = 52.dp)
+                Text("$upAt obr/min", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                SecondaryButton("+", { Prefs.setGearUpRpm((upAt + 100).coerceAtMost(4500)) }, height = 52.dp)
+            }
+        }
+    }
+    item {
+        val downAt by Prefs.gearDownRpm.collectAsState()
+        SettingRow("Niższy bieg od", "Strzałka ↓ od tylu obrotów w dół (tylko gdy po redukcji silnik nie wejdzie za wysoko)", onClick = null) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                SecondaryButton("−", { Prefs.setGearDownRpm((downAt - 100).coerceAtLeast(900)) }, height = 52.dp)
+                Text("$downAt obr/min", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                SecondaryButton("+", { Prefs.setGearDownRpm((downAt + 100).coerceAtMost(Prefs.gearUpRpm.value - 300)) }, height = 52.dp)
+            }
+        }
     }
     item {
         SettingRow("Ucz przełożeń od nowa", "Np. po zmianie skrzyni albo rozmiaru kół", onClick = { pl.mati.carlauncher.data.Gear.reset() }) {
