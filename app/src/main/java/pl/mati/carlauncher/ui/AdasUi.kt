@@ -77,7 +77,7 @@ fun adasState(): Adas.State? {
 
 private fun colorOf(a: Adas.Alert): Color = when (a) {
     Adas.Alert.FCW, Adas.Alert.PEDESTRIAN, Adas.Alert.CUT_IN -> ADAS_RED
-    Adas.Alert.LDW_LEFT, Adas.Alert.LDW_RIGHT, Adas.Alert.HEADWAY -> ADAS_AMBER
+    Adas.Alert.LDW_LEFT, Adas.Alert.LDW_RIGHT, Adas.Alert.HEADWAY, Adas.Alert.SPEEDING, Adas.Alert.STOP_SIGN -> ADAS_AMBER
     Adas.Alert.LEAD_MOVED, Adas.Alert.GREEN_LIGHT -> ADAS_GREEN
 }
 
@@ -189,6 +189,8 @@ fun LaneAssist(size: Dp, modifier: Modifier = Modifier, showText: Boolean = true
                 drawRect(CarColors.Card2.copy(alpha = 0.8f), Offset(w / 2 - cw * 0.34f, y - ch * 0.32f), Size(cw * 0.68f, ch * 0.28f))
             }
         }
+        val lim = st?.limit
+        if (live && lim != null) AdasLimitSign(lim, (size.value * 0.42f).dp, Modifier.padding(top = 4.dp))
         if (showText) {
             val lead = st?.leadM
             Text(
@@ -214,6 +216,64 @@ private fun scoreColor(score: Int): Color = when {
 private fun Adas.Trip.dur(): String {
     val m = (durS / 60).coerceAtLeast(0)
     return if (m >= 60) "${m / 60} h ${m % 60} min" else "$m min"
+}
+
+/** Znak ograniczenia prędkości odczytany przez ADAS. */
+@Composable
+fun AdasLimitSign(v: Int, size: Dp, modifier: Modifier = Modifier) {
+    Box(
+        modifier.size(size).clip(androidx.compose.foundation.shape.CircleShape).background(Color.White)
+            .drawBehind { drawCircle(Color(0xFFD62026), radius = this.size.minDimension / 2 * 0.89f, style = androidx.compose.ui.graphics.drawscope.Stroke(this.size.minDimension * 0.11f)) },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text("$v", color = Color.Black, fontFamily = Condensed, fontWeight = FontWeight.Bold, fontSize = (size.value * (if (v >= 100) 0.34f else 0.42f)).sp)
+    }
+}
+
+/** Nagrania z karty kamerki: zapisz klip, lista zablokowanych, odtwarzanie w ADAS. */
+fun LazyListScope.adasRecordingItems() {
+    item {
+        val inst by Adas.installed.collectAsState()
+        val en by Prefs.adasEnabled.collectAsState()
+        if (inst == null || !en) return@item
+        val ctx = LocalContext.current
+        LaunchedEffect(Unit) { Adas.requestRecordings() }
+        val r by Adas.recs.collectAsState()
+        val st = adasState()
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SectionLabel("Nagrania z kamerki")
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                PrimaryButton("Zapisz klip teraz", { Adas.lockClip(); scopeRefresh() })
+                SecondaryButton("Wszystkie nagrania", { Adas.openRecordings(ctx, 0) }, height = 56.dp)
+                SecondaryButton("Odśwież", { Adas.requestRecordings() }, height = 56.dp)
+            }
+            val info = when {
+                r == null -> "Wczytuję listę z kamerki…"
+                r?.available != true -> "Kamerka FV nie jest podłączona albo ADAS nie działa."
+                r?.sd != true -> "W kamerce nie ma karty pamięci."
+                else -> (if (r?.recording == true || st?.camRec == true) "Kamerka nagrywa. " else "Kamerka nie nagrywa. ") +
+                    "Klip zapisuje się sam przy ostrzeżeniu o kolizji i mocnym hamowaniu."
+            }
+            Text(info, fontSize = 16.sp, color = CarColors.Muted, modifier = Modifier.padding(horizontal = 8.dp))
+            val locked = r?.locked.orEmpty().take(10)
+            if (locked.isNotEmpty()) Caption("Zapisane klipy", Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+            locked.forEach { f ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                ) {
+                    Text(Adas.prettyClip(f), fontSize = 18.sp, fontFamily = Condensed, modifier = Modifier.weight(1f))
+                    SecondaryButton("Odtwórz", { Adas.openRecordings(ctx, 1, f) }, height = 48.dp)
+                }
+            }
+        }
+    }
+}
+
+private fun scopeRefresh() {
+    // lista odświeży się po zapisaniu pliku przez kamerkę
+    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ Adas.requestRecordings() }, 4000)
 }
 
 /** Ocena jazdy + szczegóły (ostatnia albo trwająca jazda). */
@@ -301,6 +361,19 @@ fun LazyListScope.adasOptionItems() {
             sw("goReminder", "Przypomnij „Ruszaj”", "Gdy dalej stoisz, a przed tobą już pusto")
             sw("greenLight", "Zielone – ruszaj", "Stoisz na czerwonym, zapala się zielone")
             sw("voice", "Komunikaty głosowe", "Oprócz dźwięku ADAS mówi, co się dzieje")
+            sw("signs", "Rozpoznawanie znaków", "Kamera czyta ograniczenia prędkości i znak STOP")
+            if (s.optBoolean("signs", true)) {
+                sw("announceLimit", "Mów nowe ograniczenie", "„Ograniczenie 50” przy nowym znaku")
+                sw("speeding", "Ostrzegaj przy przekroczeniu", "Gdy jedziesz szybciej niż znak + tolerancja")
+                val tol = s.optDouble("speedTol", 10.0).toInt()
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(horizontal = 8.dp)) {
+                    Text("Tolerancja", fontSize = 16.sp, color = CarColors.Muted)
+                    for (t in listOf(0, 5, 10, 15)) CarChip("+$t", tol == t, { Adas.setSetting("speedTol", t.toFloat()) })
+                }
+                sw("stopSign", "Znak STOP", "Przypomnienie przy znaku STOP")
+            }
+            sw("lockOnCollision", "Zapisz klip przy ostrzeżeniu o kolizji", "Bieżący plik na karcie kamerki nie zostanie nadpisany")
+            sw("lockOnBrake", "Zapisz klip przy mocnym hamowaniu", "Z akcelerometru albo nagłego spadku prędkości")
             val nm = s.optString("nightMode", "auto")
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(horizontal = 8.dp)) {
                 Text("Tryb nocny", fontSize = 16.sp, color = CarColors.Muted)
@@ -445,5 +518,6 @@ fun LazyListScope.adasSettingsItems() {
         }
     }
     adasOptionItems()
+    adasRecordingItems()
     adasTripItems()
 }

@@ -56,6 +56,38 @@ object Adas {
 
     val trips = MutableStateFlow<List<Trip>>(emptyList())
 
+    /** Nagrania z karty kamerki FV (z ADAS). */
+    data class Recs(val available: Boolean, val sd: Boolean, val recording: Boolean, val locked: List<String>, val normal: List<String>)
+
+    val recs = MutableStateFlow<Recs?>(null)
+
+    fun requestRecordings() {
+        if (!started) return
+        try { app.sendBroadcast(Intent("pl.mati.caros.adas.GET_RECORDINGS").setPackage(PKG)) } catch (_: Exception) {}
+    }
+
+    /** zablokuj bieżący klip na karcie kamerki */
+    fun lockClip() {
+        if (!started) return
+        try { app.sendBroadcast(Intent("pl.mati.caros.adas.LOCK").setPackage(PKG)) } catch (_: Exception) {}
+    }
+
+    /** ekran nagrań w ADAS; [name] = od razu odtwórz ten plik */
+    fun openRecordings(ctx: Context, type: Int = 1, name: String? = null) {
+        val i = Intent("pl.mati.caros.adas.RECORDINGS_UI").setPackage(PKG).putExtra("type", type)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (name != null) i.putExtra("name", name)
+        try { ctx.startActivity(i) } catch (_: Exception) {}
+    }
+
+    /** nazwa pliku z kamerki → „14.12.2026 10:23:11” */
+    fun prettyClip(name: String): String {
+        val base = name.substringAfterLast('/')
+        val m = Regex("""(20\d\d)[_\-]?(\d\d)[_\-]?(\d\d)[_\-]?(\d\d)[_\-]?(\d\d)[_\-]?(\d\d)""").find(base) ?: return base
+        val (y, mo, d, h, mi, s) = m.destructured
+        return "$d.$mo.$y $h:$mi:$s"
+    }
+
     /** Ustawienia ADAS (z odpowiedzi ADAS; null = jeszcze nie znane). */
     val settings = MutableStateFlow<org.json.JSONObject?>(null)
 
@@ -109,6 +141,8 @@ object Adas {
         LDW_LEFT("Zjeżdżasz z pasa w lewo", 60),
         LDW_RIGHT("Zjeżdżasz z pasa w prawo", 60),
         HEADWAY("Za blisko – zachowaj odstęp", 40),
+        STOP_SIGN("Znak STOP", 50),
+        SPEEDING("Za szybko", 45),
         GREEN_LIGHT("Zielone – ruszaj", 35),
         LEAD_MOVED("Auto przed tobą ruszyło", 30),
     }
@@ -127,6 +161,11 @@ object Adas {
         val version: String,
         val at: Long,
         val night: Boolean = false,
+        /** ograniczenie prędkości ze znaku (null = brak) */
+        val limit: Int? = null,
+        val camRec: Boolean = false,
+        val camSd: Boolean = false,
+        val lockedAt: Long = 0L,
     ) {
         /** Świeże dane z działającego ADAS (ostatnie 3 s). */
         val live: Boolean get() = running && System.currentTimeMillis() - at < 3000
@@ -177,6 +216,13 @@ object Adas {
                 settings.value = try { org.json.JSONObject(json) } catch (_: Exception) { null }
             }
         }, IntentFilter("pl.mati.caros.adas.SETTINGS"), ContextCompat.RECEIVER_EXPORTED)
+        ContextCompat.registerReceiver(app, object : BroadcastReceiver() {
+            override fun onReceive(c: Context, i: Intent) {
+                val o = try { org.json.JSONObject(i.getStringExtra("json") ?: return) } catch (_: Exception) { return }
+                fun list(k: String) = o.optJSONArray(k)?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()
+                recs.value = Recs(o.optBoolean("available"), o.optBoolean("sd"), o.optBoolean("recording"), list("locked"), list("normal"))
+            }
+        }, IntentFilter("pl.mati.caros.adas.RECORDINGS"), ContextCompat.RECEIVER_EXPORTED)
         // po instalacji / aktualizacji / usunięciu ADAS
         val pf = IntentFilter().apply {
             addAction(Intent.ACTION_PACKAGE_ADDED); addAction(Intent.ACTION_PACKAGE_REPLACED); addAction(Intent.ACTION_PACKAGE_REMOVED)
@@ -213,6 +259,10 @@ object Adas {
                 version = i.getStringExtra("version") ?: "",
                 at = System.currentTimeMillis(),
                 night = i.getBooleanExtra("night", false),
+                limit = i.getIntExtra("limit", 0).takeIf { it > 0 },
+                camRec = i.getBooleanExtra("camRec", false),
+                camSd = i.getBooleanExtra("camSd", false),
+                lockedAt = i.getLongExtra("lockedAt", 0L),
             )
         }
     }
