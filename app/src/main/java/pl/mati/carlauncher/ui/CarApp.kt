@@ -1,5 +1,6 @@
 package pl.mati.carlauncher.ui
 
+import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.setValue
@@ -240,6 +241,8 @@ private fun Shell() {
         FrostOverlay()
         FireworksOverlay()
         SnowOverlay()
+        // ostrzeżenia dodatku CAR OS ADAS – nad wszystkim
+        AdasAlertOverlay()
     }
 }
 
@@ -275,6 +278,12 @@ private fun Dock(current: Screen) {
             Box(Modifier.liquidNavItem(nav, 4)) { DockButton(Icons.Rounded.Speed, "Pojazd", current == Screen.VEHICLE) { UiState.go(Screen.VEHICLE) } }
         }
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // dodatek CAR OS ADAS: podgląd kamery z wykrywaniem
+            if (adasOn()) {
+                val ctx = androidx.compose.ui.platform.LocalContext.current
+                val live = adasState()?.live == true
+                DockButton(Icons.Rounded.Videocam, "ADAS – podgląd kamery", live) { pl.mati.carlauncher.data.Adas.openPreview(ctx) }
+            }
             val voice by pl.mati.carlauncher.data.VoiceCommands.state.collectAsState()
             val startVoice = rememberVoiceStarter()
             Box(Modifier.liquidNavItem(nav, 5)) { DockButton(Icons.Rounded.Mic, "Komenda głosowa", voice.phase == pl.mati.carlauncher.data.VoiceCommands.Phase.LISTENING) { startVoice() } }

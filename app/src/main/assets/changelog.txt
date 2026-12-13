@@ -2,6 +2,15 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
+## next
+Dodatek CAR OS ADAS
+- CAR OS ADAS (asystent kierowcy z kamerą) działa teraz jako dodatek: w tle, bez swojego ekranu – ostrzeżenia pokazuje CAR OS
+- Ostrzeżenia na całym interfejsie: baner u góry i pulsująca ramka przy krawędziach – czerwona przy kolizji i pieszym, pomarańczowa przy zjeździe z pasa (po tej stronie) i za małym odstępie, zielona, gdy auto przed tobą ruszyło
+- Asystent pasa jak na liczniku VW: linie pasa (zielone – wykryte, migające pomarańczowe – zjeżdżasz) i auto przed tobą z odległością – na ekranie Auto i na mapie pełnoekranowej (licznik, do przesunięcia w „Ustaw elementy”)
+- Kafel „ADAS – auto przed tobą” na ekranie głównym i przycisk ADAS w docku (podgląd kamery z wykrywaniem)
+- Ustawienia → Samochód → Dodatki: instalacja i aktualizacje ADAS z CAR OS, włącz/wyłącz, kiedy działa (przy jeździe – gaśnie po postoju, zawsze, ręcznie), ostrzeżenia na ekranie
+- CAR OS podaje ADAS prędkość z auta (OBD) i swój kolor akcentu
+
 ## 2.0-beta.40 · 2026-12-13
 Poprawki
 - Aplikacja nie wyłącza się już w pogodną noc – spadająca gwiazda na końcu przelotu dawała ujemną przezroczystość

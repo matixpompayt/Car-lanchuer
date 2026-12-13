@@ -59,6 +59,12 @@ object Prefs {
     val reverseCam = MutableStateFlow(true)
     /** Podpowiedź zmiany biegu (↑ / ↓) przy wskazaniu biegu. */
     val gearHint = MutableStateFlow(true)
+    /** Dodatek CAR OS ADAS: włączony, kiedy startuje ("auto" przy jeździe, "always", "manual"), po ilu min postoju gaśnie. */
+    val adasEnabled = MutableStateFlow(true)
+    val adasMode = MutableStateFlow("auto")
+    val adasStopMin = MutableStateFlow(5)
+    /** Ostrzeżenia ADAS na ekranie CAR OS (baner i czerwona ramka). */
+    val adasAlerts = MutableStateFlow(true)
     /** Progi podpowiedzi zmiany biegu (obr/min): wyższy od [gearUpRpm], niższy od [gearDownRpm] w dół. */
     val gearUpRpm = MutableStateFlow(2500)
     val gearDownRpm = MutableStateFlow(1800)
@@ -193,6 +199,10 @@ object Prefs {
         updateBeta.value = p.getBoolean("update_beta", BuildConfig.BETA)
         reverseCam.value = p.getBoolean("reverse_cam", true)
         gearHint.value = p.getBoolean("gear_hint", true)
+        adasEnabled.value = p.getBoolean("adas_enabled", true)
+        adasMode.value = p.getString("adas_mode", "auto") ?: "auto"
+        adasStopMin.value = p.getInt("adas_stop_min", 5)
+        adasAlerts.value = p.getBoolean("adas_alerts", true)
         gearUpRpm.value = p.getInt("gear_up_rpm", 2500)
         gearDownRpm.value = p.getInt("gear_down_rpm", 1800)
         gearHist.value = p.getString("gear_hist", null)
@@ -300,6 +310,10 @@ object Prefs {
     fun setUpdateBeta(v: Boolean) { updateBeta.value = v; edit { putBoolean("update_beta", v) } }
     fun setReverseCam(v: Boolean) { reverseCam.value = v; edit { putBoolean("reverse_cam", v) } }
     fun setGearHint(v: Boolean) { gearHint.value = v; edit { putBoolean("gear_hint", v) } }
+    fun setAdasEnabled(v: Boolean) { adasEnabled.value = v; edit { putBoolean("adas_enabled", v) } }
+    fun setAdasMode(v: String) { adasMode.value = v; edit { putString("adas_mode", v) } }
+    fun setAdasStopMin(v: Int) { adasStopMin.value = v; edit { putInt("adas_stop_min", v) } }
+    fun setAdasAlerts(v: Boolean) { adasAlerts.value = v; edit { putBoolean("adas_alerts", v) } }
     fun setGearUpRpm(v: Int) { gearUpRpm.value = v; edit { putInt("gear_up_rpm", v) } }
     fun setGearDownRpm(v: Int) { gearDownRpm.value = v; edit { putInt("gear_down_rpm", v) } }
     fun setGearHist(v: String?) { gearHist.value = v; edit { putString("gear_hist", v) } }

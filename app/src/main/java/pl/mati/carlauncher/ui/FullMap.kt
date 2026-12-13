@@ -93,12 +93,13 @@ fun FullMapOverlay() {
 /** Układ elementów na mapie pełnoekranowej (licznik): pozycja (ułamek ekranu) i wielkość – ustawiane palcem. */
 object ClusterLayout {
     data class Item(val x: Float, val y: Float, val s: Float)
-    val NAMES = linkedMapOf("banner" to "Manewr", "eta" to "Przyjazd", "speed" to "Ograniczenie", "gear" to "Bieg", "buttons" to "Przyciski")
+    val NAMES = linkedMapOf("banner" to "Manewr", "eta" to "Przyjazd", "speed" to "Ograniczenie", "gear" to "Bieg", "adas" to "Asystent pasa", "buttons" to "Przyciski")
     private val DEFAULT = mapOf(
         "banner" to Item(0.07f, 0.12f, 1f),
         "eta" to Item(0.36f, 0.56f, 1f),
         "speed" to Item(0.07f, 0.42f, 1f),
         "gear" to Item(0.07f, 0.7f, 1f),
+        "adas" to Item(0.2f, 0.68f, 1f),
         "buttons" to Item(0.88f, 0.26f, 1f),
     )
     val items = androidx.compose.runtime.mutableStateMapOf<String, Item>()
@@ -224,6 +225,8 @@ private fun ClusterMap() {
                 // wrzucony bieg (+ podpowiedź ↑/↓) – gdy są obroty z adaptera OBD
                 val rpmOn = pl.mati.carlauncher.data.Vehicle.data.collectAsState().value.rpm != null
                 if (rpmOn || editing) Placed("gear") { GearBadge(72.dp) }
+                // dodatek ADAS: asystent pasa i odstęp od auta przed tobą
+                if (adasOn() || editing) Placed("adas") { LaneAssist(96.dp) }
 
                 Placed("buttons") {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

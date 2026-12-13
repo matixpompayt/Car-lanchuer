@@ -1,5 +1,6 @@
 package pl.mati.carlauncher.ui
 
+import kotlin.math.roundToInt
 import androidx.compose.foundation.background
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.SwapHoriz
@@ -376,6 +377,7 @@ val TILE_DEFS = listOf(
     "coolant" to "Płyn chłodzący",
     "xmas" to "Odliczanie do Świąt i Sylwestra",
     "gear" to "Wrzucony bieg",
+    "adas" to "ADAS – auto przed tobą",
     "oil" to "Temperatura oleju (OBD)",
     "boost" to "Doładowanie",
     "voltage" to "Napięcie",
@@ -571,6 +573,30 @@ internal fun TileContent(k: String, m: Modifier, size: androidx.compose.ui.unit.
             ) { UiState.go(Screen.VEHICLE) }
         }
         "coolant" -> SmallTile("Płyn chł.", d.coolant?.toString() ?: "--", "°C", m, size) { UiState.go(Screen.VEHICLE) }
+        "adas" -> {
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            val st = adasState()
+            val live = st?.live == true
+            val top = st?.top
+            SmallTile(
+                "ADAS",
+                when {
+                    !adasOn() -> "brak"
+                    !live -> "wył."
+                    top != null -> "!"
+                    st?.leadM != null -> st.leadM.roundToInt().toString()
+                    else -> "OK"
+                },
+                if (live && top == null && st?.leadM != null) "m" else "",
+                m, size,
+                valueColor = when {
+                    top == pl.mati.carlauncher.data.Adas.Alert.FCW || top == pl.mati.carlauncher.data.Adas.Alert.PEDESTRIAN -> androidx.compose.ui.graphics.Color(0xFFFF3B30)
+                    top != null -> androidx.compose.ui.graphics.Color(0xFFFF9F0A)
+                    else -> CarColors.Text
+                },
+                blink = top != null,
+            ) { if (adasOn()) pl.mati.carlauncher.data.Adas.openPreview(ctx) else UiState.go(Screen.SETTINGS) }
+        }
         "gear" -> {
             val g by pl.mati.carlauncher.data.Gear.state.collectAsState()
             SmallTile("Bieg", g.gear, g.hintText(), m, size) { UiState.go(Screen.VEHICLE) }

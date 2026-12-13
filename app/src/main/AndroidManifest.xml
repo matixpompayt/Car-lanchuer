@@ -30,6 +30,8 @@
 
     <!-- Lista aplikacji w szufladzie (targetSdk 30+) -->
     <queries>
+        <!-- dodatek CAR OS ADAS -->
+        <package android:name="pl.mati.caros.adas" />
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>

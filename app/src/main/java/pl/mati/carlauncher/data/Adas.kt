@@ -1,0 +1,324 @@
+package pl.mati.carlauncher.data
+
+import android.content.BroadcastReceiver
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import java.io.File
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
+
+/**
+ * Dodatek CAR OS ADAS (osobna aplikacja pl.mati.caros.adas): kamera + ostrzeżenia w tle.
+ *  - CAR OS uruchamia / zatrzymuje go (automatycznie przy jeździe, zawsze albo ręcznie),
+ *  - podaje mu prędkość z auta (OBD / CAN) i kolor akcentu,
+ *  - odbiera stan (ostrzeżenia, auto przed tobą, linie pasa) i pokazuje go na swoim interfejsie,
+ *  - instaluje i aktualizuje go z GitHuba (Ustawienia → Samochód → Dodatki).
+ */
+object Adas {
+    const val PKG = "pl.mati.caros.adas"
+    private const val SERVICE = "$PKG.AdasService"
+    private const val REPO = "matixpompayt/Caros-adas"
+    private const val STATE_ACTION = "pl.mati.caros.adas.STATE"
+
+    /** Ostrzeżenia ADAS (nazwy jak w aplikacji ADAS). */
+    enum class Alert(val text: String, val priority: Int) {
+        FCW("HAMUJ!", 100),
+        PEDESTRIAN("Pieszy lub rowerzysta przed tobą", 90),
+        LDW_LEFT("Zjeżdżasz z pasa w lewo", 60),
+        LDW_RIGHT("Zjeżdżasz z pasa w prawo", 60),
+        HEADWAY("Za blisko – zachowaj odstęp", 40),
+        LEAD_MOVED("Auto przed tobą ruszyło", 30),
+    }
+
+    data class State(
+        val running: Boolean,
+        val source: String,
+        val status: String,
+        val active: Set<Alert>,
+        val leadM: Float?,
+        val ttc: Float?,
+        val headway: Float?,
+        val laneL: Boolean,
+        val laneR: Boolean,
+        val fps: Float,
+        val version: String,
+        val at: Long,
+    ) {
+        /** Świeże dane z działającego ADAS (ostatnie 3 s). */
+        val live: Boolean get() = running && System.currentTimeMillis() - at < 3000
+        val top: Alert? get() = if (live) active.maxByOrNull { it.priority } else null
+    }
+
+    val state = MutableStateFlow<State?>(null)
+    /** Wersja zainstalowanego ADAS (null = nie ma). */
+    val installed = MutableStateFlow<String?>(null)
+    private var installedCode = 0L
+
+    sealed class Upd {
+        object Idle : Upd()
+        object Checking : Upd()
+        object UpToDate : Upd()
+        data class Available(val name: String, val code: Int, val url: String, val size: Long) : Upd()
+        data class Downloading(val name: String, val progress: Float) : Upd()
+        data class Ready(val name: String, val file: File) : Upd()
+        data class Error(val message: String) : Upd()
+    }
+
+    val upd = MutableStateFlow<Upd>(Upd.Idle)
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var job: Job? = null
+    private var started = false
+    private lateinit var app: Context
+
+    fun start(ctx: Context) {
+        if (started) return
+        started = true
+        app = ctx.applicationContext
+        refreshInstalled()
+        ContextCompat.registerReceiver(app, receiver, IntentFilter(STATE_ACTION), ContextCompat.RECEIVER_EXPORTED)
+        // po instalacji / aktualizacji / usunięciu ADAS
+        val pf = IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGE_ADDED); addAction(Intent.ACTION_PACKAGE_REPLACED); addAction(Intent.ACTION_PACKAGE_REMOVED)
+            addDataScheme("package")
+        }
+        ContextCompat.registerReceiver(app, object : BroadcastReceiver() {
+            override fun onReceive(c: Context, i: Intent) {
+                if (i.data?.schemeSpecificPart != PKG) return
+                refreshInstalled()
+                if (i.action == Intent.ACTION_PACKAGE_REMOVED) state.value = null
+                if (upd.value is Upd.Ready) upd.value = Upd.UpToDate
+            }
+        }, pf, ContextCompat.RECEIVER_EXPORTED)
+        scope.launch { controller() }
+        // sprawdź aktualizację dodatku raz po starcie
+        scope.launch { delay(60_000); if (installed.value != null) check(silent = true) }
+    }
+
+    private val receiver = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) {
+            val active = (i.getStringExtra("active") ?: "").split(',').mapNotNull { n -> Alert.values().firstOrNull { it.name == n } }.toSet()
+            fun f(k: String) = i.getFloatExtra(k, -1f).takeIf { it >= 0f }
+            state.value = State(
+                running = i.getBooleanExtra("running", false),
+                source = i.getStringExtra("source") ?: "",
+                status = i.getStringExtra("status") ?: "",
+                active = active,
+                leadM = f("leadM"),
+                ttc = f("ttc"),
+                headway = f("headway"),
+                laneL = i.getBooleanExtra("laneL", false),
+                laneR = i.getBooleanExtra("laneR", false),
+                fps = i.getFloatExtra("fps", 0f),
+                version = i.getStringExtra("version") ?: "",
+                at = System.currentTimeMillis(),
+            )
+        }
+    }
+
+    fun refreshInstalled() {
+        installed.value = try {
+            val pi = app.packageManager.getPackageInfo(PKG, 0)
+            installedCode = if (Build.VERSION.SDK_INT >= 28) pi.longVersionCode else @Suppress("DEPRECATION") pi.versionCode.toLong()
+            pi.versionName ?: "?"
+        } catch (_: Exception) {
+            installedCode = 0
+            null
+        }
+    }
+
+    // ------------------------------------------------------------------ sterowanie
+
+    private fun component() = ComponentName(PKG, SERVICE)
+
+    fun startNow() {
+        if (installed.value == null) return
+        lastStart = System.currentTimeMillis()
+        val i = Intent("pl.mati.caros.adas.START").setComponent(component()).putExtra("from", "caros")
+        try { ContextCompat.startForegroundService(app, i) } catch (e: Exception) { Diag.log("ADAS: nie mogę uruchomić – ${e.message}") }
+    }
+
+    fun stopNow() {
+        if (installed.value == null) return
+        val i = Intent("pl.mati.caros.adas.STOP").setComponent(component())
+        try { app.startService(i) } catch (_: Exception) {}
+    }
+
+    /** Ekran ADAS: podgląd kamery z wykrywaniem, kalibracja, ustawienia. */
+    fun openPreview(ctx: Context) {
+        val i = ctx.packageManager.getLaunchIntentForPackage(PKG)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) ?: return
+        try { ctx.startActivity(i) } catch (_: Exception) {}
+    }
+
+    private var lastStart = 0L
+    private var stillSince = 0L
+    private var lastAccent = 0
+
+    /** Co pół sekundy: prędkość z auta dla ADAS, kolor akcentu, automatyczny start i stop. */
+    private suspend fun controller() {
+        var tick = 0
+        while (true) {
+            delay(500)
+            tick++
+            if (installed.value == null || !Prefs.adasEnabled.value) {
+                if (state.value?.live == true && installed.value != null) stopNow()
+                continue
+            }
+            val obd = Vehicle.data.value.speed
+            if (obd != null) {
+                try { app.sendBroadcast(Intent("pl.mati.caros.SPEED").setPackage(PKG).putExtra("kmh", obd.toFloat())) } catch (_: Exception) {}
+            }
+            val acc = Prefs.accent.value
+            if (acc != lastAccent || tick % 120 == 0) {
+                lastAccent = acc
+                try { app.sendBroadcast(Intent("pl.mati.caros.THEME").setPackage(PKG).putExtra("accent", acc)) } catch (_: Exception) {}
+            }
+            val now = System.currentTimeMillis()
+            val running = state.value?.live == true
+            val kmh = obd ?: LocationRepository.gpsSpeed.value ?: 0
+            when (Prefs.adasMode.value) {
+                "always" -> if (!running && now - lastStart > 15_000) startNow()
+                "auto" -> {
+                    if (kmh >= 5) {
+                        stillSince = 0
+                        if (!running && now - lastStart > 15_000) startNow()
+                    } else if (running) {
+                        if (stillSince == 0L) stillSince = now
+                        // dłuższy postój (parking, nie światła) – kamera odpoczywa
+                        if (now - stillSince > Prefs.adasStopMin.value * 60_000L) { stopNow(); stillSince = 0 }
+                    }
+                }
+                else -> {}
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ instalacja i aktualizacje
+
+    fun check(silent: Boolean = false) {
+        if (upd.value is Upd.Downloading) return
+        job?.cancel()
+        job = scope.launch {
+            if (!silent) upd.value = Upd.Checking
+            try {
+                val r = fetch()
+                upd.value = when {
+                    r == null -> if (silent) Upd.Idle else Upd.Error("Brak wydań ADAS")
+                    installed.value == null || r.code > installedCode -> r
+                    else -> Upd.UpToDate
+                }
+                if (r != null && installed.value != null && r.code > installedCode) {
+                    NotificationRepository.postSystem("adas-update", "Aktualizacja CAR OS ADAS", "Wersja ${r.name} – Ustawienia → Samochód → Dodatki", null)
+                }
+            } catch (e: Exception) {
+                upd.value = if (silent) Upd.Idle else Upd.Error(e.message ?: "Brak połączenia")
+            }
+        }
+    }
+
+    /** Najnowsze wydanie ADAS z GitHuba; numer builda z „<!-- code:N -->” w opisie (jak versionCode). */
+    private fun fetch(): Upd.Available? {
+        val c = URL("https://api.github.com/repos/$REPO/releases?per_page=15").openConnection() as HttpURLConnection
+        c.connectTimeout = 10_000
+        c.readTimeout = 15_000
+        c.setRequestProperty("Accept", "application/vnd.github+json")
+        c.setRequestProperty("User-Agent", "CarOS")
+        try {
+            if (c.responseCode !in 200..299) throw IOException("Serwer: HTTP ${c.responseCode}")
+            val arr = org.json.JSONArray(c.inputStream.bufferedReader().use { it.readText() })
+            var best: Upd.Available? = null
+            for (k in 0 until arr.length()) {
+                val j = arr.getJSONObject(k)
+                if (j.optBoolean("draft")) continue
+                val code = Regex("""<!-- code:(\d+) -->""").find(j.optString("body"))?.groupValues?.get(1)?.toIntOrNull() ?: continue
+                val assets = j.optJSONArray("assets") ?: continue
+                for (i in 0 until assets.length()) {
+                    val a = assets.getJSONObject(i)
+                    if (a.optString("name").endsWith(".apk") && (best == null || code > best.code)) {
+                        best = Upd.Available(j.optString("tag_name").removePrefix("v"), code, a.optString("browser_download_url"), a.optLong("size"))
+                    }
+                }
+            }
+            return best
+        } finally {
+            c.disconnect()
+        }
+    }
+
+    fun download() {
+        val r = upd.value as? Upd.Available ?: return
+        job?.cancel()
+        job = scope.launch {
+            val out = File(File(app.cacheDir, "updates").apply { mkdirs() }, "adas.apk")
+            try {
+                upd.value = Upd.Downloading(r.name, 0f)
+                val c = (URL(r.url).openConnection() as HttpURLConnection).apply {
+                    instanceFollowRedirects = true
+                    connectTimeout = 15_000
+                    readTimeout = 30_000
+                    setRequestProperty("Accept", "application/octet-stream")
+                }
+                try {
+                    if (c.responseCode !in 200..299) throw IOException("HTTP ${c.responseCode}")
+                    val total = if (c.contentLengthLong > 0) c.contentLengthLong else r.size
+                    c.inputStream.use { input ->
+                        out.outputStream().use { output ->
+                            val buf = ByteArray(64 * 1024)
+                            var done = 0L
+                            var lastEmit = 0L
+                            while (isActive) {
+                                val n = input.read(buf)
+                                if (n < 0) break
+                                output.write(buf, 0, n)
+                                done += n
+                                val now = System.currentTimeMillis()
+                                if (now - lastEmit > 150 && total > 0) { lastEmit = now; upd.value = Upd.Downloading(r.name, (done.toFloat() / total).coerceIn(0f, 1f)) }
+                            }
+                        }
+                    }
+                } finally {
+                    c.disconnect()
+                }
+                if (!isActive) return@launch
+                upd.value = Upd.Ready(r.name, out)
+                install(app)
+            } catch (e: Exception) {
+                out.delete()
+                upd.value = Upd.Error("Pobieranie nie powiodło się: ${e.message}")
+            }
+        }
+    }
+
+    /** Systemowy instalator (na Androidzie 10 raz trzeba zezwolić CAR OS na instalowanie aplikacji). */
+    fun install(ctx: Context): Boolean {
+        val s = upd.value as? Upd.Ready ?: return false
+        if (!ctx.packageManager.canRequestPackageInstalls()) {
+            val i = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + ctx.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            try { ctx.startActivity(i) } catch (_: Exception) {}
+            return false
+        }
+        val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", s.file)
+        @Suppress("DEPRECATION")
+        val i = Intent(Intent.ACTION_INSTALL_PACKAGE)
+            .setData(uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            .putExtra(Intent.EXTRA_NOT_UNKNOWN_SOURCE, true)
+        return try { ctx.startActivity(i); true } catch (_: Exception) { false }
+    }
+}

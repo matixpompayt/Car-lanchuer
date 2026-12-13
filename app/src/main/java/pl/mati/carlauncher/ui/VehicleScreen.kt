@@ -91,7 +91,11 @@ fun VehicleScreen() {
                 RpmGauge(d.rpm, profile.rpmMax, profile.rpmRed, Modifier.size(440.dp))
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     // wrzucony bieg (z obrotów i prędkości) + podpowiedź zmiany biegu
-                    GearBadge(64.dp, Modifier.padding(bottom = 4.dp))
+                    Row(Modifier.padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                        GearBadge(64.dp)
+                        // dodatek ADAS: asystent pasa i odstęp
+                        if (adasOn()) LaneAssist(64.dp, showText = false)
+                    }
                     Text(
                         (d.speed ?: gps)?.toString() ?: "--",
                         fontFamily = Condensed, fontWeight = FontWeight.Bold,

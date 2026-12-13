@@ -1023,6 +1023,7 @@ private fun LazyListScope.carPage() {
             onClick = { ObdViewer.open.value = true },
         ) { Chevron() }
     }
+    adasSettingsItems()
     item { SectionLabel("Wrzucony bieg") }
     item {
         val learned by pl.mati.carlauncher.data.Gear.learned.collectAsState()
