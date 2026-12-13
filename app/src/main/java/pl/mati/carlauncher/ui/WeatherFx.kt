@@ -446,7 +446,7 @@ private fun StarsLayer(power: Float) {
         val h = size.height
         for (s in stars) {
             val fade = (1f - s.y / 0.42f).coerceIn(0f, 1f)
-            val a = power * fade * (0.35f + 0.35f * (0.5f + 0.5f * sin(t * s.speed + s.phase)))
+            val a = (power * fade * (0.35f + 0.35f * (0.5f + 0.5f * sin(t * s.speed + s.phase)))).coerceIn(0f, 1f)
             drawCircle(Color(0xFFEFF4FF).copy(alpha = a), s.r * dp, Offset(s.x * w, s.y * h))
         }
         val age = (System.currentTimeMillis() - shootAt) / 900f
@@ -454,7 +454,8 @@ private fun StarsLayer(power: Float) {
             val (from, dir) = shoot
             val head = Offset((from.x + dir.x * age) * w, (from.y + dir.y * age) * h)
             val tail = Offset((from.x + dir.x * (age - 0.25f).coerceAtLeast(0f)) * w, (from.y + dir.y * (age - 0.25f).coerceAtLeast(0f)) * h)
-            val a = power * sin(age * PI.toFloat())
+            // sin(π) to nie dokładnie 0 (−8·10⁻⁸) – ujemna przezroczystość wywalała aplikację
+            val a = (power * sin(age * PI.toFloat())).coerceIn(0f, 1f)
             drawLine(Brush.linearGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.85f * a)), tail, head), tail, head, 1.8f * dp, StrokeCap.Round)
         }
     }
