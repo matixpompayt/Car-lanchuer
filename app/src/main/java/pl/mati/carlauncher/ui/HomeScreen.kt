@@ -576,12 +576,13 @@ internal fun TileContent(k: String, m: Modifier, size: androidx.compose.ui.unit.
         "adas" -> {
             val ctx = androidx.compose.ui.platform.LocalContext.current
             val st = adasState()
+            val on = adasOn()
             val live = st?.live == true
             val top = st?.top
             SmallTile(
                 "ADAS",
                 when {
-                    !adasOn() -> "brak"
+                    !on -> "brak"
                     !live -> "wył."
                     top != null -> "!"
                     st?.leadM != null -> st.leadM.roundToInt().toString()
@@ -595,7 +596,7 @@ internal fun TileContent(k: String, m: Modifier, size: androidx.compose.ui.unit.
                     else -> CarColors.Text
                 },
                 blink = top != null,
-            ) { if (adasOn()) pl.mati.carlauncher.data.Adas.openPreview(ctx) else UiState.go(Screen.SETTINGS) }
+            ) { if (on) pl.mati.carlauncher.data.Adas.openPreview(ctx) else UiState.go(Screen.SETTINGS) }
         }
         "gear" -> {
             val g by pl.mati.carlauncher.data.Gear.state.collectAsState()
