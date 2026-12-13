@@ -2,7 +2,7 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
-## next
+## 2.0-beta.40 · 2026-12-13
 Poprawki
 - Aplikacja nie wyłącza się już w pogodną noc – spadająca gwiazda na końcu przelotu dawała ujemną przezroczystość
 
