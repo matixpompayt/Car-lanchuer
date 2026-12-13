@@ -35,6 +35,45 @@ object Adas {
     private const val SERVICE = "$PKG.AdasService"
     private const val REPO = "matixpompayt/Caros-adas"
     private const val STATE_ACTION = "pl.mati.caros.adas.STATE"
+    private const val TRIPS_ACTION = "pl.mati.caros.adas.TRIPS"
+
+    /** Jazda zapisana przez ADAS (najnowsza pierwsza; current = trwa). */
+    data class Trip(
+        val start: Long,
+        val durS: Long,
+        val km: Float,
+        val score: Int,
+        val fcw: Int,
+        val ldw: Int,
+        val headway: Int,
+        val ped: Int,
+        val green: Int,
+        val avgHw: Float?,
+        val minHw: Float?,
+        val lanePct: Int?,
+        val current: Boolean,
+    )
+
+    val trips = MutableStateFlow<List<Trip>>(emptyList())
+
+    private fun parseTrips(json: String): List<Trip> = try {
+        val arr = org.json.JSONObject(json).getJSONArray("trips")
+        (0 until arr.length()).map { k ->
+            val o = arr.getJSONObject(k)
+            Trip(
+                start = o.optLong("start"),
+                durS = o.optLong("durS"),
+                km = o.optDouble("km", 0.0).toFloat(),
+                score = o.optInt("score", 100),
+                fcw = o.optInt("fcw"), ldw = o.optInt("ldw"), headway = o.optInt("headway"),
+                ped = o.optInt("ped"), green = o.optInt("green"),
+                avgHw = o.optDouble("avgHw", -1.0).takeIf { it >= 0 }?.toFloat(),
+                minHw = o.optDouble("minHw", -1.0).takeIf { it >= 0 }?.toFloat(),
+                lanePct = o.optInt("lanePct", -1).takeIf { it >= 0 },
+                current = o.optBoolean("current"),
+            )
+        }
+    } catch (_: Exception) { emptyList() }
 
     /** Ostrzeżenia ADAS (nazwy jak w aplikacji ADAS). */
     enum class Alert(val text: String, val priority: Int) {
@@ -94,6 +133,16 @@ object Adas {
         app = ctx.applicationContext
         refreshInstalled()
         ContextCompat.registerReceiver(app, receiver, IntentFilter(STATE_ACTION), ContextCompat.RECEIVER_EXPORTED)
+        // jazdy z ADAS – trzymamy ostatnią listę, żeby była widoczna też, gdy ADAS nie działa
+        val tsp = app.getSharedPreferences("adas_trips", Context.MODE_PRIVATE)
+        trips.value = parseTrips(tsp.getString("json", null) ?: "{\"trips\":[]}")
+        ContextCompat.registerReceiver(app, object : BroadcastReceiver() {
+            override fun onReceive(c: Context, i: Intent) {
+                val json = i.getStringExtra("json") ?: return
+                trips.value = parseTrips(json)
+                tsp.edit().putString("json", json).apply()
+            }
+        }, IntentFilter(TRIPS_ACTION), ContextCompat.RECEIVER_EXPORTED)
         // po instalacji / aktualizacji / usunięciu ADAS
         val pf = IntentFilter().apply {
             addAction(Intent.ACTION_PACKAGE_ADDED); addAction(Intent.ACTION_PACKAGE_REPLACED); addAction(Intent.ACTION_PACKAGE_REMOVED)

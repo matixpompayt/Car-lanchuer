@@ -205,6 +205,93 @@ fun LaneAssist(size: Dp, modifier: Modifier = Modifier, showText: Boolean = true
     }
 }
 
+private fun scoreColor(score: Int): Color = when {
+    score >= 85 -> ADAS_GREEN
+    score >= 65 -> ADAS_AMBER
+    else -> ADAS_RED
+}
+
+private fun Adas.Trip.dur(): String {
+    val m = (durS / 60).coerceAtLeast(0)
+    return if (m >= 60) "${m / 60} h ${m % 60} min" else "$m min"
+}
+
+/** Ocena jazdy + szczegóły (ostatnia albo trwająca jazda). */
+@Composable
+fun AdasTripCard(t: Adas.Trip, modifier: Modifier = Modifier) {
+    CarCard(modifier) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
+            modifier = Modifier.padding(horizontal = 22.dp, vertical = 18.dp),
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                ValueText("${t.score}", "", 56.sp, color = scoreColor(t.score))
+                Caption("ocena")
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    (if (t.current) "Teraz · " else formatDate(t.start) + " " + formatTime(t.start) + " · ") +
+                        "${t.km.pl1()} km · ${t.dur()}",
+                    fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
+                )
+                val parts = buildList {
+                    add("kolizja ${t.fcw}")
+                    add("pas ${t.ldw}")
+                    add("odstęp ${t.headway}")
+                    if (t.ped > 0) add("piesi ${t.ped}")
+                    if (t.green > 0) add("zielone ${t.green}")
+                }
+                Text("Ostrzeżenia: " + parts.joinToString(" · "), fontSize = 16.sp, color = CarColors.Muted)
+                val more = buildList {
+                    t.avgHw?.let { add("średni odstęp ${it.pl1()} s") }
+                    t.minHw?.let { add("najmniejszy ${it.pl1()} s") }
+                    t.lanePct?.let { add("środek pasa $it %") }
+                }
+                if (more.isNotEmpty()) Text(more.joinToString(" · "), fontSize = 16.sp, color = CarColors.Muted)
+            }
+        }
+    }
+}
+
+/** Ustawienia → ADAS: jazdy (ocena, ostrzeżenia, odstęp, trzymanie pasa). */
+fun LazyListScope.adasTripItems() {
+    item {
+        val inst by Adas.installed.collectAsState()
+        if (inst == null) return@item
+        val list by Adas.trips.collectAsState()
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SectionLabel("Jazdy z ADAS")
+            if (list.isEmpty()) {
+                Text(
+                    "Tu pojawią się twoje jazdy: ocena 0–100, ostrzeżenia, odstęp od auta przed tobą i trzymanie środka pasa. " +
+                        "Ocena spada za ostrzeżenia przed kolizją, za mały odstęp i zjazdy z pasa (w przeliczeniu na 10 km).",
+                    fontSize = 16.sp, color = CarColors.Muted, modifier = Modifier.padding(horizontal = 8.dp),
+                )
+            } else {
+                AdasTripCard(list.first())
+                val rest = list.drop(1).filter { !it.current }.take(10)
+                if (rest.isNotEmpty()) {
+                    val avg = (list.filter { !it.current }.take(10).map { it.score }.average()).roundToInt()
+                    Text("Średnia z ostatnich jazd: $avg", fontSize = 16.sp, color = CarColors.Muted, modifier = Modifier.padding(horizontal = 8.dp))
+                }
+                rest.forEach { t ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                    ) {
+                        Text("${t.score}", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = scoreColor(t.score), modifier = Modifier.size(width = 44.dp, height = 30.dp))
+                        Text(formatDate(t.start) + " " + formatTime(t.start), fontSize = 16.sp, modifier = Modifier.weight(1f))
+                        Text("${t.km.pl1()} km · ${t.dur()}", fontSize = 16.sp, color = CarColors.Muted)
+                        Text("⚠ ${t.fcw + t.ldw + t.headway}", fontSize = 16.sp, color = CarColors.Muted)
+                    }
+                }
+            }
+        }
+    }
+}
+
 /** Ustawienia → Samochód → Dodatki: CAR OS ADAS. */
 fun LazyListScope.adasSettingsItems() {
     item { SectionLabel("Dodatki – CAR OS ADAS") }
@@ -292,4 +379,5 @@ fun LazyListScope.adasSettingsItems() {
             )
         }
     }
+    adasTripItems()
 }
