@@ -56,6 +56,32 @@ object Adas {
 
     val trips = MutableStateFlow<List<Trip>>(emptyList())
 
+    /** Ustawienia ADAS (z odpowiedzi ADAS; null = jeszcze nie znane). */
+    val settings = MutableStateFlow<org.json.JSONObject?>(null)
+
+    /** poproś ADAS o aktualne ustawienia */
+    fun requestSettings() {
+        if (!started) return
+        try { app.sendBroadcast(Intent("pl.mati.caros.adas.GET_SETTINGS").setPackage(PKG)) } catch (_: Exception) {}
+    }
+
+    /** zmień jedno ustawienie ADAS (Boolean / Float / String) */
+    fun setSetting(key: String, value: Any) {
+        if (!started) return
+        val i = Intent("pl.mati.caros.adas.SET_SETTINGS").setPackage(PKG)
+        when (value) {
+            is Boolean -> i.putExtra(key, value)
+            is Float -> i.putExtra(key, value)
+            is Double -> i.putExtra(key, value.toFloat())
+            is Int -> i.putExtra(key, value.toFloat())
+            is String -> i.putExtra(key, value)
+            else -> return
+        }
+        // od razu w interfejsie, potwierdzi odpowiedź ADAS
+        settings.value?.let { settings.value = org.json.JSONObject(it.toString()).put(key, value) }
+        try { app.sendBroadcast(i) } catch (_: Exception) {}
+    }
+
     private fun parseTrips(json: String): List<Trip> = try {
         val arr = org.json.JSONObject(json).getJSONArray("trips")
         (0 until arr.length()).map { k ->
@@ -78,6 +104,7 @@ object Adas {
     /** Ostrzeżenia ADAS (nazwy jak w aplikacji ADAS). */
     enum class Alert(val text: String, val priority: Int) {
         FCW("HAMUJ!", 100),
+        CUT_IN("Ktoś wjeżdża przed ciebie", 95),
         PEDESTRIAN("Pieszy lub rowerzysta przed tobą", 90),
         LDW_LEFT("Zjeżdżasz z pasa w lewo", 60),
         LDW_RIGHT("Zjeżdżasz z pasa w prawo", 60),
@@ -99,6 +126,7 @@ object Adas {
         val fps: Float,
         val version: String,
         val at: Long,
+        val night: Boolean = false,
     ) {
         /** Świeże dane z działającego ADAS (ostatnie 3 s). */
         val live: Boolean get() = running && System.currentTimeMillis() - at < 3000
@@ -143,6 +171,12 @@ object Adas {
                 tsp.edit().putString("json", json).apply()
             }
         }, IntentFilter(TRIPS_ACTION), ContextCompat.RECEIVER_EXPORTED)
+        ContextCompat.registerReceiver(app, object : BroadcastReceiver() {
+            override fun onReceive(c: Context, i: Intent) {
+                val json = i.getStringExtra("json") ?: return
+                settings.value = try { org.json.JSONObject(json) } catch (_: Exception) { null }
+            }
+        }, IntentFilter("pl.mati.caros.adas.SETTINGS"), ContextCompat.RECEIVER_EXPORTED)
         // po instalacji / aktualizacji / usunięciu ADAS
         val pf = IntentFilter().apply {
             addAction(Intent.ACTION_PACKAGE_ADDED); addAction(Intent.ACTION_PACKAGE_REPLACED); addAction(Intent.ACTION_PACKAGE_REMOVED)
@@ -178,6 +212,7 @@ object Adas {
                 fps = i.getFloatExtra("fps", 0f),
                 version = i.getStringExtra("version") ?: "",
                 at = System.currentTimeMillis(),
+                night = i.getBooleanExtra("night", false),
             )
         }
     }

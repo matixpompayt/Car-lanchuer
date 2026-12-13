@@ -76,7 +76,7 @@ fun adasState(): Adas.State? {
 }
 
 private fun colorOf(a: Adas.Alert): Color = when (a) {
-    Adas.Alert.FCW, Adas.Alert.PEDESTRIAN -> ADAS_RED
+    Adas.Alert.FCW, Adas.Alert.PEDESTRIAN, Adas.Alert.CUT_IN -> ADAS_RED
     Adas.Alert.LDW_LEFT, Adas.Alert.LDW_RIGHT, Adas.Alert.HEADWAY -> ADAS_AMBER
     Adas.Alert.LEAD_MOVED, Adas.Alert.GREEN_LIGHT -> ADAS_GREEN
 }
@@ -254,6 +254,71 @@ fun AdasTripCard(t: Adas.Trip, modifier: Modifier = Modifier) {
     }
 }
 
+/** Ustawienia ADAS z poziomu CAR OS (zapisywane w samym ADAS). */
+fun LazyListScope.adasOptionItems() {
+    item {
+        val inst by Adas.installed.collectAsState()
+        val en by Prefs.adasEnabled.collectAsState()
+        if (inst == null || !en) return@item
+        LaunchedEffect(Unit) { Adas.requestSettings() }
+        val js by Adas.settings.collectAsState()
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SectionLabel("Ostrzeżenia ADAS")
+            val s = js
+            if (s == null) {
+                Text(
+                    "Wczytuję ustawienia z ADAS… (zaktualizuj ADAS do 0.1-beta9 lub nowszej, jeśli nic się nie pojawia)",
+                    fontSize = 16.sp, color = CarColors.Muted, modifier = Modifier.padding(horizontal = 8.dp),
+                )
+                return@Column
+            }
+            @Composable
+            fun sw(key: String, title: String, sub: String) {
+                val on = s.optBoolean(key, true)
+                SettingRow(title, sub, onClick = { Adas.setSetting(key, !on) }) { CarSwitch(on) }
+            }
+            sw("fcw", "Ostrzeganie przed kolizją", "Gdy szybko zbliżasz się do auta przed tobą")
+            val ttc = s.optDouble("fcwTtc", 2.2)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(horizontal = 8.dp)) {
+                Text("Czułość", fontSize = 16.sp, color = CarColors.Muted)
+                CarChip("Wcześnie", ttc >= 2.6, { Adas.setSetting("fcwTtc", 2.8f) })
+                CarChip("Normalnie", ttc > 1.9 && ttc < 2.6, { Adas.setSetting("fcwTtc", 2.2f) })
+                CarChip("Późno", ttc <= 1.9, { Adas.setSetting("fcwTtc", 1.6f) })
+            }
+            sw("cutIn", "Ktoś wjeżdża przed ciebie", "Auto z sąsiedniego pasa wciska się blisko przed ciebie")
+            sw("ldw", "Pilnowanie pasa", "Ostrzeżenie przy zjeżdżaniu z pasa")
+            val ldwMin = s.optDouble("ldwMinKmh", 60.0).toInt()
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(horizontal = 8.dp)) {
+                Text("Pilnowanie pasa od", fontSize = 16.sp, color = CarColors.Muted)
+                SecondaryButton("−", { Adas.setSetting("ldwMinKmh", (ldwMin - 10).coerceAtLeast(30).toFloat()) }, height = 48.dp)
+                Text("$ldwMin km/h", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                SecondaryButton("+", { Adas.setSetting("ldwMinKmh", (ldwMin + 10).coerceAtMost(100).toFloat()) }, height = 48.dp)
+            }
+            sw("smartLaneChange", "Cisza przy celowej zmianie pasa", "Szybkie, płynne przejście przez linię nie piszczy")
+            sw("headway", "Za mały odstęp", "Poniżej 0,8 s za autem powyżej 50 km/h")
+            sw("pedestrians", "Piesi i rowerzyści", "Przed tobą na drodze")
+            sw("stopGo", "Auto przed tobą ruszyło", "Gdy stoisz w korku albo na światłach")
+            sw("goReminder", "Przypomnij „Ruszaj”", "Gdy dalej stoisz, a przed tobą już pusto")
+            sw("greenLight", "Zielone – ruszaj", "Stoisz na czerwonym, zapala się zielone")
+            sw("voice", "Komunikaty głosowe", "Oprócz dźwięku ADAS mówi, co się dzieje")
+            val nm = s.optString("nightMode", "auto")
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(horizontal = 8.dp)) {
+                Text("Tryb nocny", fontSize = 16.sp, color = CarColors.Muted)
+                CarChip("Auto", nm == "auto", { Adas.setSetting("nightMode", "auto") })
+                CarChip("Zawsze", nm == "on", { Adas.setSetting("nightMode", "on") })
+                CarChip("Wyłączony", nm == "off", { Adas.setSetting("nightMode", "off") })
+            }
+            val md = s.optString("model", "auto")
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(horizontal = 8.dp)) {
+                Text("Wykrywanie", fontSize = 16.sp, color = CarColors.Muted)
+                CarChip("Auto", md == "auto", { Adas.setSetting("model", "auto") })
+                CarChip("Szybkie", md == "fast", { Adas.setSetting("model", "fast") })
+                CarChip("Dokładne", md == "accurate", { Adas.setSetting("model", "accurate") })
+            }
+        }
+    }
+}
+
 /** Ustawienia → ADAS: jazdy (ocena, ostrzeżenia, odstęp, trzymanie pasa). */
 fun LazyListScope.adasTripItems() {
     item {
@@ -379,5 +444,6 @@ fun LazyListScope.adasSettingsItems() {
             )
         }
     }
+    adasOptionItems()
     adasTripItems()
 }
