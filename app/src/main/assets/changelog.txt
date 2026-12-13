@@ -2,7 +2,7 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
-## next
+## 2.0-beta.42 · 2026-12-13
 Dodatek CAR OS ADAS
 - CAR OS ADAS (asystent kierowcy z kamerą) działa teraz jako dodatek: w tle, bez swojego ekranu – ostrzeżenia pokazuje CAR OS
 - Ostrzeżenia na całym interfejsie: baner u góry i pulsująca ramka przy krawędziach – czerwona przy kolizji i pieszym, pomarańczowa przy zjeździe z pasa (po tej stronie) i za małym odstępie, zielona, gdy auto przed tobą ruszyło
