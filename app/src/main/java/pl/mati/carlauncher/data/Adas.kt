@@ -43,6 +43,7 @@ object Adas {
         LDW_LEFT("Zjeżdżasz z pasa w lewo", 60),
         LDW_RIGHT("Zjeżdżasz z pasa w prawo", 60),
         HEADWAY("Za blisko – zachowaj odstęp", 40),
+        GREEN_LIGHT("Zielone – ruszaj", 35),
         LEAD_MOVED("Auto przed tobą ruszyło", 30),
     }
 

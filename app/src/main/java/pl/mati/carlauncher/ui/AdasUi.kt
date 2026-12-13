@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DirectionsWalk
+import androidx.compose.material.icons.rounded.Traffic
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -77,7 +78,7 @@ fun adasState(): Adas.State? {
 private fun colorOf(a: Adas.Alert): Color = when (a) {
     Adas.Alert.FCW, Adas.Alert.PEDESTRIAN -> ADAS_RED
     Adas.Alert.LDW_LEFT, Adas.Alert.LDW_RIGHT, Adas.Alert.HEADWAY -> ADAS_AMBER
-    Adas.Alert.LEAD_MOVED -> ADAS_GREEN
+    Adas.Alert.LEAD_MOVED, Adas.Alert.GREEN_LIGHT -> ADAS_GREEN
 }
 
 /**
@@ -127,7 +128,11 @@ fun AdasAlertOverlay() {
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     Icon(
-                        if (al == Adas.Alert.PEDESTRIAN) Icons.Rounded.DirectionsWalk else Icons.Rounded.Warning, null,
+                        when (al) {
+                            Adas.Alert.PEDESTRIAN -> Icons.Rounded.DirectionsWalk
+                            Adas.Alert.GREEN_LIGHT -> Icons.Rounded.Traffic
+                            else -> Icons.Rounded.Warning
+                        }, null,
                         tint = if (strong) Color.White else col, modifier = Modifier.size(if (strong) 42.dp else 32.dp),
                     )
                     Text(
