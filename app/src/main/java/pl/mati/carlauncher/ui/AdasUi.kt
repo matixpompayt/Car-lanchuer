@@ -249,9 +249,9 @@ fun LazyListScope.adasRecordingItems() {
             }
             val info = when {
                 r == null -> "Wczytuję listę z kamerki…"
-                r?.available != true -> "ADAS nie działa albo nie ma kamery (kamerka FV nagrywa na swoją kartę, kamera telefonu – do pamięci telefonu)."
+                r?.available != true -> "ADAS nie działa albo nie ma kamery."
                 r?.sd != true -> "W kamerce nie ma karty pamięci."
-                else -> (if (r?.source == "phone") "Kamera telefonu – nagrania w pamięci telefonu. " else "Kamerka FV – nagrania na jej karcie. ") +
+                else -> (if (r?.source == "phone") "Nagrania w pamięci radia. " else "Kamerka FV – nagrania na jej karcie. ") +
                     (if (r?.recording == true || st?.camRec == true) "Nagrywa. " else "Nie nagrywa. ") +
                     "Klip zapisuje się sam przy ostrzeżeniu o kolizji i mocnym hamowaniu."
             }
@@ -373,9 +373,24 @@ fun LazyListScope.adasOptionItems() {
                 }
                 sw("stopSign", "Znak STOP", "Przypomnienie przy znaku STOP")
             }
-            sw("lockOnCollision", "Zapisz klip przy ostrzeżeniu o kolizji", "Bieżący plik na karcie kamerki nie zostanie nadpisany")
+            sw("lockOnCollision", "Zapisz klip przy ostrzeżeniu o kolizji", "Bieżący plik nie zostanie nadpisany")
             sw("lockOnBrake", "Zapisz klip przy mocnym hamowaniu", "Z akcelerometru albo nagłego spadku prędkości")
-            sw("phoneRecord", "Nagrywaj z kamery telefonu", "W pętli, do pamięci telefonu (kamerka FV nagrywa sama)")
+            val rt = s.optString("fvRecordTo", "camera")
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(horizontal = 8.dp)) {
+                Text("Kamerka FV nagrywa na", fontSize = 16.sp, color = CarColors.Muted)
+                CarChip("Kartę w kamerce", rt == "camera", { Adas.setSetting("fvRecordTo", "camera") })
+                CarChip("Radio", rt == "radio", { Adas.setSetting("fvRecordTo", "radio") })
+                CarChip("Oba", rt == "both", { Adas.setSetting("fvRecordTo", "both") })
+            }
+            if (s.optBoolean("radioSd", false) || s.optString("recStorage", "internal") == "sd") {
+                val rs = s.optString("recStorage", "internal")
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(horizontal = 8.dp)) {
+                    Text("Zapis w radiu", fontSize = 16.sp, color = CarColors.Muted)
+                    CarChip("Pamięć wewnętrzna", rs == "internal", { Adas.setSetting("recStorage", "internal") })
+                    CarChip("Karta SD", rs == "sd", { Adas.setSetting("recStorage", "sd") })
+                }
+            }
+            sw("phoneRecord", "Nagrywaj z kamery telefonu", "W pętli, do pamięci radia / telefonu")
             val nm = s.optString("nightMode", "auto")
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(horizontal = 8.dp)) {
                 Text("Tryb nocny", fontSize = 16.sp, color = CarColors.Muted)
