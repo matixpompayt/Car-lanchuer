@@ -57,7 +57,7 @@ object Adas {
     val trips = MutableStateFlow<List<Trip>>(emptyList())
 
     /** Nagrania z karty kamerki FV (z ADAS). */
-    data class Recs(val available: Boolean, val sd: Boolean, val recording: Boolean, val locked: List<String>, val normal: List<String>)
+    data class Recs(val available: Boolean, val sd: Boolean, val recording: Boolean, val locked: List<String>, val normal: List<String>, val source: String = "fv")
 
     val recs = MutableStateFlow<Recs?>(null)
 
@@ -73,9 +73,10 @@ object Adas {
     }
 
     /** ekran nagrań w ADAS; [name] = od razu odtwórz ten plik */
-    fun openRecordings(ctx: Context, type: Int = 1, name: String? = null) {
+    fun openRecordings(ctx: Context, type: Int = 1, name: String? = null, src: String? = null) {
         val i = Intent("pl.mati.caros.adas.RECORDINGS_UI").setPackage(PKG).putExtra("type", type)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (src != null) i.putExtra("src", src)
         if (name != null) i.putExtra("name", name)
         try { ctx.startActivity(i) } catch (_: Exception) {}
     }
@@ -220,7 +221,7 @@ object Adas {
             override fun onReceive(c: Context, i: Intent) {
                 val o = try { org.json.JSONObject(i.getStringExtra("json") ?: return) } catch (_: Exception) { return }
                 fun list(k: String) = o.optJSONArray(k)?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()
-                recs.value = Recs(o.optBoolean("available"), o.optBoolean("sd"), o.optBoolean("recording"), list("locked"), list("normal"))
+                recs.value = Recs(o.optBoolean("available"), o.optBoolean("sd"), o.optBoolean("recording"), list("locked"), list("normal"), o.optString("source", "fv"))
             }
         }, IntentFilter("pl.mati.caros.adas.RECORDINGS"), ContextCompat.RECEIVER_EXPORTED)
         // po instalacji / aktualizacji / usunięciu ADAS

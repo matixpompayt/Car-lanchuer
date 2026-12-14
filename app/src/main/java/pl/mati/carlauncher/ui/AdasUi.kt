@@ -241,17 +241,18 @@ fun LazyListScope.adasRecordingItems() {
         val r by Adas.recs.collectAsState()
         val st = adasState()
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            SectionLabel("Nagrania z kamerki")
+            SectionLabel("Nagrania")
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 PrimaryButton("Zapisz klip teraz", { Adas.lockClip(); scopeRefresh() })
-                SecondaryButton("Wszystkie nagrania", { Adas.openRecordings(ctx, 0) }, height = 56.dp)
+                SecondaryButton("Wszystkie nagrania", { Adas.openRecordings(ctx, 0, src = r?.source) }, height = 56.dp)
                 SecondaryButton("Odśwież", { Adas.requestRecordings() }, height = 56.dp)
             }
             val info = when {
                 r == null -> "Wczytuję listę z kamerki…"
-                r?.available != true -> "Kamerka FV nie jest podłączona albo ADAS nie działa."
+                r?.available != true -> "ADAS nie działa albo nie ma kamery (kamerka FV nagrywa na swoją kartę, kamera telefonu – do pamięci telefonu)."
                 r?.sd != true -> "W kamerce nie ma karty pamięci."
-                else -> (if (r?.recording == true || st?.camRec == true) "Kamerka nagrywa. " else "Kamerka nie nagrywa. ") +
+                else -> (if (r?.source == "phone") "Kamera telefonu – nagrania w pamięci telefonu. " else "Kamerka FV – nagrania na jej karcie. ") +
+                    (if (r?.recording == true || st?.camRec == true) "Nagrywa. " else "Nie nagrywa. ") +
                     "Klip zapisuje się sam przy ostrzeżeniu o kolizji i mocnym hamowaniu."
             }
             Text(info, fontSize = 16.sp, color = CarColors.Muted, modifier = Modifier.padding(horizontal = 8.dp))
@@ -264,7 +265,7 @@ fun LazyListScope.adasRecordingItems() {
                     modifier = Modifier.padding(horizontal = 8.dp),
                 ) {
                     Text(Adas.prettyClip(f), fontSize = 18.sp, fontFamily = Condensed, modifier = Modifier.weight(1f))
-                    SecondaryButton("Odtwórz", { Adas.openRecordings(ctx, 1, f) }, height = 48.dp)
+                    SecondaryButton("Odtwórz", { Adas.openRecordings(ctx, 1, f, r?.source) }, height = 48.dp)
                 }
             }
         }
@@ -374,6 +375,7 @@ fun LazyListScope.adasOptionItems() {
             }
             sw("lockOnCollision", "Zapisz klip przy ostrzeżeniu o kolizji", "Bieżący plik na karcie kamerki nie zostanie nadpisany")
             sw("lockOnBrake", "Zapisz klip przy mocnym hamowaniu", "Z akcelerometru albo nagłego spadku prędkości")
+            sw("phoneRecord", "Nagrywaj z kamery telefonu", "W pętli, do pamięci telefonu (kamerka FV nagrywa sama)")
             val nm = s.optString("nightMode", "auto")
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(horizontal = 8.dp)) {
                 Text("Tryb nocny", fontSize = 16.sp, color = CarColors.Muted)
