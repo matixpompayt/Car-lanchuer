@@ -376,6 +376,7 @@ val TILE_DEFS = listOf(
     "speed" to "Prędkość",
     "coolant" to "Płyn chłodzący",
     "xmas" to "Odliczanie do Świąt i Sylwestra",
+    "event" to "Eventy – dziś i najbliższy",
     "gear" to "Wrzucony bieg",
     "adas" to "ADAS – auto przed tobą",
     "oil" to "Temperatura oleju (OBD)",
@@ -601,6 +602,10 @@ internal fun TileContent(k: String, m: Modifier, size: androidx.compose.ui.unit.
         "gear" -> {
             val g by pl.mati.carlauncher.data.Gear.state.collectAsState()
             SmallTile("Bieg", g.gear, g.hintText(), m, size) { UiState.go(Screen.VEHICLE) }
+        }
+        "event" -> {
+            val i = eventInfo()
+            SmallTile("${i.emoji} ${i.label}", i.value, i.unit, m, size) { eventTileTap(i) }
         }
         "xmas" -> {
             @Suppress("UNUSED_VARIABLE") val tick by rememberNow()

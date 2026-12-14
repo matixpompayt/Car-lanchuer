@@ -238,9 +238,12 @@ private fun Shell() {
         // pogoda na ekranie (deszcz na szybie, burza, mgła, słońce, gwiazdy), szron w rogach (mróz),
         // petardy i fajerwerki w Nowy Rok, śnieg nad wszystkim
         WeatherFxOverlay()
+        // eventy (Walentynki, Wielkanoc, Halloween…): spadające emoji, ozdoby, baner
+        EventFxOverlay()
         FrostOverlay()
         FireworksOverlay()
         SnowOverlay()
+        EventBanner()
         // ostrzeżenia dodatku CAR OS ADAS – nad wszystkim
         AdasAlertOverlay()
     }

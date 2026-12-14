@@ -431,7 +431,9 @@ private fun StarsLayer(power: Float) {
         while (true) {
             val now = System.currentTimeMillis()
             if (now > next) {
-                next = now + 15_000L + rnd.nextLong(25_000L)
+                // Perseidy (event): spadające gwiazdy co kilka sekund
+                val meteors = pl.mati.carlauncher.data.Events.active.value.any { it.special == "meteors" }
+                next = now + if (meteors) 2_500L + rnd.nextLong(5_000L) else 15_000L + rnd.nextLong(25_000L)
                 shootAt = now
                 val sx = 0.15f + rnd.nextFloat() * 0.6f
                 shoot = Offset(sx, 0.03f + rnd.nextFloat() * 0.12f) to Offset(if (rnd.nextBoolean()) 0.22f else -0.22f, 0.13f)

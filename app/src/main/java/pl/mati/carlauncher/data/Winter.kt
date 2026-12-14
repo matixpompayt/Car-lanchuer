@@ -14,7 +14,7 @@ object Winter {
     /** Sanie nad mapą: zwiększ, żeby puścić od razu (z ustawień). */
     val sleighNow = MutableStateFlow(0)
 
-    fun compute(c: Calendar = Calendar.getInstance()): Boolean = when (Prefs.winter.value) {
+    fun compute(c: Calendar = Calendar.getInstance()): Boolean = if (!Events.enabled("zima")) false else when (Prefs.winter.value) {
         "on" -> true
         "off" -> false
         else -> inSeason(c)
@@ -37,7 +37,7 @@ object Winter {
         active.value = compute(c)
         val y = c.get(Calendar.YEAR)
         // y ≥ 2027: radio po starcie bywa ze złą datą, zanim złapie czas z GPS / sieci
-        if (Prefs.winter.value != "off" && y >= 2027 && c.get(Calendar.MONTH) == Calendar.JANUARY &&
+        if (Prefs.winter.value != "off" && Events.enabled("nowy-rok") && y >= 2027 && c.get(Calendar.MONTH) == Calendar.JANUARY &&
             Prefs.newYearShown.value < y && (Vehicle.data.value.speed ?: 0) <= 5
         ) {
             Prefs.setNewYearShown(y)

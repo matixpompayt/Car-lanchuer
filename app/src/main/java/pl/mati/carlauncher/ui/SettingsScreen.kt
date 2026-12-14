@@ -403,6 +403,7 @@ private fun LazyListScope.lookPage() {
         val v by Prefs.animations.collectAsState()
         SettingRow("Animacje", "Płynne przejścia, wejście kart, efekt wciśnięcia – wyłącz na wolnym radiu", onClick = { Prefs.setAnimations(!v) }) { CarSwitch(v) }
     }
+    eventSettingsItems()
     item { SectionLabel("Pogoda na ekranie") }
     item {
         val on by Prefs.weatherFx.collectAsState()

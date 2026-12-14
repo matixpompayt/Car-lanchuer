@@ -282,7 +282,7 @@ fun CarRoot(content: @Composable () -> Unit) {
     }
     MaterialTheme(colorScheme = if (CarColors.isLight) lightColorScheme() else darkColorScheme()) {
         CompositionLocalProvider(
-            LocalAccent provides (th.accent ?: CarColors.accentFor(Color(accentInt), CarColors.isLight)),
+            LocalAccent provides (eventAccent()?.let { CarColors.accentFor(it, CarColors.isLight) } ?: th.accent ?: CarColors.accentFor(Color(accentInt), CarColors.isLight)),
             LocalContentColor provides CarColors.Text,
             androidx.compose.material3.LocalTextStyle provides (th.bodyFont?.let { androidx.compose.material3.LocalTextStyle.current.copy(fontFamily = it) } ?: androidx.compose.material3.LocalTextStyle.current),
         ) {

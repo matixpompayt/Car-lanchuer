@@ -128,6 +128,8 @@ fun StatusBar() {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(formatTime(now), fontSize = if (CarColors.theme.compactStatus) 22.sp else 26.sp, fontWeight = if (CarColors.theme.compactStatus) FontWeight.Bold else FontWeight.SemiBold)
+            // plakietka eventu (korona, flaga, znicz…)
+            EventBadge()
             Spacer(Modifier.width(12.dp))
             Text(formatDate(now), fontSize = 18.sp, color = CarColors.Muted)
             Spacer(Modifier.weight(1f))

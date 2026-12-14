@@ -286,6 +286,8 @@ fun Modifier.frostWipe(): Modifier = this.pointerInput(Unit) {
             val e = awaitPointerEvent(PointerEventPass.Initial)
             // krople deszczu na szybie też da się zetrzeć
             if (Glass.on) e.changes.forEach { if (it.pressed) Glass.touch(it.position) }
+            // przebijanie balonów (eventy)
+            if (EventTouch.on) e.changes.forEach { if (it.pressed && !it.previousPressed) EventTouch.touch(it.position) }
             if (!Frost.on) continue
             e.changes.forEach { if (it.pressed) Frost.record(it.position) }
         }
@@ -416,7 +418,8 @@ private val BULBS = listOf(Color(0xFFFF3B30), Color(0xFFFFCC00), Color(0xFF34C75
 @Composable
 fun ChristmasLights(modifier: Modifier) {
     val on by Winter.active.collectAsState()
-    if (!on) return
+    // poza zimą – lampki eventu (Walentynki, Wielkanoc, Halloween…) w jego kolorach
+    val bulbs = if (on) BULBS else eventLights() ?: return
     var phase by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) {
         while (true) { delay(750); phase++ }
@@ -443,7 +446,7 @@ fun ChristmasLights(modifier: Modifier) {
             while (x < x1 - step / 3) {
                 val t = (x - x0) / (x1 - x0)
                 val y = baseY + sag * 4 * t * (1 - t)
-                val col = BULBS[idx % BULBS.size]
+                val col = bulbs[idx % bulbs.size]
                 val lit = (idx + ph) % 3 != 0
                 // oprawka
                 drawRect(Color(0xFF3A4A3A), Offset(x - 2 * dp, y), Size(4 * dp, 3.5f * dp))

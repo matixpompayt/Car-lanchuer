@@ -2,6 +2,16 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
+## next
+Eventy
+- Nowy mechanizm eventów: święta, rocznice i niespodzianki przez cały rok – z pliku na GitHubie, nowe eventy przychodzą same raz dziennie (bez aktualizacji)
+- 39 eventów: Trzech Króli, tłusty czwartek (licznik pączków na kaflu), Walentynki, Dzień Kobiet, wiosna (rosnące kwiaty), prima aprilis (żart z kontrolką), Wielkanoc (pisanki, zajączek), śmigus-dyngus (krople na ekranie), Dzień Ziemi, majówka, Dzień Matki, Dzień Dziecka (balony do przebijania palcem), Noc Świętojańska (świetliki), wakacje, Perseidy (więcej spadających gwiazd), Halloween (nietoperze i dynie), Wszystkich Świętych, 11 listopada, Andrzejki (lanie wosku), Mikołajki (prezent), zmiany czasu, przesilenia, Dzień bez samochodu, Dzień Kawy i inne
+- Wyzwalane: pierwszy śnieg w sezonie, sezon na zimówki / letnie (kilka dni poniżej / powyżej 7 °C), okrągły przebieg co 10 000 km, pierwsza jazda w nowym roku
+- Osobiste: Twoje urodziny i imieniny, urodziny auta (z pierwszej rejestracji), rocznica zakupu auta, rocznica z CAR OS
+- Efekty: spadające / unoszące się / przelatujące emoji, ozdoby przy dole ekranu, wybuch przy starcie, kolor akcentu eventu, lampki w kolorach eventu, plakietka na pasku stanu, życzenia (raz dziennie)
+- Kafel „Eventy – dziś i najbliższy” z odliczaniem
+- Ustawienia → Wygląd → Eventy: włącz / wyłącz wszystkie, każdy osobno z podglądem, kolor akcentu, Twoje daty, odświeżenie pliku
+
 ## 2.0-beta.42 · 2026-12-13
 Dodatek CAR OS ADAS
 - CAR OS ADAS (asystent kierowcy z kamerą) działa teraz jako dodatek: w tle, bez swojego ekranu – ostrzeżenia pokazuje CAR OS
