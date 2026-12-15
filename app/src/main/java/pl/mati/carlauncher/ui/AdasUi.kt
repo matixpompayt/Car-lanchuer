@@ -251,7 +251,7 @@ fun LazyListScope.adasRecordingItems() {
                 r == null -> "Wczytuję listę z kamerki…"
                 r?.available != true -> "ADAS nie działa albo nie ma kamery."
                 r?.sd != true -> "W kamerce nie ma karty pamięci."
-                else -> (if (r?.source == "phone") "Nagrania w pamięci radia. " else "Kamerka FV – nagrania na jej karcie. ") +
+                else -> (if (r?.source == "phone") "Nagrania w pamięci radia. " else "Kamerka FV – nagrania na jej karcie (lista z ostatniego przeglądania w ADAS). ") +
                     (if (r?.recording == true || st?.camRec == true) "Nagrywa. " else "Nie nagrywa. ") +
                     "Klip zapisuje się sam przy ostrzeżeniu o kolizji i mocnym hamowaniu."
             }
