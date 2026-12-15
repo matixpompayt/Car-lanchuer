@@ -56,6 +56,7 @@ import kotlin.math.roundToInt
 private val ADAS_RED = Color(0xFFFF3B30)
 private val ADAS_AMBER = Color(0xFFFF9F0A)
 private val ADAS_GREEN = Color(0xFF34C759)
+private val ADAS_INFO = Color(0xFF4FA3FF)
 
 /** ADAS zainstalowany i włączony jako dodatek. */
 @Composable
@@ -79,6 +80,8 @@ private fun colorOf(a: Adas.Alert): Color = when (a) {
     Adas.Alert.FCW, Adas.Alert.PEDESTRIAN, Adas.Alert.CUT_IN -> ADAS_RED
     Adas.Alert.LDW_LEFT, Adas.Alert.LDW_RIGHT, Adas.Alert.HEADWAY, Adas.Alert.SPEEDING, Adas.Alert.STOP_SIGN -> ADAS_AMBER
     Adas.Alert.LEAD_MOVED, Adas.Alert.GREEN_LIGHT -> ADAS_GREEN
+    Adas.Alert.CURVE_LEFT, Adas.Alert.CURVE_RIGHT -> ADAS_AMBER
+    Adas.Alert.ISLAND, Adas.Alert.CROSSWALK, Adas.Alert.ROUNDABOUT -> ADAS_INFO
 }
 
 /**
@@ -169,8 +172,19 @@ fun LaneAssist(size: Dp, modifier: Modifier = Modifier, showText: Boolean = true
             }
             val warnL = st?.active?.contains(Adas.Alert.LDW_LEFT) == true && live
             val warnR = st?.active?.contains(Adas.Alert.LDW_RIGHT) == true && live
-            drawLine(lineColor(st?.laneL == true, warnL), Offset(w * 0.14f, h * 0.96f), Offset(w * 0.4f, h * 0.18f), stroke, StrokeCap.Round)
-            drawLine(lineColor(st?.laneR == true, warnR), Offset(w * 0.86f, h * 0.96f), Offset(w * 0.6f, h * 0.18f), stroke, StrokeCap.Round)
+            // na zakręcie linie wyginają się w jego stronę (im ciaśniej, tym mocniej)
+            val cr = if (live) st?.curveR ?: 0f else 0f
+            val bend = if (cr == 0f) 0f else kotlin.math.sign(cr) * (60f / kotlin.math.abs(cr)).coerceIn(0.05f, 0.3f) * w
+            fun lane(x0: Float, x1: Float, col: Color) {
+                if (bend == 0f) { drawLine(col, Offset(x0, h * 0.96f), Offset(x1, h * 0.18f), stroke, StrokeCap.Round); return }
+                val p = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(x0, h * 0.96f)
+                    quadraticBezierTo((x0 + x1) / 2f, h * 0.5f, x1 + bend, h * 0.18f)
+                }
+                drawPath(p, col, style = androidx.compose.ui.graphics.drawscope.Stroke(stroke, cap = StrokeCap.Round))
+            }
+            lane(w * 0.14f, w * 0.4f, lineColor(st?.laneL == true, warnL))
+            lane(w * 0.86f, w * 0.6f, lineColor(st?.laneR == true, warnR))
             // auto przed tobą: im bliżej, tym niżej i większe
             val lead = st?.leadM
             if (st != null && live && lead != null) {
@@ -191,6 +205,11 @@ fun LaneAssist(size: Dp, modifier: Modifier = Modifier, showText: Boolean = true
         }
         val lim = st?.limit
         if (live && lim != null) AdasLimitSign(lim, (size.value * 0.42f).dp, Modifier.padding(top = 4.dp))
+        val ck = st?.curveKmh ?: 0
+        if (live && ck > 0 && (st?.curveR ?: 0f) != 0f) {
+            Text("↷ $ck km/h".replace("↷", if ((st?.curveR ?: 0f) < 0f) "↶" else "↷"),
+                fontSize = (size.value * 0.13f).sp, fontFamily = Condensed, color = ADAS_AMBER, modifier = Modifier.padding(top = 2.dp))
+        }
         if (showText) {
             val lead = st?.leadM
             Text(
@@ -372,6 +391,16 @@ fun LazyListScope.adasOptionItems() {
                 }
                 sw("stopSign", "Znak STOP", "Przypomnienie przy znaku STOP")
             }
+            sw("curves", "Zakręty", "Ostrzeżenie, gdy jedziesz za szybko na łuk")
+            if (s.optBoolean("curves", true)) {
+                val ct = s.optDouble("curveTol", 10.0).toInt()
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(horizontal = 8.dp)) {
+                    Text("Tolerancja na zakręcie", fontSize = 16.sp, color = CarColors.Muted)
+                    for (t in listOf(0, 5, 10, 15)) CarChip("+$t", ct == t, { Adas.setSetting("curveTol", t.toFloat()) })
+                }
+            }
+            sw("islands", "Wysepki i ronda", "Kreskowanie przed wysepką, znaki C-9/C-10 i rondo C-12")
+            sw("crosswalks", "Przejścia dla pieszych", "Zebra na jezdni i znak D-6")
             sw("lockOnCollision", "Zapisz klip przy ostrzeżeniu o kolizji", "Bieżący plik nie zostanie nadpisany")
             sw("lockOnBrake", "Zapisz klip przy mocnym hamowaniu", "Z akcelerometru albo nagłego spadku prędkości")
             sw("phoneRecord", "Nagrywaj w pętli do pamięci radia", "Obraz z kamery – najstarsze pliki kasują się same")

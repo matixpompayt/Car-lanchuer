@@ -146,6 +146,11 @@ object Adas {
         SPEEDING("Za szybko", 45),
         GREEN_LIGHT("Zielone – ruszaj", 35),
         LEAD_MOVED("Auto przed tobą ruszyło", 30),
+        CURVE_LEFT("Zakręt w lewo – zwolnij", 42),
+        CURVE_RIGHT("Zakręt w prawo – zwolnij", 42),
+        ISLAND("Wysepka przed tobą", 38),
+        CROSSWALK("Przejście dla pieszych", 37),
+        ROUNDABOUT("Rondo", 36),
     }
 
     data class State(
@@ -167,6 +172,12 @@ object Adas {
         val camRec: Boolean = false,
         val camSd: Boolean = false,
         val lockedAt: Long = 0L,
+        /** zakręt: promień w m ze znakiem (− lewo, + prawo), 0 = prosto */
+        val curveR: Float = 0f,
+        /** zalecana prędkość na zakręcie (0 = brak) */
+        val curveKmh: Int = 0,
+        /** co widać na drodze: crosswalk, hatch, keep_right, keep_left, roundabout, crossing */
+        val road: Set<String> = emptySet(),
     ) {
         /** Świeże dane z działającego ADAS (ostatnie 3 s). */
         val live: Boolean get() = running && System.currentTimeMillis() - at < 3000
@@ -264,6 +275,9 @@ object Adas {
                 camRec = i.getBooleanExtra("camRec", false),
                 camSd = i.getBooleanExtra("camSd", false),
                 lockedAt = i.getLongExtra("lockedAt", 0L),
+                curveR = i.getFloatExtra("curveR", 0f),
+                curveKmh = i.getIntExtra("curveKmh", 0),
+                road = (i.getStringExtra("road") ?: "").split(',').filter { it.isNotBlank() }.toSet(),
             )
         }
     }
