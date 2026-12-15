@@ -93,7 +93,7 @@ fun LazyListScope.eventSettingsItems() {
         val off by Events.off.collectAsState()
         val on by Events.enabledAll.collectAsState()
         @Suppress("UNUSED_VARIABLE") val act by Events.active.collectAsState()
-        val sorted = all.sortedWith(compareBy({ !Events.isOn(it) }, { it.isTrigger }, { Events.daysTo(it) ?: 999 }))
+        val sorted = all.sortedWith(compareBy({ !Events.isOn(it) }, { it.isTrigger }, { Events.daysTo(it) ?: 9999L }))
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             for (d in sorted) {
                 val en = d.id !in off
