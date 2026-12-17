@@ -1,14 +1,6 @@
 {
  "history": [
   {
-   "pb95": 6.41,
-   "pb98": 7.2,
-   "on": 7.37,
-   "eli": "MP/2026/799",
-   "published": "2026-08-17",
-   "from": "2026-08-18"
-  },
-  {
    "pb95": 6.46,
    "pb98": 7.26,
    "on": 7.47,
@@ -487,6 +479,14 @@
    "eli": "MP/2026/1225",
    "published": "2026-12-15",
    "from": "2026-12-16"
+  },
+  {
+   "pb95": 5.86,
+   "pb98": 6.47,
+   "on": 6.79,
+   "eli": "MP/2026/1228",
+   "published": "2026-12-16",
+   "from": "2026-12-17"
   }
  ],
  "lpgHistory": [
@@ -674,9 +674,14 @@
    "date": "2026-12-16",
    "price": 3.84,
    "src": "www.autocentrum.pl"
+  },
+  {
+   "date": "2026-12-17",
+   "price": 3.87,
+   "src": "www.autocentrum.pl"
   }
  ],
  "source": "Ceny maksymalne: obwieszczenia Ministra Energii (Monitor Polski). LPG: średnia detaliczna z serwisów cenowych.",
- "updated": "2026-12-16T17:04:55+00:00",
+ "updated": "2026-12-17T12:53:28+00:00",
  "v": 2
 }
