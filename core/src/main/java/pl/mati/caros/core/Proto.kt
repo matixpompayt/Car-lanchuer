@@ -71,6 +71,11 @@ object Proto {
         const val BACKUP_PART = "bk"
         const val NACK = "nack"
         const val ACK = "ack"
+        /**
+         * Nagranie z ADAS do pobrania przez telefon w sieci hotspotu: "id" (token), "name", "size" (B), "t" (czas nagrania, ms),
+         * "urls" (adresy http w sieci lokalnej radia), "until" (ważne do, ms). Telefon pobiera plik prosto z radia.
+         */
+        const val CLIP = "clip"
     }
 
     /** Funkcje (nie osobne komendy), które telefon może sprawdzić w "caps". */
@@ -95,6 +100,8 @@ object Proto {
         const val LOOK = "look"
         /** "park" z "dest" – cel trasy, do którego zostało dojść pieszo (ostatnia mila). */
         const val PARK_DEST = "park_dest"
+        /** Radio wysyła nagrania z ADAS do telefonu ([Msg.CLIP]). */
+        const val CLIP = "clip"
     }
 
     /** Komendy obsługiwane przez CAR OS 1.x (przed "caps"). */
@@ -107,7 +114,7 @@ object Proto {
     val CAR_CAPS: Set<String> = V1_BASE + setOf(
         Cmd.FUEL_TANK, Cmd.FUEL_RK, Cmd.LOOK, Cmd.SHARE, Cmd.SHARE_END,
         Feat.STOPS8, Feat.FUEL_LEFT, Feat.NACK, Feat.ACK, Feat.CFG_TK, Feat.FUEL_SRC, Feat.LOOK, Feat.PARK_DEST,
-        Feat.STOPS_MANY, Feat.PARTS,
+        Feat.STOPS_MANY, Feat.PARTS, Feat.CLIP,
     )
 
     /** Najwięcej punktów po drodze w jednej trasie (praktycznie bez limitu; OSRM i TomTom przyjmują więcej). */

@@ -235,6 +235,16 @@ object Adas {
                 recs.value = Recs(o.optBoolean("available"), o.optBoolean("sd"), o.optBoolean("recording"), list("locked"), list("normal"), o.optString("source", "fv"))
             }
         }, IntentFilter("pl.mati.caros.adas.RECORDINGS"), ContextCompat.RECEIVER_EXPORTED)
+        // ADAS: wyślij nagranie do telefonu (CAR OS Connect pobierze je z radia w sieci hotspotu)
+        ContextCompat.registerReceiver(app, object : BroadcastReceiver() {
+            override fun onReceive(c: Context, i: Intent) {
+                val o = try { org.json.JSONObject(i.getStringExtra("json") ?: return) } catch (_: Exception) { return }
+                val err = try { ConnectRepository.publishClip(o) } catch (e: Exception) { e.message ?: "Błąd" }
+                try {
+                    c.sendBroadcast(Intent("pl.mati.caros.adas.CLIP_RESULT").setPackage(PKG).putExtra("id", o.optString("id")).putExtra("err", err))
+                } catch (_: Exception) {}
+            }
+        }, IntentFilter("pl.mati.caros.adas.CLIP_OFFER"), ContextCompat.RECEIVER_EXPORTED)
         // po instalacji / aktualizacji / usunięciu ADAS
         val pf = IntentFilter().apply {
             addAction(Intent.ACTION_PACKAGE_ADDED); addAction(Intent.ACTION_PACKAGE_REPLACED); addAction(Intent.ACTION_PACKAGE_REMOVED)

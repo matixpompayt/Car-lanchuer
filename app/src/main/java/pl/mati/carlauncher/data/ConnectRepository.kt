@@ -410,6 +410,28 @@ object ConnectRepository {
         }
     }
 
+    /** adres nagrania w sieci lokalnej (hotspot): http://10.x / 192.168.x / 172.16–31.x : port /c/ token */
+    private val clipUrl = Regex("^http://(10\\.|192\\.168\\.|172\\.(1[6-9]|2\\d|3[01])\\.)[0-9.]+:[0-9]+/c/[0-9a-f]{32}$")
+
+    /**
+     * Nagranie z ADAS do pobrania przez telefon ([Proto.Msg.CLIP]). Zwraca opis błędu albo null, gdy wysłano.
+     * Adresy muszą być w sieci lokalnej (hotspot telefonu) – nic innego nie puszczamy dalej.
+     */
+    fun publishClip(o: JSONObject): String? {
+        if (key(false) == null) return "Połącz telefon z CAR OS Connect (Ustawienia → Połączenia → CAR OS Connect)"
+        val urls = o.optJSONArray("urls") ?: return "Brak adresu nagrania"
+        val ok = JSONArray()
+        for (i in 0 until urls.length()) { val u = urls.optString(i); if (clipUrl.matches(u)) ok.put(u) }
+        if (ok.length() == 0) return "Radio nie jest w sieci Wi-Fi – włącz hotspot w telefonie i połącz z nim radio"
+        send(
+            JSONObject().put("type", Proto.Msg.CLIP)
+                .put("id", o.optString("id")).put("name", o.optString("name")).put("size", o.optLong("size"))
+                .put("t", o.optLong("t")).put("until", o.optLong("until")).put("urls", ok)
+                .put(Proto.PV, Proto.VERSION).put("ver", BuildConfig.VERSION_NAME),
+        )
+        return null
+    }
+
     private fun send(o: JSONObject) {
         val k = key(false) ?: return
         val body = encrypt(k, o.toString())
