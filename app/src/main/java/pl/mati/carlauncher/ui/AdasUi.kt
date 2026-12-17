@@ -404,6 +404,7 @@ fun LazyListScope.adasOptionItems() {
             sw("lockOnCollision", "Zapisz klip przy ostrzeżeniu o kolizji", "Bieżący plik nie zostanie nadpisany")
             sw("lockOnBrake", "Zapisz klip przy mocnym hamowaniu", "Z akcelerometru albo nagłego spadku prędkości")
             sw("phoneRecord", "Nagrywaj w pętli do pamięci radia", "Obraz z kamery – najstarsze pliki kasują się same")
+            sw("recStamp", "Prędkość na nagraniu", "W rogu filmu prędkość z auta, na dole ustawienia kalibracji ADAS")
             val nm = s.optString("nightMode", "auto")
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(horizontal = 8.dp)) {
                 Text("Tryb nocny", fontSize = 16.sp, color = CarColors.Muted)
