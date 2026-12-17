@@ -36,6 +36,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AcUnit
 import androidx.compose.material.icons.rounded.Bluetooth
+import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.rounded.BluetoothDisabled
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.NotificationsNone
@@ -256,6 +257,32 @@ private fun ControlsColumn(modifier: Modifier, activity: Activity?) {
                     m == null -> UiState.openSettings("car")
                     obd == ObdManager.Status.OFF -> ObdManager.start(m)
                     else -> ObdManager.stop()
+                }
+            }
+        }
+        // ADAS jednym dotknięciem: wyłączony = nie startuje, kamera i nagrywanie stoją, bez ostrzeżeń i widżetów
+        val adasInst by pl.mati.carlauncher.data.Adas.installed.collectAsState()
+        if (adasInst != null) {
+            val adasEn by pl.mati.carlauncher.data.Prefs.adasEnabled.collectAsState()
+            val adasSt by pl.mati.carlauncher.data.Adas.state.collectAsState()
+            val adasLive = adasSt?.let { it.running && System.currentTimeMillis() - it.at < 3000 } == true
+            QuickTile(
+                Icons.Rounded.Videocam, "CAR OS ADAS",
+                when {
+                    !adasEn -> "Wyłączony całkowicie – dotknij, żeby włączyć"
+                    adasLive -> "Działa – dotknij, żeby wyłączyć"
+                    else -> "Włączony, czeka na jazdę – dotknij, żeby wyłączyć"
+                },
+                adasEn, Modifier.fillMaxWidth(),
+            ) {
+                if (adasEn) {
+                    pl.mati.carlauncher.data.Prefs.setAdasEnabled(false)
+                    pl.mati.carlauncher.data.Adas.stopNow()
+                    Toaster.show("ADAS wyłączony – kamera, wykrywanie i nagrywanie stoją")
+                } else {
+                    pl.mati.carlauncher.data.Prefs.setAdasEnabled(true)
+                    if (pl.mati.carlauncher.data.Prefs.adasMode.value == "always") pl.mati.carlauncher.data.Adas.startNow()
+                    Toaster.show("ADAS włączony")
                 }
             }
         }

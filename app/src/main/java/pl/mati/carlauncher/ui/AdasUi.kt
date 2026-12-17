@@ -500,7 +500,10 @@ fun LazyListScope.adasSettingsItems() {
         val inst by Adas.installed.collectAsState()
         if (inst == null) return@item
         val en by Prefs.adasEnabled.collectAsState()
-        SettingRow("Dodatek włączony", "CAR OS uruchamia ADAS, podaje mu prędkość z auta i pokazuje ostrzeżenia", onClick = { Prefs.setAdasEnabled(!en) }) { CarSwitch(en) }
+        SettingRow("Dodatek włączony", "Wyłączony = ADAS całkowicie stoi (kamera, wykrywanie, nagrywanie, ostrzeżenia). Szybko: kafelek ADAS w panelu ściąganym z góry.", onClick = {
+            Prefs.setAdasEnabled(!en)
+            if (en) Adas.stopNow()
+        }) { CarSwitch(en) }
     }
     item {
         val inst by Adas.installed.collectAsState()
