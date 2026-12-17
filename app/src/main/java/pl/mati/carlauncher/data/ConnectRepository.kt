@@ -581,6 +581,11 @@ object ConnectRepository {
                 UiState.go(Screen.NAV)
                 say("Trasa z telefonu: ${p.name}" + if (via.isNotEmpty()) " przez ${via.size} ${punktow(via.size)}" else "")
             }
+            // sklep: instalacja zlecona w telefonie
+            "store_install" -> {
+                Store.installFromPhone(o.optString("pkg"), o.optString("src"), o.optString("name").ifBlank { null })
+                result = "Radio instaluje – potwierdź na ekranie radia"
+            }
             "fav_add" -> {
                 val p = place(o)
                 PlacesRepository.load()

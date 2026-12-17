@@ -54,7 +54,7 @@ fun BottomBar2(current: Screen) {
     val startVoice = rememberVoiceStarter()
     val glass = GlassUi.on
     val nav = rememberLiquidNav(vertical = false)
-    val appsGroup = setOf(Screen.APPS, Screen.SETTINGS, Screen.TRIPS, Screen.SERVICE, Screen.WEATHER, Screen.FUEL, Screen.PRICES)
+    val appsGroup = setOf(Screen.APPS, Screen.SETTINGS, Screen.TRIPS, Screen.SERVICE, Screen.WEATHER, Screen.FUEL, Screen.PRICES, Screen.STORE)
     val sel = when (current) { Screen.HOME -> 0; Screen.NAV -> 1; Screen.MUSIC -> 2; Screen.PHONE -> 3; in appsGroup -> 4; else -> -1 }
     val bar = RoundedCornerShape(34.dp)
     Row(

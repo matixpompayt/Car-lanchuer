@@ -56,7 +56,7 @@ import pl.mati.carlauncher.data.VoiceCommands
 /** Wspólna lista ekranów do menu motywów. */
 private data class NavItem(val icon: ImageVector, val label: String, val short: String, val screen: Screen)
 
-private val APPS_GROUP = setOf(Screen.APPS, Screen.SETTINGS, Screen.TRIPS, Screen.SERVICE, Screen.WEATHER, Screen.FUEL, Screen.PRICES)
+private val APPS_GROUP = setOf(Screen.APPS, Screen.SETTINGS, Screen.TRIPS, Screen.SERVICE, Screen.WEATHER, Screen.FUEL, Screen.PRICES, Screen.STORE)
 
 private val NAV_ITEMS = listOf(
     NavItem(Icons.Rounded.GridView, "Ekran główny", "START", Screen.HOME),

@@ -1,5 +1,6 @@
 package pl.mati.carlauncher.ui
 
+import androidx.compose.material.icons.rounded.Storefront
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.Image
@@ -83,6 +84,7 @@ fun AppsScreen() {
             SysTile(Icons.Rounded.LocalGasStation, "Tankowania", Modifier.weight(1f)) { UiState.go(Screen.FUEL) }
             SysTile(Icons.Rounded.ShowChart, "Ceny paliw", Modifier.weight(1f)) { UiState.go(Screen.PRICES) }
             SysTile(Icons.Rounded.WbSunny, "Pogoda", Modifier.weight(1f)) { UiState.go(Screen.WEATHER) }
+            SysTile(Icons.Rounded.Storefront, "Sklep", Modifier.weight(1f)) { UiState.go(Screen.STORE) }
             SysTile(Icons.Rounded.Settings, "Ustawienia CAR OS", Modifier.weight(1f)) { UiState.openSettings("look") }
         }
         Caption("Aplikacje", size = 15.sp)
@@ -124,6 +126,8 @@ fun loadApps(ctx: Context): List<AppEntry> {
     val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
     return pm.queryIntentActivities(intent, 0)
         .filter { it.activityInfo.packageName != ctx.packageName }
+        // ukryte w sklepie (Zainstalowane → Ukryj)
+        .filter { it.activityInfo.packageName !in pl.mati.carlauncher.data.Store.hidden.value }
         .mapNotNull { ri ->
             try {
                 AppEntry(

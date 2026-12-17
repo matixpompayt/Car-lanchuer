@@ -2,6 +2,18 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
+## next
+Sklep z aplikacjami
+- Nowy ekran Sklep (ikona w docku z liczbą aktualizacji, kafel w Aplikacjach): Polecane / Szukaj / Aktualizacje / Zainstalowane
+- Polecane do auta: muzyka i radio (VLC, Auxio, Transistor, RadioDroid), podcasty i wideo (AntennaPod, NewPipe), nawigacja offline (Organic Maps, OsmAnd~), OBD (AndrOBD), narzędzia – lista na GitHubie, nowe apki dochodzą same
+- Dodatki CAR OS (ADAS) – instalacja i aktualizacje w sklepie
+- Szukaj w F-Droid: tysiące darmowych aplikacji, instalacja prosto z ich repozytorium
+- Strona aplikacji: ikona, zrzuty ekranu (dotknij – powiększ), opis, wersja, rozmiar, co nowego
+- Plakietki „pod auto”: działa w poziomie, duże przyciski, bez internetu, przyciski kierownicy
+- Aktualizacje sprawdzane raz dziennie, powiadomienie i „Aktualizuj wszystko” (instalacje po kolei)
+- Zainstalowane: otwórz, ukryj z listy aplikacji, dane (wyczyść / uprawnienia), odinstaluj, rozmiar
+- Instalacja zlecona w CAR OS Connect – radio pobiera i otwiera instalator samo
+
 ## 2.0-beta.50 · 2026-12-15
 Poprawki
 - Ustawienia nie wyłączają już aplikacji – sortowanie listy eventów mieszało dwa typy liczb

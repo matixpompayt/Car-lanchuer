@@ -1,5 +1,8 @@
 package pl.mati.carlauncher.ui
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -135,7 +138,7 @@ private fun Shell() {
         when {
             cc -> UiState.controlCenter.value = false
             screen == Screen.SETTINGS && settingsPage == "update" -> UiState.settingsPage.value = "sys"
-            screen == Screen.SETTINGS || screen == Screen.TRIPS || screen == Screen.SERVICE || screen == Screen.WEATHER || screen == Screen.FUEL || screen == Screen.PRICES -> UiState.go(Screen.APPS)
+            screen == Screen.SETTINGS || screen == Screen.TRIPS || screen == Screen.SERVICE || screen == Screen.WEATHER || screen == Screen.FUEL || screen == Screen.PRICES || screen == Screen.STORE -> UiState.go(Screen.APPS)
             else -> UiState.go(Screen.HOME)
         }
     }
@@ -161,6 +164,7 @@ private fun Shell() {
                     Screen.SERVICE -> ServiceScreen()
                     Screen.WEATHER -> WeatherScreen()
                     Screen.PRICES -> FuelPricesScreen()
+                    Screen.STORE -> StoreScreen()
                     Screen.FUEL -> FuelScreen()
                 }
                 }
@@ -253,13 +257,16 @@ private fun Shell() {
 private fun Dock(current: Screen) {
     val glass = GlassUi.on
     val nav = rememberLiquidNav(vertical = true)
-    val appsGroup = setOf(Screen.APPS, Screen.SETTINGS, Screen.TRIPS, Screen.SERVICE, Screen.WEATHER, Screen.FUEL, Screen.PRICES)
+    val appsGroup = setOf(Screen.APPS, Screen.SETTINGS, Screen.TRIPS, Screen.SERVICE, Screen.WEATHER, Screen.FUEL, Screen.PRICES, Screen.STORE)
     val sel = when (current) {
         Screen.HOME -> 0; Screen.NAV -> 1; Screen.MUSIC -> 2; Screen.PHONE -> 3; Screen.VEHICLE -> 4
         in appsGroup -> 6
         else -> -1
     }
     val panel = RoundedCornerShape(34.dp)
+    // dużo ikon (ADAS + sklep) – mniejsze przyciski, żeby zmieściły się na 720 px
+    val btn = if (adasOn()) 60.dp else 66.dp
+    val gap = if (adasOn()) 8.dp else 10.dp
     Column(
         Modifier
             .width(99.dp)
@@ -273,32 +280,43 @@ private fun Dock(current: Screen) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.liquidNavItem(nav, 0)) { DockButton(Icons.Rounded.GridView, "Ekran główny", current == Screen.HOME) { UiState.go(Screen.HOME) } }
-            Box(Modifier.liquidNavItem(nav, 1)) { DockButton(Icons.Rounded.Navigation, "Nawigacja", current == Screen.NAV) { UiState.go(Screen.NAV) } }
-            Box(Modifier.liquidNavItem(nav, 2)) { DockButton(Icons.Rounded.MusicNote, "Muzyka", current == Screen.MUSIC) { UiState.go(Screen.MUSIC) } }
-            Box(Modifier.liquidNavItem(nav, 3)) { DockButton(Icons.Rounded.Phone, "Telefon", current == Screen.PHONE) { UiState.go(Screen.PHONE) } }
-            Box(Modifier.liquidNavItem(nav, 4)) { DockButton(Icons.Rounded.Speed, "Pojazd", current == Screen.VEHICLE) { UiState.go(Screen.VEHICLE) } }
+        Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+            Box(Modifier.liquidNavItem(nav, 0)) { DockButton(Icons.Rounded.GridView, "Ekran główny", current == Screen.HOME, size = btn) { UiState.go(Screen.HOME) } }
+            Box(Modifier.liquidNavItem(nav, 1)) { DockButton(Icons.Rounded.Navigation, "Nawigacja", current == Screen.NAV, size = btn) { UiState.go(Screen.NAV) } }
+            Box(Modifier.liquidNavItem(nav, 2)) { DockButton(Icons.Rounded.MusicNote, "Muzyka", current == Screen.MUSIC, size = btn) { UiState.go(Screen.MUSIC) } }
+            Box(Modifier.liquidNavItem(nav, 3)) { DockButton(Icons.Rounded.Phone, "Telefon", current == Screen.PHONE, size = btn) { UiState.go(Screen.PHONE) } }
+            Box(Modifier.liquidNavItem(nav, 4)) { DockButton(Icons.Rounded.Speed, "Pojazd", current == Screen.VEHICLE, size = btn) { UiState.go(Screen.VEHICLE) } }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(gap)) {
             // dodatek CAR OS ADAS: podgląd kamery z wykrywaniem
             if (adasOn()) {
                 val ctx = androidx.compose.ui.platform.LocalContext.current
                 val live = adasState()?.live == true
-                DockButton(Icons.Rounded.Videocam, "ADAS – podgląd kamery", live) { pl.mati.carlauncher.data.Adas.openPreview(ctx) }
+                DockButton(Icons.Rounded.Videocam, "ADAS – podgląd kamery", live, size = btn) { pl.mati.carlauncher.data.Adas.openPreview(ctx) }
+            }
+            // sklep z aplikacjami – z liczbą aktualizacji
+            run {
+                val upd by pl.mati.carlauncher.data.Store.updates.collectAsState()
+                Box {
+                    DockButton(Icons.Rounded.Storefront, "Sklep z aplikacjami", current == Screen.STORE, size = btn) { UiState.go(Screen.STORE) }
+                    if (upd.isNotEmpty()) Box(
+                        Modifier.align(Alignment.TopEnd).size(24.dp).clip(CircleShape).background(CarColors.Red),
+                        contentAlignment = Alignment.Center,
+                    ) { Text("${upd.size}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White) }
+                }
             }
             val voice by pl.mati.carlauncher.data.VoiceCommands.state.collectAsState()
             val startVoice = rememberVoiceStarter()
-            Box(Modifier.liquidNavItem(nav, 5)) { DockButton(Icons.Rounded.Mic, "Komenda głosowa", voice.phase == pl.mati.carlauncher.data.VoiceCommands.Phase.LISTENING) { startVoice() } }
+            Box(Modifier.liquidNavItem(nav, 5)) { DockButton(Icons.Rounded.Mic, "Komenda głosowa", voice.phase == pl.mati.carlauncher.data.VoiceCommands.Phase.LISTENING, size = btn) { startVoice() } }
             Box(Modifier.liquidNavItem(nav, 6)) {
-                DockButton(Icons.Rounded.Apps, "Aplikacje", current in appsGroup) { UiState.go(Screen.APPS) }
+                DockButton(Icons.Rounded.Apps, "Aplikacje", current in appsGroup, size = btn) { UiState.go(Screen.APPS) }
             }
         }
     }
 }
 
 @Composable
-private fun DockButton(icon: ImageVector, label: String, active: Boolean, onClick: () -> Unit) {
+private fun DockButton(icon: ImageVector, label: String, active: Boolean, size: Dp = 72.dp, onClick: () -> Unit) {
     val accent = LocalAccent.current
     val anim by Prefs.animations.collectAsState()
     val src = remember { MutableInteractionSource() }
@@ -312,13 +330,13 @@ private fun DockButton(icon: ImageVector, label: String, active: Boolean, onClic
         Box(
             Modifier
                 .pressScale(src, 0.88f)
-                .size(72.dp)
+                .size(size)
                 .clip(RoundedCornerShape(18.dp))
                 .background(bg)
                 .clickable(interactionSource = src, indication = LocalIndication.current, onClickLabel = label, onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(34.dp).graphicsLayer { scaleX = scale; scaleY = scale })
+            Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(size * 0.47f).graphicsLayer { scaleX = scale; scaleY = scale })
         }
         // pasek przy aktywnej ikonie
         Box(

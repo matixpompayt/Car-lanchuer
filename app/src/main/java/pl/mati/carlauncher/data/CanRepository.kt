@@ -98,6 +98,7 @@ object CanRepository {
         Gear.start(ctx.applicationContext)
         Adas.start(ctx.applicationContext)
         Events.start(EventsHost(ctx))
+        Store.start(ctx.applicationContext)
         FytToolkit.start(ctx.applicationContext)
         TsCarBridge.start(ctx.applicationContext)
         scope.launch { pollLoop() }
