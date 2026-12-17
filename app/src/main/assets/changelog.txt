@@ -2,7 +2,7 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
-## next
+## 2.0-beta.57 · 2026-12-17
 Sklep z aplikacjami
 - Nowy ekran Sklep (ikona w docku z liczbą aktualizacji, kafel w Aplikacjach): Polecane / Szukaj / Aktualizacje / Zainstalowane
 - Polecane do auta: muzyka i radio (VLC, Auxio, Transistor, RadioDroid), podcasty i wideo (AntennaPod, NewPipe), nawigacja offline (Organic Maps, OsmAnd~), OBD (AndrOBD), narzędzia – lista na GitHubie, nowe apki dochodzą same
