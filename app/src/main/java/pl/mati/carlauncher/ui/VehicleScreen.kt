@@ -88,6 +88,8 @@ fun VehicleScreen() {
             }
 
             Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                val rpmS = smoothInt(d.rpm)
+                val speedS = smoothInt(d.speed ?: gps)
                 RpmGauge(d.rpm, profile.rpmMax, profile.rpmRed, Modifier.size(440.dp))
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     // wrzucony bieg (z obrotów i prędkości) + podpowiedź zmiany biegu
@@ -97,14 +99,14 @@ fun VehicleScreen() {
                         if (adasOn()) LaneAssist(64.dp, showText = false)
                     }
                     Text(
-                        (d.speed ?: gps)?.toString() ?: "--",
+                        speedS?.toString() ?: "--",
                         fontFamily = Condensed, fontWeight = FontWeight.Bold,
                         fontSize = 156.sp, lineHeight = 150.sp,
                     )
                     Text("km/h", fontSize = 21.sp, color = CarColors.Muted)
                     Text(
                         buildAnnotatedString {
-                            withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(d.rpm?.toString() ?: "--") }
+                            withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(rpmS?.let { (it + 5) / 10 * 10 }?.toString() ?: "--") }
                             withStyle(SpanStyle(color = CarColors.Muted)) { append(" obr/min") }
                         },
                         fontSize = 24.sp,
@@ -168,7 +170,8 @@ private fun GaugeTile(
 private fun RpmGauge(rpm: Int?, rpmMax: Int, rpmRed: Int, modifier: Modifier) {
     val accent = LocalAccent.current
     val target = (rpm ?: 0).coerceIn(0, rpmMax).toFloat() / rpmMax
-    val anim by animateFloatAsState(target, tween(250), label = "rpm")
+    // wskazówka jedzie płynnie przez cały czas między odczytami (linia K: co ok. 0,3–0,5 s)
+    val anim by animateFloatAsState(target, tween(450, easing = androidx.compose.animation.core.LinearEasing), label = "rpm")
     val arcColor = if ((rpm ?: 0) >= rpmRed) CarColors.Red else accent
 
     Canvas(modifier) {

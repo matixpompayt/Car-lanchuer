@@ -126,6 +126,8 @@ object ObdManager {
      * w PQ35 – Touran/Golf 5), potem bloki silnika z temperaturą oleju w innych sterownikach.
      */
     private val OIL_CANDIDATES = listOf(
+        // zegary PQ35 (Touran 1T, Golf V): blok 003 = płyn, paliwo, czujnik paliwa, olej
+        OilSrc(0x17, 3, 4),
         OilSrc(0x17, 50, 3),
         OilSrc(0x17, 3, 3),
         OilSrc(0x01, 29, 1),
@@ -257,6 +259,8 @@ object ObdManager {
             base = next
         }
         supported.value = pids.filter { it % 0x20 != 0 }
+        // linia K: agresywne dopasowanie czasu odpowiedzi – krótsze czekanie na koniec odpowiedzi
+        if (isKline()) try { io.cmd("ATAT2") } catch (_: IOException) {}
     }
 
     private suspend fun poll(io: ElmIo) {
@@ -269,6 +273,9 @@ object ObdManager {
         var exploreIdx = 0
 
         var busErrs = 0
+        // „01xx1” – ELM wraca po pierwszej odpowiedzi zamiast czekać na kolejne sterowniki (dużo szybciej);
+        // stare klony tego nie znają („?”) – wtedy zwykłe zapytania
+        var single = true
         var recoverFails = 0
         var afterVag = false
         var vagBreaks = 0
@@ -297,7 +304,8 @@ object ObdManager {
             if ((failures[pid] ?: 0) >= 3) return null // PID nieobsługiwany – pomijamy
             val raw = try {
                 // linia K jest wolna, a po przerwie ELM sam robi inicjalizację magistrali – dłuższy czas
-                io.cmd("01$pid", if (isKline()) 4500 else 2500)
+                val r = io.cmd(if (single) "01${pid}1" else "01$pid", if (isKline()) 4500 else 2500)
+                if (single && r.trim().trimEnd('>').trim() == "?") { single = false; Diag.log("OBD: adapter bez skróconych zapytań"); io.cmd("01$pid", if (isKline()) 4500 else 2500) } else r
             } catch (e: IOException) {
                 // zerwany Bluetooth – od razu łączymy od nowa; brak odpowiedzi – najpierw próba ratunku
                 if (e.message?.startsWith("Brak odpowiedzi") != true) throw e
@@ -384,9 +392,11 @@ object ObdManager {
         }
 
         while (currentCoroutineContext().isActive) {
+            // prędkość i obroty w każdym obiegu (płynne wskazania), doładowanie co drugi
             query("0D")?.let { d = d.copy(speed = it[0]) }
             query("0C")?.let { if (it.size >= 2) d = d.copy(rpm = (it[0] * 256 + it[1]) / 4) }
-            query("0B")?.let { d = d.copy(mapKpa = it[0]) }
+            data.value = d
+            if (cycle % 2 == 0) query("0B")?.let { d = d.copy(mapKpa = it[0]) }
 
             if (cycle % 5 == 0) {
                 query("05")?.let { d = d.copy(coolant = it[0] - 40) }
@@ -441,7 +451,7 @@ object ObdManager {
 
             data.value = d
             cycle++
-            delay(40)
+            if (!isKline()) delay(20)
         }
     }
 

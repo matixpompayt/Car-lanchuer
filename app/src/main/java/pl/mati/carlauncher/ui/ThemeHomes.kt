@@ -85,7 +85,7 @@ fun HomeVw() {
     val lim by SpeedLimitRepository.limit.collectAsState()
     val trips by TripRepository.trips.collectAsState()
     val now by rememberNow()
-    val speed = d.speed ?: gps
+    val speed = smoothInt(d.speed ?: gps)
     val today = androidx.compose.runtime.remember(trips.size) { TripRepository.summary(TripRepository.startOfDay()).distanceM / 1000 }
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Column(Modifier.width(286.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -223,7 +223,7 @@ fun HomeSport() {
     val over by SpeedLimitRepository.over.collectAsState()
     val road by SpeedLimitRepository.roadName.collectAsState()
     val accent = LocalAccent.current
-    val speed = d.speed ?: gps
+    val speed = smoothInt(d.speed ?: gps)
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
         Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.Bottom) {
@@ -370,7 +370,7 @@ private fun RetroSpeed(modifier: Modifier) {
     val lim by SpeedLimitRepository.limit.collectAsState()
     val over by SpeedLimitRepository.over.collectAsState()
     val now by rememberNow()
-    val speed = d.speed ?: gps
+    val speed = smoothInt(d.speed ?: gps)
     Row(
         modifier.clip(RoundedCornerShape(12.dp)).carSurface(RoundedCornerShape(12.dp), CarColors.Card).border(1.5.dp, NEON_PINK, RoundedCornerShape(12.dp))
             .padding(horizontal = 18.dp, vertical = 8.dp),

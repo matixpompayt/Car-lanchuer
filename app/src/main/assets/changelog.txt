@@ -2,6 +2,13 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
+## next
+OBD – płynniej i olej
+- Płynniejsze odczyty: kostka wraca po pierwszej odpowiedzi (zapytania „01xx1”), na linii K szybsze dopasowanie czasu (ATAT2), prędkość i obroty w każdym obiegu, doładowanie co drugi
+- Wskazówka obrotomierza i liczby prędkości / obrotów przechodzą płynnie między odczytami zamiast skakać
+- Temperatura oleju: auta z ogólnym OBD na linii K (Touran 1T) – bloki VAG najpierw przez bramkę CAN (zegary i silnik często są tylko na CAN), dopiero potem linia K
+- Nowe miejsce szukania oleju: zegary, blok 003, pole 4 (PQ35: płyn, paliwo, czujnik paliwa, olej)
+
 ## 2.0-beta.59 · 2026-12-18
 Poprawki – OBD
 - Kostka OBD nie rozłącza się już co jakiś czas w trasie: gdy ECU przestaje odpowiadać (linia K po odczycie oleju z VAG, zerwana sesja), CAR OS najpierw inicjuje ECU od nowa, bez rozłączania Bluetooth

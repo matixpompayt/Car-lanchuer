@@ -105,10 +105,39 @@ object VagKwp {
                 val proto = dp.removePrefix("A").firstOrNull() ?: '0'
                 return when (proto) {
                     '6' -> Tp20Session.open(io, module, log)
-                    '3', '4', '5' -> KlineSession.open(io, module, proto, log)
+                    '3', '4', '5' -> {
+                        // VAG ok. 2004–2008 (np. Touran 1T): ogólne OBD na linii K, a sterowniki (zegary, często
+                        // też silnik) przez bramkę na CAN – najpierw spróbuj CAN (TP2.0), potem linia K
+                        if (canOnKline != false) {
+                            try { io.cmd("ATSP6") } catch (_: IOException) {}
+                            val t = Tp20Session.open(io, module, log)
+                            if (t != null) {
+                                if (canOnKline != true) log("bramka CAN odpowiada – bloki VAG przez CAN")
+                                canOnKline = true
+                                return CanOnKline(t, io, proto)
+                            }
+                            // pierwsza próba bez odpowiedzi na CAN – to auto bez diagnostyki CAN, dalej tylko linia K
+                            if (canOnKline == null) { canOnKline = false; log("brak odpowiedzi na CAN – bloki VAG po linii K") }
+                            restoreKline(io, proto)
+                        }
+                        KlineSession.open(io, module, proto, log)
+                    }
                     else -> { log("protokół $dp – bloki VAG tylko na CAN 500k albo linii K"); null }
                 }
             }
+
+            /** null – nie sprawdzano, true – sterowniki odpowiadają przez CAN, false – auto bez diagnostyki CAN. */
+            @Volatile var canOnKline: Boolean? = null
+        }
+    }
+
+    /** Sesja TP2.0 na CAN w aucie z ogólnym OBD na linii K – po zamknięciu z powrotem linia K. */
+    private class CanOnKline(private val inner: Session, private val io: ObdManager.ElmIo, private val proto: Char) : Session(inner.module) {
+        override val kline = false
+        override suspend fun read(group: Int): Read = inner.read(group)
+        override suspend fun close() {
+            inner.close()
+            restoreKline(io, proto)
         }
     }
 
