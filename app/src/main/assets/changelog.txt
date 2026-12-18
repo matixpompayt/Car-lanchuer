@@ -2,7 +2,7 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
-## next
+## 2.0-beta.60 · 2026-12-18
 OBD – płynniej i olej
 - Płynniejsze odczyty: kostka wraca po pierwszej odpowiedzi (zapytania „01xx1”), na linii K szybsze dopasowanie czasu (ATAT2), prędkość i obroty w każdym obiegu, doładowanie co drugi
 - Wskazówka obrotomierza i liczby prędkości / obrotów przechodzą płynnie między odczytami zamiast skakać
