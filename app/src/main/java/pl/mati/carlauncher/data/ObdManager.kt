@@ -180,10 +180,12 @@ object ObdManager {
                 status.value = Status.ERROR
                 message.value = e.message ?: e.javaClass.simpleName
                 data.value = ObdData()
+                // w dzienniku: dlaczego rozłączyło (do diagnozy)
+                Diag.log("OBD: rozłączono – ${e.message ?: e.javaClass.simpleName}" + (e.cause?.message?.let { " ($it)" } ?: ""))
             } finally {
                 closeSocket()
             }
-            delay(5000)
+            delay(3000)
         }
     }
 
@@ -266,18 +268,66 @@ object ObdManager {
         val raws = HashMap<Int, PidRaw>()
         var exploreIdx = 0
 
+        var busErrs = 0
+        var recoverFails = 0
+        var afterVag = false
+        var vagBreaks = 0
+
+        /**
+         * ECU przestało odpowiadać (najczęściej linia K po odczycie bloków VAG albo zerwana sesja) –
+         * zamiast od razu rozłączać Bluetooth: zamknij protokół i zainicjuj magistralę od nowa.
+         */
+        suspend fun recover(reason: String): Boolean {
+            Diag.log("OBD: $reason – inicjuję ECU od nowa (bez rozłączania)")
+            if (afterVag) vagBreaks++
+            return try {
+                delay(300)
+                io.cmd("ATPC")
+                delay(300)
+                val ok = pidBytes(io.cmd("0100", 10_000), "00") != null
+                if (ok) { recoverFails = 0; Diag.log("OBD: ECU znów odpowiada") }
+                ok
+            } catch (e: IOException) {
+                if (e.message?.startsWith("Brak odpowiedzi") != true) throw e
+                false
+            }
+        }
+
         suspend fun query(pid: String): IntArray? {
             if ((failures[pid] ?: 0) >= 3) return null // PID nieobsługiwany – pomijamy
-            return try {
-                val bytes = pidBytes(io.cmd("01$pid"), pid)
-                timeouts = 0
-                failures[pid] = if (bytes == null) (failures[pid] ?: 0) + 1 else 0
-                if (bytes != null && explore.value) raws[pid.toInt(16)] = PidRaw(bytes, System.currentTimeMillis())
-                bytes
+            val raw = try {
+                // linia K jest wolna, a po przerwie ELM sam robi inicjalizację magistrali – dłuższy czas
+                io.cmd("01$pid", if (isKline()) 4500 else 2500)
             } catch (e: IOException) {
-                if (++timeouts >= 3) throw e
-                null
+                // zerwany Bluetooth – od razu łączymy od nowa; brak odpowiedzi – najpierw próba ratunku
+                if (e.message?.startsWith("Brak odpowiedzi") != true) throw e
+                if (++timeouts >= 2) {
+                    timeouts = 0
+                    if (!recover("brak odpowiedzi na 01$pid") && ++recoverFails >= 2) throw e
+                }
+                return null
             }
+            timeouts = 0
+            val bytes = pidBytes(raw, pid)
+            if (bytes == null) {
+                val up = raw.uppercase()
+                // błąd magistrali to nie „PID nieobsługiwany” – nie wyłączaj prędkości / obrotów na stałe
+                if (BUS_ERR.any { up.contains(it) } && !up.contains("NO DATA")) {
+                    if (++busErrs >= 3) {
+                        busErrs = 0
+                        if (!recover("błąd magistrali (${up.replace(Regex("\\s+"), " ").trim().take(30)})") && ++recoverFails >= 2) throw IOException("ECU nie odpowiada")
+                    }
+                } else {
+                    failures[pid] = (failures[pid] ?: 0) + 1
+                }
+                return null
+            }
+            failures[pid] = 0
+            busErrs = 0
+            recoverFails = 0
+            afterVag = false
+            if (explore.value) raws[pid.toInt(16)] = PidRaw(bytes, System.currentTimeMillis())
+            return bytes
         }
 
         // temperatura oleju z bloków VAG (gdy auto nie ma PID 5C) – co 20 s, odczyt trwa ok. 1 s
@@ -358,8 +408,15 @@ object ObdManager {
             } else if ((failures["5C"] ?: 0) >= 3 && System.currentTimeMillis() >= oilAt) {
                 val t = vagOil()
                 if (t != null) d = d.copy(oil = t)
-                // linia K: każde połączenie ze sterownikiem to kilka sekund bez zwykłego OBD – rzadziej
-                oilAt = System.currentTimeMillis() + if (isKline()) 120_000 else 20_000
+                afterVag = true
+                // linia K: każde połączenie ze sterownikiem to kilka sekund bez zwykłego OBD – co 5 min
+                oilAt = System.currentTimeMillis() + if (isKline()) 300_000 else 20_000
+                // gdy po odczycie oleju ECU dwa razy przestało odpowiadać – na tej jeździe bez oleju z VAG
+                if (isKline() && vagBreaks >= 2) {
+                    oilAt = Long.MAX_VALUE
+                    oilSource.value = "wstrzymane – psuło połączenie na linii K"
+                    Diag.log("OBD: odczyt oleju z VAG przerywał połączenie na linii K – wyłączony do następnego połączenia")
+                }
             }
 
             // podgląd: po kolei pozostałe obsługiwane PIDy (2 na obieg), żeby widzieć wszystko z auta
@@ -526,6 +583,9 @@ object ObdManager {
 
     /** Auto rozmawia po linii K (ISO 9141 / 14230), nie po CAN. */
     fun isKline(): Boolean = info.value.protocol?.let { it.contains("9141") || it.contains("14230") || it.contains("KWP") } == true
+
+    /** Odpowiedzi ELM327 oznaczające chwilowy błąd magistrali (nie brak PIDu). */
+    private val BUS_ERR = listOf("BUS INIT", "BUSERROR", "BUS ERROR", "CAN ERROR", "FB ERROR", "DATA ERROR", "ERROR", "STOPPED", "UNABLE", "BUS BUSY")
 
     /** PIDy odpytywane zawsze (reszta tylko w podglądzie). */
     private val REGULAR = setOf(0x0D, 0x0C, 0x0B, 0x05, 0x04, 0x33, 0x5C)

@@ -1,5 +1,6 @@
 package pl.mati.carlauncher.data
 
+import kotlinx.coroutines.delay
 import java.io.IOException
 
 /**
@@ -293,8 +294,14 @@ object VagKwp {
     /** Z powrotem zwykłe OBD2 na linii K: domyślny adres 33, ponowna inicjalizacja. */
     private suspend fun restoreKline(io: ObdManager.ElmIo, proto: Char) {
         for (c in listOf("ATPC", "ATKW1", "ATIIA33", "ATSHC133F1", "ATWMC133F13E", "ATSP$proto")) try { io.cmd(c) } catch (_: Exception) {}
-        // inicjalizacja OBD od nowa (5 bodów trwa ok. 2–3 s)
-        try { io.cmd("0100", 9000) } catch (_: Exception) {}
+        // inicjalizacja OBD od nowa (5 bodów trwa ok. 2–3 s); ECU po zakończeniu sesji z modułem potrzebuje chwili
+        delay(400)
+        for (k in 0 until 3) {
+            val ok = try { io.cmd("0100", 9000).let { r -> r.contains("41 00") || r.contains("4100") } } catch (_: Exception) { false }
+            if (ok) break
+            delay(1000)
+            try { io.cmd("ATPC") } catch (_: Exception) {}
+        }
     }
 
     private class Collected(val data: IntArray?, val last: Boolean, val ackSeq: Int)

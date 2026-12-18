@@ -2,6 +2,14 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
+## next
+Poprawki – OBD
+- Kostka OBD nie rozłącza się już co jakiś czas w trasie: gdy ECU przestaje odpowiadać (linia K po odczycie oleju z VAG, zerwana sesja), CAR OS najpierw inicjuje ECU od nowa, bez rozłączania Bluetooth
+- Linia K: dłuższy czas na odpowiedź; powrót do OBD po odczycie bloków VAG z ponawianiem
+- Temperatura oleju z VAG na linii K co 5 min (było co 2); gdy psuje połączenie – wstrzymana do następnego połączenia
+- Chwilowe błędy magistrali nie wyłączają już na stałe odczytu prędkości i obrotów
+- Szybsze ponowne łączenie po prawdziwym rozłączeniu; przyczyna każdego rozłączenia w dzienniku zdarzeń
+
 ## 2.0-beta.57 · 2026-12-17
 Sklep z aplikacjami
 - Nowy ekran Sklep (ikona w docku z liczbą aktualizacji, kafel w Aplikacjach): Polecane / Szukaj / Aktualizacje / Zainstalowane
