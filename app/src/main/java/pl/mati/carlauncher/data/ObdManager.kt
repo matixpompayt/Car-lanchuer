@@ -268,6 +268,8 @@ object ObdManager {
         var timeouts = 0
         var cycle = 0
         var d = ObdData()
+        var speedAt = 0L
+        var rpmAt = 0L
 
         val raws = HashMap<Int, PidRaw>()
         var exploreIdx = 0
@@ -301,7 +303,9 @@ object ObdManager {
         }
 
         suspend fun query(pid: String): IntArray? {
-            if ((failures[pid] ?: 0) >= 3) return null // PID nieobsługiwany – pomijamy
+            // PID nieobsługiwany – pomijamy; prędkości i obrotów nigdy na stałe (chwilowe NO DATA po odczycie
+            // bloków VAG / przy zrywaniu magistrali zamrażało prędkość na ostatniej wartości na całą jazdę)
+            if ((failures[pid] ?: 0) >= 3 && pid !in CORE_PIDS) return null
             val raw = try {
                 // linia K jest wolna, a po przerwie ELM sam robi inicjalizację magistrali – dłuższy czas
                 val r = io.cmd(if (single) "01${pid}1" else "01$pid", if (isKline()) 4500 else 2500)
@@ -393,8 +397,12 @@ object ObdManager {
 
         while (currentCoroutineContext().isActive) {
             // prędkość i obroty w każdym obiegu (płynne wskazania), doładowanie co drugi
-            query("0D")?.let { d = d.copy(speed = it[0]) }
-            query("0C")?.let { if (it.size >= 2) d = d.copy(rpm = (it[0] * 256 + it[1]) / 4) }
+            query("0D")?.let { d = d.copy(speed = it[0]); speedAt = System.currentTimeMillis() }
+            query("0C")?.let { if (it.size >= 2) { d = d.copy(rpm = (it[0] * 256 + it[1]) / 4); rpmAt = System.currentTimeMillis() } }
+            // brak świeżej odpowiedzi – nie pokazuj starej wartości jako aktualnej (ADAS bierze wtedy GPS)
+            val nowMs = System.currentTimeMillis()
+            if (d.speed != null && nowMs - speedAt > STALE_MS) d = d.copy(speed = null)
+            if (d.rpm != null && nowMs - rpmAt > STALE_MS) d = d.copy(rpm = null)
             data.value = d
             if (cycle % 2 == 0) query("0B")?.let { d = d.copy(mapKpa = it[0]) }
 
@@ -596,6 +604,9 @@ object ObdManager {
 
     /** Odpowiedzi ELM327 oznaczające chwilowy błąd magistrali (nie brak PIDu). */
     private val BUS_ERR = listOf("BUS INIT", "BUSERROR", "BUS ERROR", "CAN ERROR", "FB ERROR", "DATA ERROR", "ERROR", "STOPPED", "UNABLE", "BUS BUSY")
+    private val CORE_PIDS = setOf("0D", "0C")
+    /** po tylu ms bez odpowiedzi prędkość / obroty uznajemy za nieaktualne */
+    private const val STALE_MS = 8000L
 
     /** PIDy odpytywane zawsze (reszta tylko w podglądzie). */
     private val REGULAR = setOf(0x0D, 0x0C, 0x0B, 0x05, 0x04, 0x33, 0x5C)
