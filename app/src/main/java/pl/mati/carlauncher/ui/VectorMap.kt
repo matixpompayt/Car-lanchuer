@@ -70,8 +70,14 @@ import pl.mati.carlauncher.data.LocationRepository
 import pl.mati.carlauncher.data.Prefs
 import pl.mati.carlauncher.data.RouteRepository
 
-/** MapView MapLibre + stan (styl gotowy, śledzenie auta). */
-private class VectorHolder(ctx: Context) {
+/**
+ * MapView MapLibre + stan (styl gotowy, śledzenie auta).
+ * [chase] – licznik w stylu Tesli: kamera nisko za autem (auto przy dole ekranu), zawsze 3D,
+ * mapa bez gestów, świecąca trasa.
+ */
+private class VectorHolder(ctx: Context, val chase: Boolean = false) {
+    /** Widok 3D: ustawienie mapy albo zawsze na liczniku. */
+    val d3: Boolean get() = chase || Prefs.map3d.value
     val view: MapView
     var map: MapLibreMap? = null
     private var styleRef: Style? = null
@@ -96,6 +102,8 @@ private class VectorHolder(ctx: Context) {
             m.uiSettings.apply {
                 // pochylenie tylko przyciskiem 3D/2D – przypadkowy ruch dwoma palcami nie spłaszczy mapy
                 isTiltGesturesEnabled = false
+                // licznik: mapa tylko jedzie za autem (dotknięcie pokazuje przyciski)
+                if (chase) setAllGesturesEnabled(false)
                 isLogoEnabled = false
                 isCompassEnabled = false
                 isAttributionEnabled = true
@@ -171,7 +179,7 @@ private class VectorHolder(ctx: Context) {
         CarMapStyle.add3dBuildings(st, below, CarColors.isLight)
         CarMapStyle.add2dBuildings(st, below, CarColors.isLight)
         CarMapStyle.addHouseNumbers(st, below, CarColors.isLight)
-        CarMapStyle.setHouseNumbers(st, Prefs.mapHouseNumbers.value && !Prefs.map3d.value)
+        CarMapStyle.setHouseNumbers(st, Prefs.mapHouseNumbers.value && !d3)
         initRoads(st)
         st.addSource(GeoJsonSource(SRC_ALTS))
         st.addSource(GeoJsonSource(SRC_ROUTE))
@@ -181,6 +189,17 @@ private class VectorHolder(ctx: Context) {
             LineLayer(L_ALTS, SRC_ALTS).withProperties(
                 PropertyFactory.lineColor(android.graphics.Color.parseColor("#66717F")),
                 PropertyFactory.lineWidth(7f),
+                PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
+                PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+            ),
+        )
+        // licznik: poświata pod trasą (jak neon)
+        if (chase) add(
+            LineLayer(L_GLOW, SRC_ROUTE).withProperties(
+                PropertyFactory.lineColor(Prefs.accent.value),
+                PropertyFactory.lineWidth(34f),
+                PropertyFactory.lineBlur(22f),
+                PropertyFactory.lineOpacity(0.55f),
                 PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
                 PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
             ),
@@ -196,7 +215,7 @@ private class VectorHolder(ctx: Context) {
         add(
             LineLayer(L_ROUTE, SRC_ROUTE).withProperties(
                 PropertyFactory.lineColor(Prefs.accent.value),
-                PropertyFactory.lineWidth(8.5f),
+                PropertyFactory.lineWidth(if (chase) 11f else 8.5f),
                 PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
                 PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
             ),
@@ -255,7 +274,7 @@ private class VectorHolder(ctx: Context) {
             ),
         )
         m.addOnCameraMoveListener { updateMe() }
-        CarMapStyle.set3d(st, Prefs.map3d.value)
+        CarMapStyle.set3d(st, d3)
         try {
             val lc = m.locationComponent
             lc.activateLocationComponent(
@@ -304,8 +323,8 @@ private class VectorHolder(ctx: Context) {
         if (released) return
         val body = Prefs.carBody.value
         val paint = Prefs.carPaint.value
-        val is3d = Prefs.map3d.value
-        val elev = if (is3d) 32.0 else 90.0
+        val is3d = d3
+        val elev = if (chase) 28.0 else if (is3d) 32.0 else 90.0
         val size = ((if (is3d) 92 else 70) * density).toInt()
         val gen = ++renderGen
         if (renderer.isShutdown) return
@@ -504,7 +523,7 @@ private class VectorHolder(ctx: Context) {
         val kmh = if (l.hasSpeed()) (l.speed * 3.6).coerceIn(0.0, 200.0) else 0.0
         smoothKmh += (kmh - smoothKmh) * 0.35
         val z = zoomForSpeed(smoothKmh)
-        return ((if (Prefs.map3d.value) z else z - 0.6) + zoomBoost).coerceAtMost(21.0)
+        return ((if (d3) z else z - 0.6) + zoomBoost).coerceAtMost(21.0)
     }
 
     private fun zoomForSpeed(kmh: Double): Double {
@@ -523,14 +542,16 @@ private class VectorHolder(ctx: Context) {
 
     fun cameraFor(l: android.location.Location, target: LatLng = shown ?: LatLng(l.latitude, l.longitude)): CameraPosition {
         takeBearing(l)
-        val is3d = Prefs.map3d.value
-        val bearing = if (Prefs.mapHeadingUp.value) lastBearing.toDouble() else 0.0
-        return CameraPosition.Builder()
+        val is3d = d3
+        val bearing = if (chase || Prefs.mapHeadingUp.value) lastBearing.toDouble() else 0.0
+        val b = CameraPosition.Builder()
             .target(target)
             .zoom(followZoom(l))
-            .tilt(if (is3d) 58.0 else 0.0)
+            .tilt(if (chase) 60.0 else if (is3d) 58.0 else 0.0)
             .bearing(bearing)
-            .build()
+        // licznik: środek widoku nisko – auto przy dole ekranu, przed nim dużo drogi
+        if (chase && view.height > 0) b.padding(0.0, view.height * CHASE_TOP, 0.0, 0.0)
+        return b.build()
     }
 
     /** Kamera jedzie za autem (3D: pochylona, opcjonalnie obrót z kierunkiem jazdy). */
@@ -599,6 +620,9 @@ private class VectorHolder(ctx: Context) {
         if (points.size < 2) return
         stopFollow()
         previewing = true
+        if (chase) try {
+            m.moveCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder(m.cameraPosition).padding(0.0, 0.0, 0.0, 0.0).build()))
+        } catch (_: Exception) {}
         val b = LatLngBounds.Builder()
         points.forEach { b.include(LatLng(it.latitude, it.longitude)) }
         try {
@@ -660,6 +684,9 @@ private class VectorHolder(ctx: Context) {
         const val SRC_DEST = "caros-dest"
         const val L_ALTS = "caros-alts-line"
         const val L_CASING = "caros-route-casing"
+        const val L_GLOW = "caros-route-glow"
+        /** Licznik: górny margines widoku (ułamek wysokości) – auto na ok. 80% wysokości ekranu. */
+        const val CHASE_TOP = 0.6
         const val L_ROUTE = "caros-route-line"
         const val L_DEST = "caros-dest-dot"
         const val SRC_TRAFFIC = "caros-traffic"
@@ -677,17 +704,23 @@ private class VectorHolder(ctx: Context) {
 
 /** Mapa wektorowa 3D (OpenFreeMap): ciemny styl CAR OS, budynki 3D, trasa i warianty. */
 @Composable
-fun VectorMap(modifier: Modifier, full: Boolean = false) {
+fun VectorMap(modifier: Modifier, full: Boolean = false, chase: Boolean = false) {
     val ctx = LocalContext.current
     val lifecycle = (ctx as? ComponentActivity)?.lifecycle
     val accent = LocalAccent.current
     val route by RouteRepository.route.collectAsState()
     val plan by RouteRepository.plan.collectAsState()
     val loc by LocationRepository.location.collectAsState()
-    val is3d by Prefs.map3d.collectAsState()
+    val is3dPref by Prefs.map3d.collectAsState()
+    val is3d = is3dPref || chase
     val headingUp by Prefs.mapHeadingUp.collectAsState()
     // pełny ekran / licznik: kamera dużo bliżej i większe auto
-    val h = remember { VectorHolder(ctx).also { if (full) { it.zoomBoost = 1.4; it.carScale = 1.8f } } }
+    val h = remember {
+        VectorHolder(ctx, chase).also {
+            if (chase) { it.zoomBoost = 1.5; it.carScale = 1.9f }
+            else if (full) { it.zoomBoost = 1.4; it.carScale = 1.8f }
+        }
+    }
     val recenter by UiState.recenter.collectAsState()
     LaunchedEffect(recenter) { if (recenter > 0 && h.ready) h.follow() }
     val ready = h.ready
@@ -724,6 +757,7 @@ fun VectorMap(modifier: Modifier, full: Boolean = false) {
         if (!ready) return@LaunchedEffect
         val a = accent.toArgb()
         h.style?.getLayer(VectorHolder.L_ROUTE)?.setProperties(PropertyFactory.lineColor(a))
+        h.style?.getLayer(VectorHolder.L_GLOW)?.setProperties(PropertyFactory.lineColor(a))
         h.style?.getLayer(VectorHolder.L_DEST)?.setProperties(PropertyFactory.circleStrokeColor(a))
     }
 

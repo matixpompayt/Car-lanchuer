@@ -2,6 +2,16 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
+## next
+Licznik jak w Tesli
+- Mapa na pełnym ekranie (licznik 1920 × 720) ma nowy wygląd: kamera nisko za autem, mapa 3D z budynkami, trasa świeci jak neon, horyzont znika we mgle
+- Nowy widok „Asystent”: droga w perspektywie z pasami z ADAS (wykryte linie świecą, przy zjeżdżaniu z pasa migają na pomarańczowo), auto przed tobą w 3D z odległością i czasem (pomarańczowe – za blisko, czerwone – hamuj); linie przerywane jadą z prędkością auta, droga wygina się na zakrętach
+- Po lewej: godzina, temperatura, duża prędkość ze znakiem ograniczenia, bieg z podpowiedzią, pasek obrotów, płyn / olej / akumulator; po prawej: muzyka ze sterowaniem i asystent pasa albo podsumowanie jazdy
+- U góry manewr ze strzałkami pasów, w rogu czas, odległość i godzina przyjazdu
+- Przyciski (zamknij, do auta, głos, widok, zakończ trasę) pokazują się po dotknięciu ekranu – licznik zostaje czysty
+- Widok do wyboru: automatycznie (z trasą mapa, bez trasy asystent), mapa 3D, asystent albo klasyczny z elementami do przeciągania – w Ustawienia → Wyświetlacz → Wirtualny licznik albo po dotknięciu ekranu
+- Kolory dzień / noc zgodne z motywem
+
 ## 2.0-beta.60 · 2026-12-18
 OBD – płynniej i olej
 - Płynniejsze odczyty: kostka wraca po pierwszej odpowiedzi (zapytania „01xx1”), na linii K szybsze dopasowanie czasu (ATAT2), prędkość i obroty w każdym obiegu, doładowanie co drugi

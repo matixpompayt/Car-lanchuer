@@ -31,6 +31,7 @@ import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.ViewInAr
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -69,6 +70,7 @@ fun FullMapOverlay() {
     val full by UiState.mapFull.collectAsState()
     val test by UiState.clusterTest.collectAsState()
     val f by Prefs.clusterStretch.collectAsState()
+    val view by Prefs.clusterView.collectAsState()
     BackHandler(enabled = full) {
         if (ClusterLayout.editing.value) { ClusterLayout.save(); ClusterLayout.editing.value = false; return@BackHandler }
         UiState.mapFull.value = false
@@ -79,12 +81,13 @@ fun FullMapOverlay() {
             Modifier.fillMaxSize().background(CarColors.MapBg)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
         ) {
+            val editing by ClusterLayout.editing.collectAsState()
             Box(Modifier.fillMaxSize().squeezeX(f)) {
-                ClusterMap()
+                // widok jak w Tesli (mapa 3D / asystent); klasyczny – elementy ustawiane palcem
+                if (view == ClusterView.CLASSIC || editing) ClusterMap() else TeslaCluster()
                 if (test) ClusterPattern()
             }
             if (test) ClusterControls(f)
-            val editing by ClusterLayout.editing.collectAsState()
             if (editing) LayoutEditorBar()
         }
     }
@@ -240,6 +243,8 @@ private fun ClusterMap() {
                             }
                         }
                         MapButton(Icons.Rounded.Edit, "Ustaw elementy") { ClusterLayout.editing.value = true }
+                        // powrót do widoku 3D (jak w Tesli)
+                        if (!editing) MapButton(Icons.Rounded.ViewInAr, "Widok 3D") { Prefs.setClusterView(ClusterView.AUTO) }
                     }
                 }
 

@@ -657,6 +657,19 @@ private fun LazyListScope.displayPage() {
             } catch (_: Exception) { emptyList() }
         }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            val view by Prefs.clusterView.collectAsState()
+            SettingRow(
+                "Widok licznika",
+                when (view) {
+                    ClusterView.NAV -> "Mapa 3D: kamera za autem, świecąca trasa; po bokach prędkość, bieg, muzyka"
+                    ClusterView.ADAS -> "Asystent: droga z pasami z ADAS i autem przed tobą (jak w Tesli)"
+                    ClusterView.CLASSIC -> "Klasyczny: mapa i elementy ustawiane palcem"
+                    else -> "Automatycznie: z trasą mapa 3D, bez trasy widok asystenta (gdy jest ADAS)"
+                },
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                ClusterView.NAMES.forEach { (k, n) -> CarChip(n, view == k, { Prefs.setClusterView(k) }) }
+            }
             SettingRow(
                 "Dopasowanie obrazu do licznika",
                 "Mapa na pełnym ekranie (przycisk w rogu mapy) ściśnięta tak, żeby na liczniku wyglądała normalnie – na radiu będzie węższa",
@@ -671,7 +684,7 @@ private fun LazyListScope.displayPage() {
                 Text(String.format(PL, "%.1f×", ui), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                 RoundIconButton(Icons.Rounded.Add, "Większe", 44.dp, { Prefs.setClusterUiScale(ui + 0.1f) })
             }
-            SecondaryButton("Ustaw elementy na liczniku (przeciągnij palcem)", {
+            SecondaryButton("Ustaw elementy na liczniku (widok klasyczny)", {
                 ClusterLayout.editing.value = true
                 UiState.mapFull.value = true
             }, height = 52.dp)
