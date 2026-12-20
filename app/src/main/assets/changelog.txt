@@ -2,6 +2,13 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
+## next
+Licznik – elementy do przestawiania
+- Nowy licznik (mapa 3D i asystent): każdy element można przeciągnąć palcem, powiększyć, zmniejszyć albo ukryć – godzina, prędkość, bieg i silnik, manewr / ADAS, muzyka, asystent / ta jazda, przyjazd
+- Auto też: przeciągnięte w górę lub w dół zmienia kamerę mapy i scenę asystenta (więcej drogi przed autem albo auto bliżej)
+- Tryb ustawiania: przycisk z ołówkiem po dotknięciu licznika albo Ustawienia → Wyświetlacz → „Ustaw elementy na liczniku”; elementy bez danych (np. nic nie gra, brak trasy) pokazują się wtedy jako ramki
+- Pasek ustawiania można przenieść na dół ekranu, „Domyślne” przywraca pierwotny układ
+
 ## 2.0-beta.63 · 2026-12-20
 Licznik jak w Tesli
 - Mapa na pełnym ekranie (licznik 1920 × 720) ma nowy wygląd: kamera nisko za autem, mapa 3D z budynkami, trasa świeci jak neon, horyzont znika we mgle

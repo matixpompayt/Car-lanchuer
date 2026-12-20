@@ -32,6 +32,9 @@ import androidx.compose.material.icons.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.ViewInAr
+import androidx.compose.material.icons.rounded.SwapVert
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -73,6 +76,7 @@ fun FullMapOverlay() {
     val view by Prefs.clusterView.collectAsState()
     BackHandler(enabled = full) {
         if (ClusterLayout.editing.value) { ClusterLayout.save(); ClusterLayout.editing.value = false; return@BackHandler }
+        if (TeslaLayout.editing.value) { TeslaLayout.save(); TeslaLayout.editing.value = false; UiState.recenter.value++; return@BackHandler }
         UiState.mapFull.value = false
         UiState.clusterTest.value = false
     }
@@ -89,6 +93,8 @@ fun FullMapOverlay() {
             }
             if (test) ClusterControls(f)
             if (editing) LayoutEditorBar()
+            val teslaEditing by TeslaLayout.editing.collectAsState()
+            if (teslaEditing && !editing && view != ClusterView.CLASSIC) TeslaEditorBar()
         }
     }
 }
@@ -297,6 +303,44 @@ private fun LayoutEditorBar() {
             RoundIconButton(Icons.Rounded.Add, "Większy", 48.dp, { ClusterLayout.resize(sel, 0.1f) })
             SecondaryButton("Domyślne", { ClusterLayout.reset() }, height = 48.dp)
             PrimaryButton("Gotowe", { ClusterLayout.save(); ClusterLayout.editing.value = false })
+        }
+    }
+}
+
+/** Pasek ustawiania elementów nowego licznika (na radiu, nie ściskany); można go przenieść na dół. */
+@Composable
+private fun TeslaEditorBar() {
+    val sel by TeslaLayout.selected.collectAsState()
+    val it = TeslaLayout.get(sel)
+    var top by remember { androidx.compose.runtime.mutableStateOf(true) }
+    Box(Modifier.fillMaxSize().padding(vertical = 14.dp), contentAlignment = if (top) Alignment.TopCenter else Alignment.BottomCenter) {
+        Column(
+            Modifier.fillMaxWidth(0.96f).clip(RoundedCornerShape(24.dp)).carSurface(RoundedCornerShape(24.dp), CarColors.Panel, heavy = true)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                TeslaLayout.DEFS.forEach { (k, d) -> CarChip(d.name, sel == k, { TeslaLayout.selected.value = k }) }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (sel == "car") {
+                    Text("Przeciągnij auto w górę / w dół", fontSize = 17.sp, color = CarColors.Muted)
+                } else {
+                    Text("Przeciągnij palcem", fontSize = 17.sp, color = CarColors.Muted)
+                    RoundIconButton(Icons.Rounded.Remove, "Mniejszy", 48.dp, { TeslaLayout.resize(sel, -0.1f) })
+                    Text(String.format(PL, "%.1f×", it.s), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    RoundIconButton(Icons.Rounded.Add, "Większy", 48.dp, { TeslaLayout.resize(sel, 0.1f) })
+                    SecondaryButton(if (it.hidden) "Pokaż" else "Ukryj", { TeslaLayout.toggleHidden(sel) }, height = 48.dp)
+                }
+                RoundIconButton(Icons.Rounded.SwapVert, if (top) "Pasek na dół" else "Pasek do góry", 48.dp, { top = !top })
+                SecondaryButton("Domyślne", { TeslaLayout.reset(); UiState.recenter.value++ }, height = 48.dp)
+                PrimaryButton("Gotowe", { TeslaLayout.save(); TeslaLayout.editing.value = false; UiState.recenter.value++ })
+            }
         }
     }
 }

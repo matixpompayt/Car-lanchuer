@@ -14,6 +14,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,6 +33,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FullscreenExit
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Pause
@@ -71,6 +73,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
@@ -127,6 +130,90 @@ private const val CLU_H = 720f
 private val CLU_AMBER = Color(0xFFFF9F0A)
 private val CLU_RED = Color(0xFFFF3B30)
 
+/** Układ elementów nowego licznika: każdy element przeciągany palcem, z wielkością i ukrywaniem. */
+object TeslaLayout {
+    /** [x], [y] – punkt zaczepienia elementu (ułamek ekranu), [s] – wielkość. */
+    data class Item(val x: Float, val y: Float, val s: Float = 1f, val hidden: Boolean = false)
+
+    /** [ax], [ay] – który punkt elementu leży w (x, y): 0,0 = lewy górny róg, 1,1 = prawy dolny. */
+    class Def(val name: String, val ax: Float, val ay: Float, val x: Float, val y: Float)
+
+    val DEFS: Map<String, Def> = linkedMapOf(
+        "status" to Def("Godzina", 0f, 0f, 0.025f, 0.042f),
+        "speed" to Def("Prędkość", 0f, 0f, 0.025f, 0.3f),
+        "engine" to Def("Bieg i silnik", 0f, 1f, 0.025f, 0.958f),
+        "top" to Def("Manewr / ADAS", 0.5f, 0f, 0.5f, 0.039f),
+        "media" to Def("Muzyka", 1f, 0f, 0.975f, 0.039f),
+        "side" to Def("Asystent / jazda", 1f, 0f, 0.975f, 0.35f),
+        "eta" to Def("Przyjazd", 1f, 1f, 0.975f, 0.958f),
+        "car" to Def("Auto", 0.5f, 0.5f, 0.5f, 0.8f),
+    )
+    val items = androidx.compose.runtime.mutableStateMapOf<String, Item>()
+    val editing = kotlinx.coroutines.flow.MutableStateFlow(false)
+    val selected = kotlinx.coroutines.flow.MutableStateFlow("speed")
+    private var loaded = false
+
+    fun load() {
+        if (loaded) return
+        loaded = true
+        try {
+            val o = org.json.JSONObject(Prefs.store?.getString("tesla_layout", "{}") ?: "{}")
+            o.keys().forEach { k ->
+                if (k !in DEFS) return@forEach
+                val a = o.getJSONArray(k)
+                items[k] = Item(a.getDouble(0).toFloat(), a.getDouble(1).toFloat(), a.getDouble(2).toFloat(), a.optBoolean(3, false))
+            }
+        } catch (_: Exception) {}
+    }
+
+    fun get(k: String): Item = items[k] ?: DEFS.getValue(k).let { Item(it.x, it.y) }
+
+    fun move(k: String, dx: Float, dy: Float) {
+        val i = get(k)
+        // auto – tylko w górę / w dół (kamera mapy i scena asystenta)
+        items[k] = if (k == "car") i.copy(y = (i.y + dy).coerceIn(0.55f, 0.95f))
+        else i.copy(x = (i.x + dx).coerceIn(0f, 1f), y = (i.y + dy).coerceIn(0f, 1f))
+    }
+
+    fun resize(k: String, d: Float) {
+        if (k == "car") return
+        val i = get(k)
+        items[k] = i.copy(s = Math.round((i.s + d).coerceIn(0.5f, 2.5f) * 10) / 10f)
+    }
+
+    fun toggleHidden(k: String) {
+        if (k == "car") return
+        val i = get(k)
+        items[k] = i.copy(hidden = !i.hidden)
+    }
+
+    fun reset() {
+        items.clear()
+        save()
+    }
+
+    fun save() {
+        val o = org.json.JSONObject()
+        items.forEach { (k, v) ->
+            o.put(k, org.json.JSONArray().put(v.x.toDouble()).put(v.y.toDouble()).put(v.s.toDouble()).put(v.hidden))
+        }
+        Prefs.store?.edit()?.putString("tesla_layout", o.toString())?.apply()
+    }
+
+    /** Gdzie na wysokości ekranu stoi auto (0.8 = domyślnie). */
+    fun carY(): Float = get("car").y
+}
+
+/** Przykładowy manewr do ustawiania elementów bez trasy. */
+private val SAMPLE_GUIDE = Guidance.State(
+    0, "right", "Skręć w prawo", "Jana Pawła II", 300.0, null, null,
+    lanes = listOf(
+        Guidance.Lane(listOf("left"), false, null),
+        Guidance.Lane(listOf("straight"), false, null),
+        Guidance.Lane(listOf("straight", "right"), true, "right"),
+    ),
+)
+
 @Composable
 fun TeslaCluster() {
     val pref by Prefs.clusterView.collectAsState()
@@ -138,6 +225,8 @@ fun TeslaCluster() {
         else -> route == null && adas
     }
     val ui by Prefs.clusterUiScale.collectAsState()
+    val editing by TeslaLayout.editing.collectAsState()
+    remember { TeslaLayout.load(); 0 }
     val light = CarColors.isLight
     val scene = remember(light) { SceneColors(light) }
     // przyciski: na chwilę po otwarciu, potem po dotknięciu ekranu (licznik ma być czysty)
@@ -154,12 +243,12 @@ fun TeslaCluster() {
         if (!adasView) VectorMap(Modifier.fillMaxSize(), full = true, chase = true)
         CompositionLocalProvider(LocalDensity provides Density(unit, 1f)) {
             if (adasView) AdasScene(scene, Modifier.fillMaxSize())
-            Box(
+            if (!editing) Box(
                 Modifier.fillMaxSize().pointerInput(Unit) {
                     detectTapGestures { if (controls) controls = false else taps++ }
                 },
             )
-            ClusterHud(adasView, shade, controls) { taps++ }
+            ClusterHud(adasView, shade, controls && !editing) { taps++ }
         }
     }
 }
@@ -167,11 +256,28 @@ fun TeslaCluster() {
 private fun Modifier.cluCard(shape: Shape = RoundedCornerShape(26.dp)): Modifier =
     this.clip(shape).background(CarColors.Panel.copy(alpha = 0.93f))
 
+/** Zastępczy element w trybie ustawiania (gdy np. nic nie gra albo nie ma trasy). */
+@Composable
+private fun Ghost(name: String, w: Dp, h: Dp) {
+    Box(Modifier.size(w, h).cluCard(RoundedCornerShape(22.dp)), contentAlignment = Alignment.Center) {
+        Text(name, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = CarColors.Text2)
+    }
+}
+
 @Composable
 private fun ClusterHud(adasView: Boolean, shade: Color, controls: Boolean, onTouch: () -> Unit) {
+    val accent = LocalAccent.current
     val guide by Guidance.state.collectAsState()
     val route by RouteRepository.route.collectAsState()
-    Box(Modifier.fillMaxSize()) {
+    val editing by TeslaLayout.editing.collectAsState()
+    val selected by TeslaLayout.selected.collectAsState()
+    val d by Vehicle.data.collectAsState()
+    val trip by TripRepository.current.collectAsState()
+    val np = rememberNowPlaying()
+    val adas = adasOn()
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val wPx = constraints.maxWidth.toFloat()
+        val hPx = constraints.maxHeight.toFloat()
         // poświaty po bokach i u góry – napisy czytelne nad mapą, horyzont znika we mgle
         Box(
             Modifier.fillMaxHeight().width(620.dp).background(
@@ -189,22 +295,77 @@ private fun ClusterHud(adasView: Boolean, shade: Color, controls: Boolean, onTou
             ),
         )
 
-        LeftPanel(Modifier.padding(start = 48.dp, top = 30.dp, bottom = 30.dp).width(440.dp).fillMaxHeight())
-
-        Box(Modifier.align(Alignment.TopCenter).padding(top = 28.dp)) {
-            val g = guide
-            if (g != null) ManeuverCard(g) else if (adasView) AdasStatusPill()
+        /**
+         * Element na swoim miejscu (punkt zaczepienia elementu w zapisanej pozycji, wielkość wokół niego).
+         * W trybie ustawiania: ramka, przeciąganie palcem, dotknięcie = wybór; ukryte – półprzezroczyste.
+         */
+        @Composable
+        fun Placed(key: String, real: Boolean, ghost: (@Composable () -> Unit)? = null, dy: Float = 0f, content: @Composable () -> Unit) {
+            val def = TeslaLayout.DEFS.getValue(key)
+            val it = TeslaLayout.get(key)
+            if (!editing && (it.hidden || !real)) return
+            val sel = editing && selected == key
+            Box(
+                Modifier
+                    .layout { m, c ->
+                        val p = m.measure(c.copy(minWidth = 0, minHeight = 0))
+                        layout(p.width, p.height) {
+                            p.place((it.x * wPx - def.ax * p.width).roundToInt(), ((it.y + dy) * hPx - def.ay * p.height).roundToInt())
+                        }
+                    }
+                    .graphicsLayer {
+                        scaleX = it.s
+                        scaleY = it.s
+                        transformOrigin = TransformOrigin(def.ax, def.ay)
+                        alpha = if (it.hidden) 0.35f else 1f
+                    }
+                    .then(
+                        if (editing) Modifier.border(3.dp, if (sel) accent else Color.White.copy(alpha = 0.6f), RoundedCornerShape(16.dp))
+                        else Modifier,
+                    ),
+            ) {
+                if (real || ghost == null) content() else ghost()
+                if (editing) Box(
+                    Modifier.matchParentSize()
+                        .pointerInput(key) {
+                            detectDragGestures(
+                                onDragStart = { TeslaLayout.selected.value = key },
+                                onDragEnd = { if (key == "car") UiState.recenter.value++ },
+                            ) { ch, drag ->
+                                ch.consume()
+                                val cur = TeslaLayout.get(key)
+                                TeslaLayout.move(key, drag.x * cur.s / wPx, drag.y * cur.s / hPx)
+                            }
+                        }
+                        .pointerInput(key) { detectTapGestures { TeslaLayout.selected.value = key } },
+                )
+            }
         }
 
-        Column(
-            Modifier.align(Alignment.TopEnd).padding(end = 48.dp, top = 28.dp).width(400.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
-            MediaCard()
-            if (adasView) TripCard() else AdasCard()
+        Placed("status", true) { StatusRow() }
+        Placed("speed", true) { CluSpeedBlock() }
+        val engineReal = d.rpm != null || d.coolant != null || d.oil != null || d.voltage != null
+        Placed("engine", engineReal, { Ghost("Bieg i silnik", 440.dp, 112.dp) }) {
+            Box(Modifier.width(440.dp)) { EngineBlock(d) }
         }
-
-        if (route != null) EtaPill(Modifier.align(Alignment.BottomEnd).padding(end = 48.dp, bottom = 30.dp))
+        val g = guide ?: if (editing && !adasView) SAMPLE_GUIDE else null
+        Placed("top", g != null || adasView) {
+            if (g != null) ManeuverCard(g) else AdasStatusPill()
+        }
+        Placed("media", np.title != null, { Ghost("Muzyka", 400.dp, 206.dp) }) {
+            Box(Modifier.width(400.dp)) { MediaCard(np) }
+        }
+        Placed("side", if (adasView) trip != null else adas, { Ghost(if (adasView) "Ta jazda" else "Asystent pasa", 400.dp, 110.dp) }) {
+            Box(Modifier.width(400.dp)) { if (adasView) TripCard() else AdasCard() }
+        }
+        Placed("eta", route != null, { Ghost("Przyjazd", 440.dp, 56.dp) }) { EtaPill(Modifier) }
+        // auto: w widoku asystenta jego środek jest nieco niżej niż punkt kamery mapy
+        if (editing) Placed("car", false, {
+            Box(
+                Modifier.size(300.dp, 180.dp).clip(RoundedCornerShape(22.dp)).background(Color.White.copy(alpha = 0.1f)),
+                contentAlignment = Alignment.Center,
+            ) { Text("Auto ↕", fontSize = 24.sp, fontWeight = FontWeight.SemiBold, color = CarColors.Text) }
+        }, dy = if (adasView) 0.075f else 0f) {}
 
         AnimatedVisibility(controls, Modifier.align(Alignment.Center), enter = fadeIn(), exit = fadeOut()) {
             ControlsBar(adasView, onTouch)
@@ -217,37 +378,38 @@ private fun ClusterHud(adasView: Boolean, shade: Color, controls: Boolean, onTou
 // ---------------------------------------------------------------------------------------------
 
 @Composable
-private fun LeftPanel(modifier: Modifier) {
+private fun StatusRow() {
+    val obd by ObdManager.status.collectAsState()
+    val temp = outsideTemp()
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+        ClockText()
+        if (temp != null) Text("$temp °C", fontSize = 22.sp, color = CarColors.Text2)
+        if (obd != ObdManager.Status.OFF) ObdChip(obd)
+    }
+}
+
+@Composable
+private fun CluSpeedBlock() {
     val d by Vehicle.data.collectAsState()
     val gps by LocationRepository.gpsSpeed.collectAsState()
-    val obd by ObdManager.status.collectAsState()
     val limOn by Prefs.speedLimits.collectAsState()
     val lim by SpeedLimitRepository.limit.collectAsState()
     val over by SpeedLimitRepository.over.collectAsState()
     val st = adasState()
-    val temp = outsideTemp()
     val speed = smoothInt(d.speed ?: gps)
-    Column(modifier, verticalArrangement = Arrangement.SpaceBetween) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-            ClockText()
-            if (temp != null) Text("$temp °C", fontSize = 22.sp, color = CarColors.Text2)
-            if (obd != ObdManager.Status.OFF) ObdChip(obd)
+    Column {
+        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+            Text(
+                speed?.toString() ?: "--",
+                fontSize = 180.sp, lineHeight = 172.sp, fontFamily = Condensed, fontWeight = FontWeight.SemiBold,
+                color = if (over) CLU_RED else CarColors.Text, maxLines = 1,
+            )
+            val l = (if (limOn) lim else null) ?: st?.takeIf { it.live }?.limit
+            if (l != null) LimitSign(l, 84.dp, Modifier.padding(bottom = 22.dp))
         }
-        Column {
-            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-                Text(
-                    speed?.toString() ?: "--",
-                    fontSize = 180.sp, lineHeight = 172.sp, fontFamily = Condensed, fontWeight = FontWeight.SemiBold,
-                    color = if (over) CLU_RED else CarColors.Text, maxLines = 1,
-                )
-                val l = (if (limOn) lim else null) ?: st?.takeIf { it.live }?.limit
-                if (l != null) LimitSign(l, 84.dp, Modifier.padding(bottom = 22.dp))
-            }
-            Text("KM/H", fontSize = 24.sp, color = CarColors.Text2, letterSpacing = 3.sp)
-            // CamSam: fotoradary i odcinkowe pod prędkością
-            CamSamPanel(Modifier.padding(top = 14.dp))
-        }
-        EngineBlock(d)
+        Text("KM/H", fontSize = 24.sp, color = CarColors.Text2, letterSpacing = 3.sp)
+        // CamSam: fotoradary i odcinkowe pod prędkością
+        CamSamPanel(Modifier.padding(top = 14.dp))
     }
 }
 
@@ -461,8 +623,7 @@ private fun AdasStatusPill() {
 // ---------------------------------------------------------------------------------------------
 
 @Composable
-private fun MediaCard() {
-    val np = rememberNowPlaying()
+private fun MediaCard(np: NowPlaying) {
     val title = np.title ?: return
     val accent = LocalAccent.current
     var pos by remember { mutableLongStateOf(0L) }
@@ -588,6 +749,7 @@ private fun ControlsBar(adasView: Boolean, onTouch: () -> Unit) {
             }
         }
         ClusterView.SHORT.forEach { (k, n) -> CarChip(n, pref == k, { Prefs.setClusterView(k); onTouch() }) }
+        CluButton(Icons.Rounded.Edit, "Ustaw elementy") { TeslaLayout.editing.value = true }
         if (route != null) CluButton(Icons.Rounded.Close, "Zakończ trasę") {
             RouteRepository.cancel(ctx)
             onTouch()
@@ -625,9 +787,10 @@ private const val DASH_PERIOD = 12f
  * Rzut punktu na drodze (x – w bok od środka pasa, z – w przód od kamery, w metrach) na ekran.
  * [k] – krzywizna drogi (1/promień, + w prawo), [shift] – przesunięcie auta w pasie (kamera jedzie za autem).
  */
-private class Proj(val w: Float, val h: Float, val k: Float, val shift: Float) {
+private class Proj(val w: Float, val h: Float, val k: Float, val shift: Float, dy: Float = 0f) {
     private val s = h / CLU_H
-    val yh = h * 0.33f
+    /** horyzont; [dy] – przesunięcie całej sceny (auto wyżej / niżej, ułamek wysokości) */
+    val yh = h * (0.33f + dy)
     val f = 1695f * s
     fun py(z: Float) = yh + f * CAM_H / z
     private fun off(z: Float): Float {
@@ -758,6 +921,8 @@ private fun AdasScene(c: SceneColors, modifier: Modifier) {
     }
 
     val lineOn = accent
+    // wysokość auta na ekranie – ustawiana palcem (jak kamera mapy)
+    val carDy = TeslaLayout.get("car").y - 0.8f
     val leftCol = when {
         warnL -> CLU_AMBER.copy(alpha = blink)
         live && st?.laneL == true -> lineOn
@@ -778,7 +943,7 @@ private fun AdasScene(c: SceneColors, modifier: Modifier) {
         val wPx = constraints.maxWidth.toFloat()
         val hPx = constraints.maxHeight.toFloat()
         Canvas(Modifier.fillMaxSize()) {
-            val p = Proj(size.width, size.height, k, shift)
+            val p = Proj(size.width, size.height, k, shift, carDy)
             val sc = size.height / CLU_H
             // niebo i ziemia
             drawRect(Brush.verticalGradient(0f to c.skyTop, 0.33f to c.skyLow, 1f to c.ground))
@@ -829,7 +994,7 @@ private fun AdasScene(c: SceneColors, modifier: Modifier) {
         // odległość i czas do auta przed tobą (pod nim)
         if (leadA > 0.01f) {
             val zr = EGO_Z + CAR_L + lead
-            val pr = Proj(wPx, hPx, k, shift)
+            val pr = Proj(wPx, hPx, k, shift, carDy)
             val txt = "${lead.roundToInt()} m" + (hw?.let { " · " + String.format(PL, "%.1f s", it) } ?: "")
             Text(
                 txt,

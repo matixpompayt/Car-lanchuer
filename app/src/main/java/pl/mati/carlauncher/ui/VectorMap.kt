@@ -550,7 +550,8 @@ private class VectorHolder(ctx: Context, val chase: Boolean = false) {
             .tilt(if (chase) 60.0 else if (is3d) 58.0 else 0.0)
             .bearing(bearing)
         // licznik: środek widoku nisko – auto przy dole ekranu, przed nim dużo drogi
-        if (chase && view.height > 0) b.padding(0.0, view.height * CHASE_TOP, 0.0, 0.0)
+        // (wysokość auta ustawiana palcem w „Ustaw elementy”: środek widoku = (1 + margines) / 2)
+        if (chase && view.height > 0) b.padding(0.0, view.height * (2.0 * TeslaLayout.carY() - 1.0).coerceIn(0.0, 0.9), 0.0, 0.0)
         return b.build()
     }
 
@@ -685,8 +686,6 @@ private class VectorHolder(ctx: Context, val chase: Boolean = false) {
         const val L_ALTS = "caros-alts-line"
         const val L_CASING = "caros-route-casing"
         const val L_GLOW = "caros-route-glow"
-        /** Licznik: górny margines widoku (ułamek wysokości) – auto na ok. 80% wysokości ekranu. */
-        const val CHASE_TOP = 0.6
         const val L_ROUTE = "caros-route-line"
         const val L_DEST = "caros-dest-dot"
         const val SRC_TRAFFIC = "caros-traffic"

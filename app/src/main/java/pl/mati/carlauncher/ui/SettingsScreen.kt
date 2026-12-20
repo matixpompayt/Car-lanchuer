@@ -684,8 +684,8 @@ private fun LazyListScope.displayPage() {
                 Text(String.format(PL, "%.1f×", ui), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                 RoundIconButton(Icons.Rounded.Add, "Większe", 44.dp, { Prefs.setClusterUiScale(ui + 0.1f) })
             }
-            SecondaryButton("Ustaw elementy na liczniku (widok klasyczny)", {
-                ClusterLayout.editing.value = true
+            SecondaryButton("Ustaw elementy na liczniku (przeciągnij palcem)", {
+                if (view == ClusterView.CLASSIC) ClusterLayout.editing.value = true else TeslaLayout.editing.value = true
                 UiState.mapFull.value = true
             }, height = 52.dp)
             SecondaryButton("Ustaw na wzorze (patrząc na licznik)", {
