@@ -260,30 +260,26 @@ private fun ControlsColumn(modifier: Modifier, activity: Activity?) {
                 }
             }
         }
-        // ADAS jednym dotknięciem: wyłączony = nie startuje, kamera i nagrywanie stoją, bez ostrzeżeń i widżetów
+        // ADAS jednym dotknięciem: wyłącza tylko ostrzeżenia (dźwięk, głos, komunikaty) – kamera dalej
+        // nagrywa i wykrywa. Całkowite wyłączenie dodatku: Ustawienia → Auto → ADAS → „Dodatek włączony”.
         val adasInst by pl.mati.carlauncher.data.Adas.installed.collectAsState()
         if (adasInst != null) {
             val adasEn by pl.mati.carlauncher.data.Prefs.adasEnabled.collectAsState()
-            val adasSt by pl.mati.carlauncher.data.Adas.state.collectAsState()
-            val adasLive = adasSt?.let { it.running && System.currentTimeMillis() - it.at < 3000 } == true
+            val adasSet by pl.mati.carlauncher.data.Adas.settings.collectAsState()
+            LaunchedEffect(Unit) { pl.mati.carlauncher.data.Adas.requestSettings() }
+            val warnOn = adasSet?.optBoolean("alerts", true) ?: true
             QuickTile(
-                Icons.Rounded.Videocam, "CAR OS ADAS",
+                Icons.Rounded.Videocam, "Ostrzeżenia ADAS",
                 when {
-                    !adasEn -> "Wyłączony całkowicie – dotknij, żeby włączyć"
-                    adasLive -> "Działa – dotknij, żeby wyłączyć"
-                    else -> "Włączony, czeka na jazdę – dotknij, żeby wyłączyć"
+                    !adasEn -> "Dodatek ADAS wyłączony w ustawieniach"
+                    warnOn -> "Włączone – dotknij, żeby wyciszyć (kamera dalej nagrywa)"
+                    else -> "Wyciszone – kamera nagrywa; dotknij, żeby włączyć"
                 },
-                adasEn, Modifier.fillMaxWidth(),
+                adasEn && warnOn, Modifier.fillMaxWidth(),
             ) {
-                if (adasEn) {
-                    pl.mati.carlauncher.data.Prefs.setAdasEnabled(false)
-                    pl.mati.carlauncher.data.Adas.stopNow()
-                    Toaster.show("ADAS wyłączony – kamera, wykrywanie i nagrywanie stoją")
-                } else {
-                    pl.mati.carlauncher.data.Prefs.setAdasEnabled(true)
-                    if (pl.mati.carlauncher.data.Prefs.adasMode.value == "always") pl.mati.carlauncher.data.Adas.startNow()
-                    Toaster.show("ADAS włączony")
-                }
+                if (!adasEn) { UiState.openSettings("car"); return@QuickTile }
+                pl.mati.carlauncher.data.Adas.setSetting("alerts", !warnOn)
+                Toaster.show(if (warnOn) "Ostrzeżenia ADAS wyciszone – kamera dalej nagrywa" else "Ostrzeżenia ADAS włączone")
             }
         }
         FillSlider(
