@@ -2,7 +2,7 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
-## next
+## 2.0-beta.65 · 2026-12-20
 Licznik – elementy do przestawiania
 - Nowy licznik (mapa 3D i asystent): każdy element można przeciągnąć palcem, powiększyć, zmniejszyć albo ukryć – godzina, prędkość, bieg i silnik, manewr / ADAS, muzyka, asystent / ta jazda, przyjazd
 - Auto też: przeciągnięte w górę lub w dół zmienia kamerę mapy i scenę asystenta (więcej drogi przed autem albo auto bliżej)
