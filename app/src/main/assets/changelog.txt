@@ -2,7 +2,7 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
-## next
+## 2.0-beta.63 · 2026-12-20
 Licznik jak w Tesli
 - Mapa na pełnym ekranie (licznik 1920 × 720) ma nowy wygląd: kamera nisko za autem, mapa 3D z budynkami, trasa świeci jak neon, horyzont znika we mgle
 - Nowy widok „Asystent”: droga w perspektywie z pasami z ADAS (wykryte linie świecą, przy zjeżdżaniu z pasa migają na pomarańczowo), auto przed tobą w 3D z odległością i czasem (pomarańczowe – za blisko, czerwone – hamuj); linie przerywane jadą z prędkością auta, droga wygina się na zakrętach
