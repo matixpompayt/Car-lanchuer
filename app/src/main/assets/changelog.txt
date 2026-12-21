@@ -2,7 +2,7 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
-## next
+## 2.0-beta.68 · 2026-12-21
 Licznik – jeszcze lżej
 - Nowe ustawienie „Jakość mapy na liczniku” (Ustawienia → Wyświetlacz → Wirtualny licznik): Niska / Średnia / Wysoka
 - Średnia (domyślnie): mapa rysowana w 3/4 rozdzielczości i powiększana – prawie o połowę mniej pikseli dla radia; budynki jako proste bryły (jedna warstwa zamiast ścian z oknami, witryn i dachów)
