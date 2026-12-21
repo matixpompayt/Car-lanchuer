@@ -2,6 +2,13 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
+## next
+Licznik klasyczny: widżety
+- Ustaw elementy → „Dodaj widżet”: lista widżetów do położenia na liczniku; każdy przeciągasz palcem, powiększasz i możesz usunąć („Usuń widżet”)
+- Widżet „Pogoda u celu i na trasie”: pogoda u celu o godzinie przyjazdu, pasek punktów po drodze (ikona, temperatura, km – na godzinę, o której tam dojedziesz) i najważniejsze ostrzeżenie (deszcz, śnieg, burza, mgła, mróz); bez trasy – pogoda teraz
+- Widżet „Mini odtwarzacz”: okładka, tytuł, wykonawca, postęp, poprzedni / pauza / następny (gdy coś gra)
+- Pasek ustawiania: przewijane przyciski, żeby wszystko mieściło się na radiu
+
 ## 2.0-beta.71 · 2026-12-21
 Licznik: automatyczny widok, postój na światłach
 - Wrócił widok „Automatycznie” (domyślny): z trasą licznik pokazuje widok klasyczny z mapą, bez trasy – asystenta (gdy jest dodatek ADAS); przełącza się sam przy starcie i końcu trasy

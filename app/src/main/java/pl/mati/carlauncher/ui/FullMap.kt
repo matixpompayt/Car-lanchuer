@@ -107,9 +107,32 @@ fun FullMapOverlay() {
 object ClusterLayout {
     data class Item(val x: Float, val y: Float, val s: Float)
     val NAMES = linkedMapOf("car" to "Auto", "banner" to "Manewr", "eta" to "Przyjazd", "speed" to "Ograniczenie", "gear" to "Bieg", "adas" to "Asystent pasa", "buttons" to "Przyciski")
+    /** Widżety do dodania (Ustaw elementy → Dodaj widżet). */
+    val OPTIONAL = linkedMapOf("weather" to "Pogoda u celu i na trasie", "media" to "Mini odtwarzacz")
+    /** Dodane widżety (kolejność dodania). */
+    val added = androidx.compose.runtime.mutableStateListOf<String>()
+
+    /** Wszystkie elementy na liczniku: stałe + dodane widżety. */
+    fun names(): Map<String, String> = LinkedHashMap(NAMES).apply { added.forEach { put(it, OPTIONAL[it] ?: it) } }
+
+    fun add(k: String) {
+        if (k !in OPTIONAL || k in added) return
+        added += k
+        selected.value = k
+        save()
+    }
+
+    fun remove(k: String) {
+        added.remove(k)
+        if (selected.value == k) selected.value = "car"
+        save()
+    }
+
     private val DEFAULT = mapOf(
         // auto: (x, y) to ŚRODEK auta na ekranie, s – wielkość auta
         "car" to Item(0.5f, 0.66f, 1f),
+        "weather" to Item(0.58f, 0.05f, 1f),
+        "media" to Item(0.58f, 0.74f, 1f),
         "banner" to Item(0.07f, 0.12f, 1f),
         "eta" to Item(0.36f, 0.56f, 1f),
         "speed" to Item(0.07f, 0.42f, 1f),
@@ -133,6 +156,7 @@ object ClusterLayout {
                 items[k] = Item(a.getDouble(0).toFloat(), a.getDouble(1).toFloat(), a.getDouble(2).toFloat())
             }
         } catch (_: Exception) {}
+        (Prefs.store?.getString("cluster_widgets", "") ?: "").split(',').filter { it in OPTIONAL }.distinct().forEach { added += it }
     }
 
     fun get(k: String): Item = items[k] ?: DEFAULT.getValue(k)
@@ -157,7 +181,7 @@ object ClusterLayout {
     fun save() {
         val o = org.json.JSONObject()
         items.forEach { (k, v) -> o.put(k, org.json.JSONArray().put(v.x.toDouble()).put(v.y.toDouble()).put(v.s.toDouble())) }
-        Prefs.store?.edit()?.putString("cluster_layout", o.toString())?.apply()
+        Prefs.store?.edit()?.putString("cluster_layout", o.toString())?.putString("cluster_widgets", added.joinToString(","))?.apply()
     }
 }
 
@@ -298,6 +322,13 @@ private fun ClusterMap() {
                     }
                 }
 
+                // dodane widżety
+                if ("weather" in ClusterLayout.added) Placed("weather") { RouteWeatherWidget(editing) }
+                if ("media" in ClusterLayout.added) {
+                    val np = rememberNowPlaying()
+                    if (np.title != null || editing) Placed("media") { MiniPlayer(np, editing) }
+                }
+
                 val r = route
                 if (r != null || editing) {
                     Placed("eta") {
@@ -335,6 +366,7 @@ private fun LayoutEditorBar() {
     val sel by ClusterLayout.selected.collectAsState()
     val it = ClusterLayout.get(sel)
     var top by remember { androidx.compose.runtime.mutableStateOf(true) }
+    var adding by remember { androidx.compose.runtime.mutableStateOf(false) }
     Box(Modifier.fillMaxSize().padding(vertical = 14.dp), contentAlignment = if (top) Alignment.TopCenter else Alignment.BottomCenter) {
         Column(
             Modifier.fillMaxWidth(0.96f).clip(RoundedCornerShape(24.dp)).carSurface(RoundedCornerShape(24.dp), CarColors.Panel, heavy = true)
@@ -347,13 +379,29 @@ private fun LayoutEditorBar() {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                ClusterLayout.NAMES.forEach { (k, n) -> CarChip(n, sel == k, { ClusterLayout.selected.value = k }) }
+                ClusterLayout.names().forEach { (k, n) -> CarChip(n, sel == k, { ClusterLayout.selected.value = k }) }
             }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Dodaj widżet: lista widżetów, których jeszcze nie ma na liczniku
+            if (adding) Row(
+                Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                val free = ClusterLayout.OPTIONAL.filterKeys { k -> k !in ClusterLayout.added }
+                if (free.isEmpty()) Text("Wszystkie widżety są już na liczniku", fontSize = 17.sp, color = CarColors.Muted)
+                free.forEach { (k, n) -> CarChip("+ $n", false, { ClusterLayout.add(k); adding = false }) }
+            }
+            Row(
+                Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 Text(if (sel == "car") "Przeciągnij auto w dowolne miejsce" else "Przeciągnij elementy palcem", fontSize = 17.sp, color = CarColors.Muted)
                 RoundIconButton(Icons.Rounded.Remove, "Mniejszy", 48.dp, { ClusterLayout.resize(sel, -0.1f) })
                 Text(String.format(PL, "%.1f×", it.s), fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 RoundIconButton(Icons.Rounded.Add, "Większy", 48.dp, { ClusterLayout.resize(sel, 0.1f) })
+                if (sel in ClusterLayout.OPTIONAL) SecondaryButton("Usuń widżet", { ClusterLayout.remove(sel) }, height = 48.dp)
+                SecondaryButton(if (adding) "Zamknij listę" else "Dodaj widżet", { adding = !adding }, height = 48.dp, icon = if (adding) null else Icons.Rounded.Add)
                 RoundIconButton(Icons.Rounded.SwapVert, if (top) "Pasek na dół" else "Pasek do góry", 48.dp, { top = !top })
                 SecondaryButton("Domyślne", { ClusterLayout.reset(); UiState.recenter.value++ }, height = 48.dp)
                 PrimaryButton("Gotowe", { ClusterLayout.save(); ClusterLayout.editing.value = false; UiState.recenter.value++ })
