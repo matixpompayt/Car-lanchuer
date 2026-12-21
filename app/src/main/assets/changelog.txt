@@ -2,7 +2,7 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
-## next
+## 2.0-beta.71 · 2026-12-21
 Licznik: automatyczny widok, postój na światłach
 - Wrócił widok „Automatycznie” (domyślny): z trasą licznik pokazuje widok klasyczny z mapą, bez trasy – asystenta (gdy jest dodatek ADAS); przełącza się sam przy starcie i końcu trasy
 - Postój (np. na światłach): po 3 s kamera wolno się przybliża, a po ruszeniu szybko wraca
