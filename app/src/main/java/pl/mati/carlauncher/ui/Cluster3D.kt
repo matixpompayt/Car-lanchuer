@@ -242,12 +242,12 @@ fun TeslaCluster() {
         val unit = (constraints.maxHeight / CLU_H * (ui / 1.5f)).coerceAtLeast(0.3f)
         if (!adasView) {
             // jakość: mniejszy obraz mapy (powiększany) i proste bryły budynków – płynniej na radiu
-            val q by Prefs.clusterQuality.collectAsState()
-            androidx.compose.runtime.key(q) {
+            val res by Prefs.clusterRes.collectAsState()
+            androidx.compose.runtime.key(res) {
                 VectorMap(
                     Modifier.fillMaxSize(), full = true, chase = true,
-                    renderScale = when (q) { "high" -> 1f; "low" -> 0.6f; else -> 0.75f },
-                    plainBuildings = q != "high",
+                    renderScale = (res / 100f).coerceIn(0.3f, 1f),
+                    plainBuildings = res < 100,
                 )
             }
         }

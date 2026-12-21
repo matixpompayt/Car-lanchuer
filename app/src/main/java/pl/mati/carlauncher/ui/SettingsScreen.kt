@@ -682,19 +682,14 @@ private fun LazyListScope.displayPage() {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 ClusterView.NAMES.forEach { (k, n) -> CarChip(n, view == k, { Prefs.setClusterView(k) }) }
             }
-            val quality by Prefs.clusterQuality.collectAsState()
+            val res by Prefs.clusterRes.collectAsState()
             SettingRow(
-                "Jakość mapy na liczniku",
-                when (quality) {
-                    "high" -> "Wysoka: pełna rozdzielczość i budynki jak na mapie – najciężej dla radia"
-                    "low" -> "Niska: mapa w mniejszym obrazie, proste bryły – najlżej, trochę mniej ostro"
-                    else -> "Średnia: mapa w 3/4 rozdzielczości, proste bryły budynków"
-                },
+                "Rozdzielczość mapy na liczniku",
+                "Mapa rysowana w ${1920 * res / 100} × ${720 * res / 100} i powiększana – im mniej, tym płynniej (i mniej ostro). " +
+                    if (res < 100) "Budynki jako proste bryły. Prędkość, auto i karty zawsze ostre" else "Budynki jak na mapie – najciężej dla radia",
             )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                listOf("low" to "Niska", "medium" to "Średnia", "high" to "Wysoka").forEach { (k, n) ->
-                    CarChip(n, quality == k, { Prefs.setClusterQuality(k) })
-                }
+                listOf(35, 40, 50, 60, 75, 100).forEach { v -> CarChip("$v%", res == v, { Prefs.setClusterRes(v) }) }
             }
             val smooth by Prefs.clusterSmooth.collectAsState()
             SettingRow(

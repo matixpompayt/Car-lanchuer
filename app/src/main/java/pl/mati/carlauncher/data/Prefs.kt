@@ -162,8 +162,8 @@ object Prefs {
     val clusterView = MutableStateFlow("auto")
     /** Licznik: mapa 60 klatek/s (domyślnie 30 – lżej dla radia). */
     val clusterSmooth = MutableStateFlow(false)
-    /** Jakość mapy na liczniku: high (pełna rozdzielczość, budynki wg mapy), medium, low. */
-    val clusterQuality = MutableStateFlow("medium")
+    /** Rozdzielczość mapy na liczniku w % (100 = 1920 × 720, budynki wg mapy; mniej = mniejszy obraz i proste bryły). */
+    val clusterRes = MutableStateFlow(50)
     /** Ikona auta na mapie: typ nadwozia i kolor lakieru. */
     val carBody = MutableStateFlow("minivan")
     val carPaint = MutableStateFlow(0xFFC3C8CF.toInt())
@@ -269,7 +269,7 @@ object Prefs {
         clusterUiScale.value = p.getFloat("cluster_ui", 1.5f)
         clusterView.value = p.getString("cluster_view", "auto") ?: "auto"
         clusterSmooth.value = p.getBoolean("cluster_smooth", false)
-        clusterQuality.value = p.getString("cluster_quality", "medium") ?: "medium"
+        clusterRes.value = p.getInt("cluster_res", if (p.getString("cluster_quality", null) == "high") 100 else 50)
         carBody.value = p.getString("car_body", "minivan") ?: "minivan"
         carPaint.value = p.getInt("car_paint", 0xFFC3C8CF.toInt())
         speedLimits.value = p.getBoolean("speed_limits", true)
@@ -367,7 +367,7 @@ object Prefs {
     }
     fun setClusterView(v: String) { clusterView.value = v; edit { putString("cluster_view", v) } }
     fun setClusterSmooth(v: Boolean) { clusterSmooth.value = v; edit { putBoolean("cluster_smooth", v) } }
-    fun setClusterQuality(v: String) { clusterQuality.value = v; edit { putString("cluster_quality", v) } }
+    fun setClusterRes(v: Int) { clusterRes.value = v; edit { putInt("cluster_res", v) } }
     fun setClusterUiScale(v: Float) {
         val r = Math.round(v.coerceIn(1f, 2.5f) * 10) / 10f
         clusterUiScale.value = r
