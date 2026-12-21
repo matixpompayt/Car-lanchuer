@@ -2,7 +2,7 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
-## next
+## 2.0-beta.66 · 2026-12-21
 Śnieg według pogody
 - Zaśnieżona mapa, budynki, auto i czapy śniegu na kartach pokazują się teraz wtedy, gdy w okolicy pada albo leży śnieg (z prognozy: opad i grubość pokrywy), przez cały rok – nie tylko od 1 grudnia do 6 stycznia
 - Po opadach śnieg zostaje jeszcze kilka godzin (chyba że jest powyżej 4 °C); gdy leży – do stopnienia
