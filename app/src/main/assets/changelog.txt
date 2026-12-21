@@ -2,7 +2,7 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
-## next
+## 2.0-beta.67 · 2026-12-21
 Licznik – płynniej na radiu
 - Mapa na pełnym ekranie rysuje równe 30 klatek/s zamiast rwanych 40–60 (do włączenia 60 kl./s w Ustawienia → Wyświetlacz → Wirtualny licznik)
 - Auto na liczniku rysowane nad mapą w stałym miejscu – wcześniej jego pozycja szła do mapy w każdej klatce ruchu kamery
