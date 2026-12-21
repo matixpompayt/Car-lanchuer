@@ -168,7 +168,14 @@ fun GuidanceBanner(g: Guidance.State, modifier: Modifier) {
             enter = expandVertically(tween(260)) + fadeIn(tween(260)),
             exit = shrinkVertically(tween(220)) + fadeOut(tween(160)),
         ) {
-            lastLanes?.let { LaneStrip(it, Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) }
+            Column {
+                // na postoju: pasy skrzyżowania tuż przed tobą (nie manewru)
+                if (g.lanesAhead) Text(
+                    "Pasy na skrzyżowaniu przed tobą" + (g.aheadM?.let { " · ${it.toInt()} m" } ?: ""),
+                    fontSize = 15.sp, color = CarColors.Muted, modifier = Modifier.padding(start = 14.dp, bottom = 4.dp),
+                )
+                lastLanes?.let { LaneStrip(it, Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) }
+            }
         }
     }
 }

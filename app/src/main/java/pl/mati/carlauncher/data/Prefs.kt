@@ -161,7 +161,7 @@ object Prefs {
     /** Powiększenie przycisków i napisów na mapie pełnoekranowej (licznik). */
     val clusterUiScale = MutableStateFlow(1.5f)
     /** Widok licznika na mapie pełnoekranowej: auto, nav (mapa 3D), adas (asystent), classic (własny układ). */
-    val clusterView = MutableStateFlow("classic")
+    val clusterView = MutableStateFlow("auto")
     /** Licznik: mapa 60 klatek/s (domyślnie 30 – lżej dla radia). */
     val clusterSmooth = MutableStateFlow(false)
     /** Rozdzielczość mapy na liczniku w % (100 = 1920 × 720, budynki wg mapy; mniej = mniejszy obraz i proste bryły). */
@@ -270,8 +270,8 @@ object Prefs {
         shareLive.value = p.getBoolean("share_live", true)
         clusterStretch.value = p.getFloat("cluster_stretch", 1f)
         clusterUiScale.value = p.getFloat("cluster_ui", 1.5f)
-        // zostały dwa widoki: klasyczny i asystent (dawne „auto” i „mapa 3D” → klasyczny)
-        clusterView.value = p.getString("cluster_view", "classic").let { if (it == "adas") "adas" else "classic" }
+        // widoki: automatycznie, klasyczny, asystent (dawna „mapa 3D” → automatycznie)
+        clusterView.value = when (val v = p.getString("cluster_view", "auto")) { "adas", "classic" -> v; else -> "auto" }
         clusterSmooth.value = p.getBoolean("cluster_smooth", false)
         clusterRes.value = p.getInt("cluster_res", if (p.getString("cluster_quality", null) == "high") 100 else 50)
         carBody.value = p.getString("car_body", "minivan") ?: "minivan"

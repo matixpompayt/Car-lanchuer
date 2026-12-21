@@ -2,6 +2,13 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
+## next
+Licznik: automatyczny widok, postój na światłach
+- Wrócił widok „Automatycznie” (domyślny): z trasą licznik pokazuje widok klasyczny z mapą, bez trasy – asystenta (gdy jest dodatek ADAS); przełącza się sam przy starcie i końcu trasy
+- Postój (np. na światłach): po 3 s kamera wolno się przybliża, a po ruszeniu szybko wraca
+- Na postoju przed skrzyżowaniem, przez które jedziesz prosto, baner pokazuje jego pasy ruchu (podświetlone te, którymi jechać dalej) z dopiskiem „Pasy na skrzyżowaniu przed tobą”, a kamera ustawia się tak, żeby to skrzyżowanie było widać
+- Na postoju pasy najbliższego manewru widać już z 1 km
+
 ## 2.0-beta.70 · 2026-12-21
 Licznik: klasyczny i asystent, kamera adaptacyjna
 - Zostały dwa widoki licznika: Klasyczny (mapa) i Asystent (droga z pasami z ADAS); dawne „Mapa 3D” i „Automatycznie” przechodzą na klasyczny

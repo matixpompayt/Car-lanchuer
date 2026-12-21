@@ -36,7 +36,12 @@ object Guidance {
         val lanes: List<Lane>? = null,
         /** Ile dróg schodzi się na skrzyżowaniu manewru (z OSRM). */
         val arms: Int = 0,
+        /** Skrzyżowania z pasami ruchu po drodze do następnego manewru (jedziesz przez nie prosto). */
+        val junctions: List<Junction> = emptyList(),
     )
+
+    /** Skrzyżowanie po drodze: [alongM] – metry trasy, [lanes] – pasy (podświetlone te, którymi jedziesz dalej). */
+    data class Junction(val alongM: Double, val lanes: List<Lane>)
 
     /**
      * Pas ruchu: strzałki na jezdni ([ind] – jak w OSRM: straight, left, slight right, uturn, none…),
@@ -64,6 +69,9 @@ object Guidance {
         val lon: Double = 0.0,
         /** Większe skrzyżowanie (rondo, dużo dróg lub pasów, zjazd) – kamera oddala się bardziej. */
         val big: Boolean = false,
+        /** Na postoju: [lanes] to pasy skrzyżowania tuż przed tobą (nie manewru), [aheadM] – odległość do niego. */
+        val lanesAhead: Boolean = false,
+        val aheadM: Double? = null,
     )
 
     val state = MutableStateFlow<State?>(null)
@@ -94,15 +102,29 @@ object Guidance {
                 val lon = loc.getDouble(0)
                 val lat = loc.getDouble(1)
                 // najbliższy punkt trasy (szukamy do przodu – trasa może wracać tą samą drogą)
-                var best = Double.MAX_VALUE
-                var idx = from
-                val end = minOf(pts.size, from + 4000)
-                for (k in from until end) {
-                    val d = RouteRepository.dist(lat, lon, pts[k].latitude, pts[k].longitude)
-                    if (d < best) { best = d; idx = k }
-                    if (best < 3 && d > 200) break
+                fun nearest(la: Double, lo: Double): Int {
+                    var best = Double.MAX_VALUE
+                    var idx = from
+                    val end = minOf(pts.size, from + 4000)
+                    for (k in from until end) {
+                        val d = RouteRepository.dist(la, lo, pts[k].latitude, pts[k].longitude)
+                        if (d < best) { best = d; idx = k }
+                        if (best < 3 && d > 200) break
+                    }
+                    return idx
                 }
+                val idx = nearest(lat, lon)
                 from = idx
+                // skrzyżowania po drodze (za manewrem, przed następnym) – pasy do pokazania na postoju
+                val junctions = ArrayList<Junction>()
+                val inter = s.optJSONArray("intersections")
+                if (inter != null) for (k in 1 until inter.length()) {
+                    val o = inter.optJSONObject(k) ?: continue
+                    val lanes = try { parseLaneArray(o.optJSONArray("lanes"), null) } catch (_: Exception) { null } ?: continue
+                    val jl = o.optJSONArray("location") ?: continue
+                    val ji = nearest(jl.getDouble(1), jl.getDouble(0))
+                    junctions += Junction(cum[ji], lanes)
+                }
                 out += Step(
                     type = m.optString("type"),
                     modifier = m.optString("modifier").ifBlank { null },
@@ -115,6 +137,7 @@ object Guidance {
                     angle = if (m.optString("type") in setOf("roundabout", "rotary", "roundabout turn")) roundaboutAngle(s, m) else null,
                     lanes = try { parseLanes(s, m.optString("modifier").ifBlank { null }) } catch (_: Exception) { null },
                     arms = s.optJSONArray("intersections")?.optJSONObject(0)?.optJSONArray("bearings")?.length() ?: 0,
+                    junctions = junctions,
                 )
             }
         }
@@ -136,9 +159,11 @@ object Guidance {
     }
 
     /** Pasy z pierwszego skrzyżowania kroku (= miejsce manewru). Tylko gdy coś mówią: nie wszystkie pasy pasują. */
-    private fun parseLanes(step: JSONObject, mod: String?): List<Lane>? {
-        val arr = step.optJSONArray("intersections")?.optJSONObject(0)?.optJSONArray("lanes") ?: return null
-        if (arr.length() < 2) return null
+    private fun parseLanes(step: JSONObject, mod: String?): List<Lane>? =
+        parseLaneArray(step.optJSONArray("intersections")?.optJSONObject(0)?.optJSONArray("lanes"), mod)
+
+    private fun parseLaneArray(arr: org.json.JSONArray?, mod: String?): List<Lane>? {
+        if (arr == null || arr.length() < 2) return null
         val target = when (mod) { "uturn" -> -180.0; null -> 0.0; else -> modAngle(mod) ?: 0.0 }
         val out = ArrayList<Lane>(arr.length())
         for (i in 0 until arr.length()) {
@@ -401,11 +426,20 @@ object Guidance {
         val v = if (loc.hasSpeed()) loc.speed.toDouble().coerceAtLeast(8.0) else 13.0
         // pasy: na szybkiej drodze z daleka (zjazdy), w mieście tuż przed skrzyżowaniem
         val lanesOn = Prefs.navLanes.value && s.lanes != null
-        val laneShowM = if (v > 19.0) 1600.0 else 550.0
+        // na postoju (np. światła) – pasy manewru widać z dalszej odległości
+        val stopped = loc.hasSpeed() && loc.speed < 1.2f
+        val laneShowM = if (v > 19.0) 1600.0 else if (stopped) 1000.0 else 550.0
+        // na postoju przed skrzyżowaniem, przez które jedziesz prosto – jego pasy (którymi jechać dalej)
+        val ahead = if (stopped && Prefs.navLanes.value && i > 0) {
+            steps.subList(maxOf(0, i - 1), shown).asSequence().flatMap { it.junctions.asSequence() }
+                .firstOrNull { it.alongM - along in 3.0..130.0 && it.alongM < s.alongM - 15 }
+                ?.takeIf { dist > 150 || s.lanes == null }
+        } else null
         state.value = State(
             shown, kind(s), action(s), street(s), dist, s.exit, next?.let { kind(it) }, angle = s.angle, thenAngle = next?.angle,
-            lanes = if (lanesOn && dist <= laneShowM) s.lanes else null,
+            lanes = ahead?.lanes ?: if (lanesOn && dist <= laneShowM) s.lanes else null,
             lat = s.lat, lon = s.lon, big = isBig(s),
+            lanesAhead = ahead != null, aheadM = ahead?.let { it.alongM - along },
         )
 
         // głos

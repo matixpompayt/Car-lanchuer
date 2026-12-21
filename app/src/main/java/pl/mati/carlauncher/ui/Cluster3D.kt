@@ -115,10 +115,18 @@ import kotlin.math.roundToInt
  * Po bokach zawsze: prędkość, ograniczenie, bieg, obroty, temperatury; muzyka; manewr i przyjazd.
  */
 object ClusterView {
+    const val AUTO = "auto"
     const val ADAS = "adas"
     const val CLASSIC = "classic"
-    val NAMES = listOf(CLASSIC to "Klasyczny", ADAS to "Asystent")
-    val SHORT = NAMES
+    val NAMES = listOf(AUTO to "Automatycznie", CLASSIC to "Klasyczny", ADAS to "Asystent")
+    val SHORT = listOf(AUTO to "Auto", CLASSIC to "Klasyczny", ADAS to "Asystent")
+
+    /** Który widok pokazać: automatycznie – z trasą klasyczny (mapa), bez trasy asystent (gdy jest dodatek ADAS). */
+    fun effective(pref: String, route: Boolean, adas: Boolean): String = when (pref) {
+        AUTO -> if (route || !adas) CLASSIC else ADAS
+        ADAS -> ADAS
+        else -> CLASSIC
+    }
 }
 
 /** Układ licznika jest projektowany na wysokość 720 (szerokość 1920) – jednostki dp = piksele projektu. */
@@ -523,6 +531,10 @@ private fun ManeuverCard(g: Guidance.State) {
             }
         }
         val lanes = g.lanes
+        if (lanes != null && !g.arrived && g.lanesAhead) Text(
+            "Pasy na skrzyżowaniu przed tobą" + (g.aheadM?.let { " · ${it.toInt()} m" } ?: ""),
+            fontSize = 16.sp, color = CarColors.Muted, modifier = Modifier.align(Alignment.CenterHorizontally),
+        )
         if (lanes != null && !g.arrived) Row(
             Modifier.align(Alignment.CenterHorizontally),
             horizontalArrangement = Arrangement.spacedBy(6.dp),

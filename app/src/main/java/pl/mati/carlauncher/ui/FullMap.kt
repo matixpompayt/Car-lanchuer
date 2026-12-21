@@ -74,7 +74,10 @@ fun FullMapOverlay() {
     val full by UiState.mapFull.collectAsState()
     val test by UiState.clusterTest.collectAsState()
     val f by Prefs.clusterStretch.collectAsState()
-    val view by Prefs.clusterView.collectAsState()
+    val viewPref by Prefs.clusterView.collectAsState()
+    val routeNow by pl.mati.carlauncher.data.RouteRepository.route.collectAsState()
+    // automatycznie: z trasą klasyczny, bez trasy asystent
+    val view = ClusterView.effective(viewPref, routeNow != null, adasOn())
     BackHandler(enabled = full) {
         if (ClusterLayout.editing.value) { ClusterLayout.save(); ClusterLayout.editing.value = false; return@BackHandler }
         if (TeslaLayout.editing.value) { TeslaLayout.save(); TeslaLayout.editing.value = false; UiState.recenter.value++; return@BackHandler }

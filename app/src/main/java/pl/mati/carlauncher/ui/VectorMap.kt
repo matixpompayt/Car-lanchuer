@@ -609,6 +609,7 @@ private class VectorHolder(ctx: Context, val chase: Boolean = false, val renderS
     // Po manewrze wraca wolniej (jeszcze chwilę widać skrzyżowanie).
     private var zAdj = 0.0
     private var tAdj = 0.0
+    private var stoppedSince = 0L
 
     /** Zoom, przy którym [meters] przed autem wypada na ok. 60% wysokości nad autem. */
     private fun zoomToShow(meters: Double, lat: Double, tiltDeg: Double, fy: Double): Double {
@@ -625,7 +626,12 @@ private class VectorHolder(ctx: Context, val chase: Boolean = false, val renderS
         var wantZ = 0.0
         var wantT = 0.0
         var fade = false
+        var turning = false
         val g = pl.mati.carlauncher.data.Guidance.state.value
+        // postój (np. światła): po 3 s kamera wolno się przybliża; przed skrzyżowaniem z pasami – tak, żeby było je widać
+        val nowMs = android.os.SystemClock.uptimeMillis()
+        if (l.hasSpeed() && l.speed < 0.8f) { if (stoppedSince == 0L) stoppedSince = nowMs } else stoppedSince = 0L
+        val stopped = stoppedSince != 0L && nowMs - stoppedSince > 3000
         if (Prefs.mapAdaptive.value && g != null && !g.arrived && g.kind != "straight" && g.kind != "arrive" && g.lat != 0.0) {
             val v = maxOf(smoothKmh / 3.6, 8.0)
             // od ilu metrów przed manewrem (szybciej = wcześniej; duże skrzyżowanie – jeszcze wcześniej)
@@ -641,7 +647,13 @@ private class VectorHolder(ctx: Context, val chase: Boolean = false, val renderS
                 wantZ = (target - zSpeed) * w
                 wantT = (tTurn - tiltBase) * w
                 fade = tiltBase > 0 && w > 0.3
+                turning = w > 0.05
             }
+        }
+        if (Prefs.mapAdaptive.value && stopped && !turning) {
+            val ahead = if (g != null && g.lanesAhead) g.aheadM else null
+            val target = if (ahead != null) minOf(zSpeed + 0.8, zoomToShow(ahead + 45.0, l.latitude, tiltBase, fy)) else zSpeed + 0.6
+            wantZ = (target.coerceAtMost(21.0) - zSpeed).coerceAtLeast(-1.5)
         }
         // oddalanie szybciej, powrót wolniej
         zAdj += (wantZ - zAdj) * (if (wantZ < zAdj) 0.45 else 0.2)

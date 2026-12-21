@@ -683,6 +683,7 @@ private fun LazyListScope.displayPage() {
                 "Widok licznika",
                 when (view) {
                     ClusterView.ADAS -> "Asystent: droga z pasami z ADAS i autem przed tobą (jak w Tesli)"
+                    ClusterView.AUTO -> "Automatycznie: z trasą widok klasyczny (mapa), bez trasy asystent (gdy jest dodatek ADAS)"
                     else -> "Klasyczny: mapa, auto i elementy ustawiane palcem"
                 },
             )
@@ -719,7 +720,8 @@ private fun LazyListScope.displayPage() {
                 RoundIconButton(Icons.Rounded.Add, "Większe", 44.dp, { Prefs.setClusterUiScale(ui + 0.1f) })
             }
             SecondaryButton("Ustaw elementy na liczniku (przeciągnij palcem)", {
-                if (view == ClusterView.CLASSIC) ClusterLayout.editing.value = true else TeslaLayout.editing.value = true
+                val eff = ClusterView.effective(view, pl.mati.carlauncher.data.RouteRepository.route.value != null, Prefs.adasEnabled.value && pl.mati.carlauncher.data.Adas.installed.value != null)
+                if (eff == ClusterView.CLASSIC) ClusterLayout.editing.value = true else TeslaLayout.editing.value = true
                 UiState.mapFull.value = true
             }, height = 52.dp)
             SecondaryButton("Ustaw na wzorze (patrząc na licznik)", {
