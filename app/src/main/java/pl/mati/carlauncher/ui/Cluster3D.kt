@@ -57,7 +57,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -462,7 +461,8 @@ private fun EngineBlock(d: ObdManager.ObdData) {
     if (rpm == null && temps.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         if (rpm != null) {
-            val shown = smoothInt(rpm) ?: rpm
+            // napis bez animacji (pasek jest płynny) – mniej przeliczania ekranu w każdej klatce
+            val shown = (rpm + 25) / 50 * 50
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                 GearBadge(72.dp)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -894,6 +894,7 @@ private fun AdasScene(c: SceneColors, modifier: Modifier) {
     // linie przerywane jadą z prędkością auta
     val speedMs = rememberUpdatedState(((d.speed ?: gps ?: 0).toFloat() / 3.6f).coerceAtLeast(0f))
     var odo by remember { mutableFloatStateOf(0f) }
+    // 30 klatek/s wystarczy (lżej dla radia niż każda klatka ekranu)
     LaunchedEffect(Unit) {
         var last = 0L
         while (true) {
@@ -903,10 +904,10 @@ private fun AdasScene(c: SceneColors, modifier: Modifier) {
                 delay(250)
                 continue
             }
-            withFrameNanos { t ->
-                if (last != 0L) odo = (odo + v * (t - last) / 1e9f) % (DASH_PERIOD * 100f)
-                last = t
-            }
+            val t = System.nanoTime()
+            if (last != 0L) odo = (odo + v * (t - last) / 1e9f) % (DASH_PERIOD * 100f)
+            last = t
+            delay(33)
         }
     }
 

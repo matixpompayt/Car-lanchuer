@@ -2,6 +2,14 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
+## next
+Licznik – płynniej na radiu
+- Mapa na pełnym ekranie rysuje równe 30 klatek/s zamiast rwanych 40–60 (do włączenia 60 kl./s w Ustawienia → Wyświetlacz → Wirtualny licznik)
+- Auto na liczniku rysowane nad mapą w stałym miejscu – wcześniej jego pozycja szła do mapy w każdej klatce ruchu kamery
+- Na liczniku wyłączone rzeczy, które co chwilę czytały budynki z kafelków: skośne dachy z kominami i numery domów (płaskie dachy i śnieg na budynkach zostają)
+- Bez niewidocznej kropki pozycji, która animowała się w tle
+- Widok asystenta: droga rysowana 30 razy na sekundę, obroty bez animowania napisu (pasek dalej płynny)
+
 ## 2.0-beta.66 · 2026-12-21
 Śnieg według pogody
 - Zaśnieżona mapa, budynki, auto i czapy śniegu na kartach pokazują się teraz wtedy, gdy w okolicy pada albo leży śnieg (z prognozy: opad i grubość pokrywy), przez cały rok – nie tylko od 1 grudnia do 6 stycznia

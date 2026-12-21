@@ -30,6 +30,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -97,6 +98,8 @@ private class VectorHolder(ctx: Context, val chase: Boolean = false) {
         val opts = MapLibreMapOptions.createFromAttributes(ctx, null).textureMode(true)
         view = MapView(ctx, opts)
         view.onCreate(null)
+        // licznik: równe 30 klatek/s zamiast rwanych 40–60 – radio ma wtedy zapas na resztę ekranu
+        if (chase) try { view.setMaximumFps(if (Prefs.clusterSmooth.value) 60 else 30) } catch (_: Exception) {}
         view.getMapAsync { m ->
             map = m
             m.uiSettings.apply {
@@ -273,9 +276,11 @@ private class VectorHolder(ctx: Context, val chase: Boolean = false) {
                 PropertyFactory.iconSize(carScale),
             ),
         )
+        meHidden = false
         m.addOnCameraMoveListener { updateMe() }
         CarMapStyle.set3d(st, d3)
-        try {
+        // licznik: kropka pozycji niepotrzebna (auto rysuje nakładka) – bez jej animacji w każdej klatce
+        if (!chase) try {
             val lc = m.locationComponent
             lc.activateLocationComponent(
                 LocationComponentActivationOptions.builder(ctx, st)
@@ -342,16 +347,31 @@ private class VectorHolder(ctx: Context, val chase: Boolean = false) {
                     return@post
                 }
                 framesReady = true
+                if (chase) chaseCar.value = frames[0]
                 updateMe()
             }
         }
     }
+
+    /** Licznik: auto (tyłem, klatka 0) rysowane nad mapą w stałym miejscu ekranu. */
+    val chaseCar = androidx.compose.runtime.mutableStateOf<android.graphics.Bitmap?>(null)
+    /** Licznik i kamera jedzie za autem – auto rysuje nakładka zamiast warstwy mapy. */
+    val chaseOn = androidx.compose.runtime.mutableStateOf(false)
+    private var meHidden = false
 
     /** Ustawia auto na mapie: pozycja (tam gdzie kamera śledzi auto) i klatka zgodna z kierunkiem jazdy. */
     fun updateMe() {
         val m = map ?: return
         val st = style ?: return
         if (!framesReady) return
+        // licznik: kamera jedzie za autem, więc auto stoi w jednym miejscu ekranu – rysuje je nakładka.
+        // Bez tego pozycja auta szła do mapy w każdej klatce ruchu kamery (spore obciążenie radia).
+        val overlay = chase && following
+        if (overlay != meHidden) {
+            meHidden = overlay
+            try { st.getLayer(L_ME)?.setProperties(PropertyFactory.visibility(if (overlay) Property.NONE else Property.VISIBLE)) } catch (_: Exception) {}
+        }
+        if (overlay) return
         val loc = LocationRepository.location.value ?: return
         val target = if (following) m.cameraPosition.target else shown
         val lat = target?.latitude ?: loc.latitude
@@ -368,7 +388,10 @@ private class VectorHolder(ctx: Context, val chase: Boolean = false) {
     // Własne śledzenie zamiast LocationComponent: przy każdym odczycie GPS kamera płynnie
     // jedzie do auta i ZAWSZE wymusza pochylenie 3D, przybliżenie i kierunek – nic tego nie rozjedzie.
     var following = false
-        private set
+        private set(v) {
+            field = v
+            chaseOn.value = chase && v
+        }
     private var previewing = false
     private var lastFix = 0L
     private val autoReturn = Runnable { if (!following && !previewing) follow() }
@@ -739,7 +762,7 @@ fun VectorMap(modifier: Modifier, full: Boolean = false, chase: Boolean = false)
     LaunchedEffect(loc, ready) {
         val l = loc ?: return@LaunchedEffect
         if (!ready) return@LaunchedEffect
-        try { h.map?.locationComponent?.forceLocationUpdate(l) } catch (_: Exception) {}
+        if (!h.chase) try { h.map?.locationComponent?.forceLocationUpdate(l) } catch (_: Exception) {}
         h.onLocation(l)
         h.updateMe()
     }
@@ -887,9 +910,11 @@ fun VectorMap(modifier: Modifier, full: Boolean = false, chase: Boolean = false)
             { try { h.map?.locationComponent?.lastKnownLocation?.let { org.maplibre.android.geometry.LatLng(it.latitude, it.longitude) } } catch (_: Exception) { null } },
             Modifier.fillMaxSize(),
         )
-        HouseNumbersOverlay(if (ready) h.map else null, if (ready) h.style else null, houseNums && is3d, CarColors.isLight, Modifier.fillMaxSize())
+        // licznik: bez numerów domów i skośnych dachów – co chwilę czytały budynki z kafelków (przycięcia na radiu)
+        HouseNumbersOverlay(if (ready) h.map else null, if (ready) h.style else null, houseNums && is3d && !chase, CarColors.isLight, Modifier.fillMaxSize())
         // skośne dachy, kominy, attyki (dla „budynków jak prawdziwe”; na radiu mniej budynków naraz)
-        BuildingRoofsOverlay(if (ready) h.map else null, if (ready) h.style else null, realBld && is3d, 350)
+        BuildingRoofsOverlay(if (ready) h.map else null, if (ready) h.style else null, realBld && is3d && !chase, 350)
+        if (chase) ChaseCarOverlay(h)
         // zima: sanie Mikołaja co kilka minut
         SleighOverlay(Modifier.matchParentSize())
         // na pełnym ekranie przyciski są w układzie licznika (ClusterMap)
@@ -932,5 +957,27 @@ fun VectorMap(modifier: Modifier, full: Boolean = false, chase: Boolean = false)
                 contentAlignment = Alignment.Center,
             ) { Icon(Icons.Rounded.MyLocation, "Moja pozycja", tint = CarColors.Text, modifier = Modifier.size(26.dp)) }
         }
+    }
+}
+
+/** Licznik: auto nad mapą w punkcie, za którym jedzie kamera (środek w poziomie, wysokość z ustawień auta). */
+@Composable
+private fun ChaseCarOverlay(h: VectorHolder) {
+    val on by h.chaseOn
+    val bmp by h.chaseCar
+    val b = bmp ?: return
+    if (!on) return
+    val img = remember(b) { b.asImageBitmap() }
+    val carY = TeslaLayout.get("car").y
+    androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+        val w = img.width * h.carScale
+        val hh = img.height * h.carScale
+        val p = (2f * carY - 1f).coerceIn(0f, 0.9f)
+        val cy = size.height * (1f + p) / 2f
+        drawImage(
+            img,
+            dstOffset = androidx.compose.ui.unit.IntOffset((size.width / 2f - w / 2f).toInt(), (cy - hh / 2f).toInt()),
+            dstSize = androidx.compose.ui.unit.IntSize(w.toInt(), hh.toInt()),
+        )
     }
 }

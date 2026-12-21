@@ -682,6 +682,12 @@ private fun LazyListScope.displayPage() {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 ClusterView.NAMES.forEach { (k, n) -> CarChip(n, view == k, { Prefs.setClusterView(k) }) }
             }
+            val smooth by Prefs.clusterSmooth.collectAsState()
+            SettingRow(
+                "Płynniejsza mapa na liczniku (60 kl./s)",
+                "Wyłączone: równe 30 klatek/s – radio nie przycina. Zmiana po ponownym otwarciu pełnego ekranu",
+                onClick = { Prefs.setClusterSmooth(!smooth) },
+            ) { CarSwitch(smooth) }
             SettingRow(
                 "Dopasowanie obrazu do licznika",
                 "Mapa na pełnym ekranie (przycisk w rogu mapy) ściśnięta tak, żeby na liczniku wyglądała normalnie – na radiu będzie węższa",

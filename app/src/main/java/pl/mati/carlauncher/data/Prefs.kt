@@ -160,6 +160,8 @@ object Prefs {
     val clusterUiScale = MutableStateFlow(1.5f)
     /** Widok licznika na mapie pełnoekranowej: auto, nav (mapa 3D), adas (asystent), classic (własny układ). */
     val clusterView = MutableStateFlow("auto")
+    /** Licznik: mapa 60 klatek/s (domyślnie 30 – lżej dla radia). */
+    val clusterSmooth = MutableStateFlow(false)
     /** Ikona auta na mapie: typ nadwozia i kolor lakieru. */
     val carBody = MutableStateFlow("minivan")
     val carPaint = MutableStateFlow(0xFFC3C8CF.toInt())
@@ -264,6 +266,7 @@ object Prefs {
         clusterStretch.value = p.getFloat("cluster_stretch", 1f)
         clusterUiScale.value = p.getFloat("cluster_ui", 1.5f)
         clusterView.value = p.getString("cluster_view", "auto") ?: "auto"
+        clusterSmooth.value = p.getBoolean("cluster_smooth", false)
         carBody.value = p.getString("car_body", "minivan") ?: "minivan"
         carPaint.value = p.getInt("car_paint", 0xFFC3C8CF.toInt())
         speedLimits.value = p.getBoolean("speed_limits", true)
@@ -360,6 +363,7 @@ object Prefs {
         edit { putFloat("cluster_stretch", r) }
     }
     fun setClusterView(v: String) { clusterView.value = v; edit { putString("cluster_view", v) } }
+    fun setClusterSmooth(v: Boolean) { clusterSmooth.value = v; edit { putBoolean("cluster_smooth", v) } }
     fun setClusterUiScale(v: Float) {
         val r = Math.round(v.coerceIn(1f, 2.5f) * 10) / 10f
         clusterUiScale.value = r
