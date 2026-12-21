@@ -228,7 +228,8 @@ fun TeslaCluster() {
     val editing by TeslaLayout.editing.collectAsState()
     remember { TeslaLayout.load(); 0 }
     val light = CarColors.isLight
-    val scene = remember(light) { SceneColors(light) }
+    val snowy by Winter.snowy.collectAsState()
+    val scene = remember(light, snowy) { SceneColors(light, snowy) }
     // przyciski: na chwilę po otwarciu, potem po dotknięciu ekranu (licznik ma być czysty)
     var taps by remember { mutableIntStateOf(0) }
     var controls by remember { mutableStateOf(true) }
@@ -253,8 +254,9 @@ fun TeslaCluster() {
     }
 }
 
-private fun Modifier.cluCard(shape: Shape = RoundedCornerShape(26.dp)): Modifier =
-    this.clip(shape).background(CarColors.Panel.copy(alpha = 0.93f))
+/** Karta licznika; gdy w okolicy jest śnieg – z czapą śniegu na górze (jak karty na ekranie głównym). */
+private fun Modifier.cluCard(shape: Shape = RoundedCornerShape(26.dp), cap: Dp = 26.dp): Modifier =
+    this.snowCap(cap).clip(shape).background(CarColors.Panel.copy(alpha = 0.93f))
 
 /** Zastępczy element w trybie ustawiania (gdy np. nic nie gra albo nie ma trasy). */
 @Composable
@@ -554,7 +556,7 @@ private fun EtaPill(modifier: Modifier) {
     val remS = p?.remainingS ?: route.durationS
     val jam = rememberTrafficDelay(route.id)
     Row(
-        modifier.cluCard(RoundedCornerShape(50)).padding(horizontal = 26.dp, vertical = 12.dp),
+        modifier.cluCard(RoundedCornerShape(50), 32.dp).padding(horizontal = 26.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -608,7 +610,7 @@ private fun AdasStatusPill() {
     }
     val near = st != null && st.leadM != null && (st.headway ?: 9f) < 1.5f
     Row(
-        Modifier.cluCard(RoundedCornerShape(50)).padding(horizontal = 24.dp, vertical = 12.dp),
+        Modifier.cluCard(RoundedCornerShape(50), 32.dp).padding(horizontal = 24.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -733,7 +735,7 @@ private fun ControlsBar(adasView: Boolean, onTouch: () -> Unit) {
     val voice by Prefs.navVoice.collectAsState()
     val pref by Prefs.clusterView.collectAsState()
     Row(
-        Modifier.cluCard(RoundedCornerShape(50)).padding(horizontal = 18.dp, vertical = 12.dp),
+        Modifier.cluCard(RoundedCornerShape(50), 32.dp).padding(horizontal = 18.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -761,10 +763,18 @@ private fun ControlsBar(adasView: Boolean, onTouch: () -> Unit) {
 // widok asystenta: droga w perspektywie (jak w Tesli)
 // ---------------------------------------------------------------------------------------------
 
-private class SceneColors(light: Boolean) {
+private class SceneColors(light: Boolean, val snow: Boolean = false) {
     val skyTop = if (light) Color(0xFFF3F5F7) else Color(0xFF05080C)
     val skyLow = if (light) Color(0xFFE3E8ED) else Color(0xFF0B1118)
-    val ground = if (light) Color(0xFFD9DFE5) else Color(0xFF0D141C)
+    // śnieg w okolicy (z pogody): białe pobocza i zaspy wzdłuż drogi
+    val ground = when {
+        snow && light -> Color(0xFFF5F8FB)
+        snow -> Color(0xFF2B3644)
+        light -> Color(0xFFD9DFE5)
+        else -> Color(0xFF0D141C)
+    }
+    val bank = if (light) Color(0xFFFFFFFF) else Color(0xFF8E9DAF)
+    val slush = if (light) Color(0xFFE6EBF0) else Color(0xFF3A4656)
     val roadFar = if (light) Color(0xFFCDD4DB) else Color(0xFF151C25)
     val roadNear = if (light) Color(0xFFB8C1CA) else Color(0xFF232C37)
     val edge = if (light) Color(0xFFF8FAFC) else Color(0xFF6B7888)
@@ -903,7 +913,7 @@ private fun AdasScene(c: SceneColors, modifier: Modifier) {
     // auta 3D z tego samego modelu co na mapie (twoje – typ i kolor z ustawień)
     val body by Prefs.carBody.collectAsState()
     val paint by Prefs.carPaint.collectAsState()
-    val winter by Winter.active.collectAsState()
+    val winter by Winter.snowy.collectAsState()
     val ego by produceState<ImageBitmap?>(null, body, paint, winter) {
         value = withContext(Dispatchers.Default) {
             try {
@@ -952,6 +962,17 @@ private fun AdasScene(c: SceneColors, modifier: Modifier) {
                 p.ribbon(-ROAD_EDGE - 0.4f, ROAD_EDGE + 0.4f, Z_NEAR, Z_FAR, 40),
                 Brush.verticalGradient(listOf(c.roadFar, c.roadNear), startY = p.py(Z_FAR), endY = size.height),
             )
+            // śnieg: zaspy za krawędzią jezdni i rozjeżdżony śnieg przy krawężniku
+            if (c.snow) {
+                for (sgn in listOf(-1f, 1f)) {
+                    val a = sgn * (ROAD_EDGE + 0.35f)
+                    val b = sgn * (ROAD_EDGE + 2.6f)
+                    drawPath(p.ribbon(minOf(a, b), maxOf(a, b), Z_NEAR, Z_FAR, 32), c.bank)
+                    val s1 = sgn * (ROAD_EDGE + 0.3f)
+                    val s2 = sgn * (ROAD_EDGE - 0.7f)
+                    drawPath(p.ribbon(minOf(s1, s2), maxOf(s1, s2), Z_NEAR, Z_FAR, 32), c.slush.copy(alpha = 0.75f))
+                }
+            }
             // twój pas podświetlony (do auta przed tobą)
             if (live) {
                 val zEnd = if (leadA > 0.5f) EGO_Z + CAR_L + lead else 140f

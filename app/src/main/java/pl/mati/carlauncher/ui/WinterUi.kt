@@ -205,7 +205,8 @@ fun SnowOverlay() {
  * Wstawiać PRZED `clip` – śnieg wystaje nad kartę. [radius] – zaokrąglenie rogów karty.
  */
 fun Modifier.snowCap(radius: Dp = 24.dp, height: Dp = 9.dp): Modifier = composed {
-    val on by Winter.active.collectAsState()
+    // tylko gdy w okolicy pada albo leży śnieg (z pogody)
+    val on by Winter.snowy.collectAsState()
     if (!on) this else this.drawWithCache {
         val h = height.toPx()
         val w = size.width

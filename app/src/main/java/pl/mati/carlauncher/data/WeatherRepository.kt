@@ -21,6 +21,10 @@ object WeatherRepository {
     /** Kod pogody WMO (0 bezchmurnie, 61 deszcz, 71 śnieg, 95 burza…) – do efektów pogody na ekranie. */
     val code = MutableStateFlow<Int?>(null)
     val isDay = MutableStateFlow(true)
+    /** Śnieg leżący w okolicy (cm, z modelu pogody); null – model go nie podaje. */
+    val snowDepthCm = MutableStateFlow<Float?>(null)
+    /** Teraz pada śnieg (kod pogody albo opad śniegu). */
+    val snowing = MutableStateFlow(false)
 
     private var job: Job? = null
 
@@ -39,7 +43,7 @@ object WeatherRepository {
         val url = URL(
             String.format(
                 Locale.US,
-                "https://api.open-meteo.com/v1/forecast?latitude=%.3f&longitude=%.3f&current=temperature_2m,weather_code,is_day",
+                "https://api.open-meteo.com/v1/forecast?latitude=%.3f&longitude=%.3f&current=temperature_2m,weather_code,is_day,snow_depth,snowfall",
                 lat, lon,
             ),
         )
@@ -52,6 +56,11 @@ object WeatherRepository {
             temperature.value = cur.getDouble("temperature_2m").roundToInt()
             code.value = if (cur.has("weather_code")) cur.optInt("weather_code") else null
             isDay.value = cur.optInt("is_day", 1) == 1
+            snowDepthCm.value = if (cur.has("snow_depth") && !cur.isNull("snow_depth")) (cur.getDouble("snow_depth") * 100).toFloat() else null
+            val fall = cur.optDouble("snowfall", 0.0).takeIf { !it.isNaN() } ?: 0.0
+            val c = code.value
+            snowing.value = fall > 0.0 || (c != null && (c in 71..77 || c == 85 || c == 86))
+            Winter.updateSnow()
         } finally {
             c.disconnect()
         }

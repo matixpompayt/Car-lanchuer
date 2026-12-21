@@ -8,7 +8,42 @@ import java.util.Calendar
  * Przełącznik w ustawieniach: Auto (1 grudnia – 6 stycznia), Zawsze, Wyłączony.
  */
 object Winter {
+    /** Świąteczny event z kalendarza: lampki, sanie, odliczanie, fajerwerki. */
     val active = MutableStateFlow(false)
+    /**
+     * Śnieg w okolicy – z pogody, przez cały rok: pada albo leży (≥ 1 cm). Zaśnieżona mapa i budynki,
+     * śnieg na aucie i czapy śniegu na kartach. „Zawsze” – zawsze, „Wyłączona” – nigdy.
+     */
+    val snowy = MutableStateFlow(Prefs.store?.getBoolean("snowy_last", false) ?: false)
+    /** Kiedy ostatnio padało (ms) – po opadach śnieg leży jeszcze kilka godzin, nawet gdy model nie podaje grubości. */
+    private var lastFall = 0L
+
+    fun computeSnowy(): Boolean = when (Prefs.winter.value) {
+        "on" -> true
+        "off" -> false
+        else -> {
+            val w = WeatherRepository
+            if (w.temperature.value == null) {
+                snowy.value // pogoda jeszcze niewczytana – zostaje ostatni stan
+            } else {
+                val now = System.currentTimeMillis()
+                if (w.snowing.value) lastFall = now
+                val depth = w.snowDepthCm.value
+                // histereza: znika dopiero przy < 0,5 cm, żeby nie mrugało
+                val lying = depth != null && depth >= (if (snowy.value) 0.5f else 1f)
+                val afterFall = lastFall > 0 && now - lastFall < 3 * 3_600_000L && (w.temperature.value ?: 0) <= 4
+                w.snowing.value || lying || afterFall
+            }
+        }
+    }
+
+    fun updateSnow() {
+        val v = computeSnowy()
+        if (v != snowy.value) {
+            snowy.value = v
+            Prefs.store?.edit()?.putBoolean("snowy_last", v)?.apply()
+        }
+    }
     /** Pokaz petard i fajerwerków (Nowy Rok albo podgląd z ustawień): do kiedy (ms). */
     val fireworksUntil = MutableStateFlow(0L)
     /** Sanie nad mapą: zwiększ, żeby puścić od razu (z ustawień). */
@@ -35,6 +70,7 @@ object Winter {
     fun tick() {
         val c = Calendar.getInstance()
         active.value = compute(c)
+        updateSnow()
         val y = c.get(Calendar.YEAR)
         // y ≥ 2027: radio po starcie bywa ze złą datą, zanim złapie czas z GPS / sieci
         if (Prefs.winter.value != "off" && Events.enabled("nowy-rok") && y >= 2027 && c.get(Calendar.MONTH) == Calendar.JANUARY &&

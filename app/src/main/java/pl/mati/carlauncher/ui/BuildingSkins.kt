@@ -120,9 +120,11 @@ object BuildingSkins {
             Expression.gt(H, Expression.literal(45)), Expression.literal(1.2),
             Expression.literal(0.6),
         )
+        // śnieg: grubsza biała czapa – z niskiej kamery widać ją jako biały pas na górze budynku
+        val snowCap = if (pl.mati.carlauncher.data.Winter.snowy.value) Expression.sum(capH, Expression.literal(0.5)) else capH
         val roofs = FillExtrusionLayer("$prefix-roofs", src).withSourceLayer("building").withProperties(
             PropertyFactory.fillExtrusionColor(roofColor),
-            PropertyFactory.fillExtrusionHeight(grow(Expression.sum(H, capH))),
+            PropertyFactory.fillExtrusionHeight(grow(Expression.sum(H, snowCap))),
             PropertyFactory.fillExtrusionBase(grow(H)),
             PropertyFactory.fillExtrusionOpacity(1f),
             PropertyFactory.fillExtrusionVerticalGradient(false),
@@ -134,11 +136,11 @@ object BuildingSkins {
     /** Dachy: 6 dla domów, 3 płaskie, 2 wieżowce. */
     internal fun roofColors(miami: Boolean, light: Boolean): IntArray = when {
         // zima: dachy pod śniegiem (lekko różne odcienie, żeby było widać kształty)
-        pl.mati.carlauncher.data.Winter.active.value && light -> longArrayOf(
+        pl.mati.carlauncher.data.Winter.snowy.value && light -> longArrayOf(
             0xFFF7F9FC, 0xFFEEF2F7, 0xFFF3F6FA, 0xFFE9EEF4, 0xFFF5F8FB, 0xFFECF0F5,
             0xFFF1F4F8, 0xFFE6EBF1, 0xFFDDE4EB, 0xFFE2E8EF, 0xFFEAEFF4,
         )
-        pl.mati.carlauncher.data.Winter.active.value -> longArrayOf(
+        pl.mati.carlauncher.data.Winter.snowy.value -> longArrayOf(
             0xFFB9C6D4, 0xFFAEBCCB, 0xFFB4C1CF, 0xFFA7B5C5, 0xFFBCC8D5, 0xFFAAB8C7,
             0xFF9FAEBF, 0xFF97A7B9, 0xFF8FA0B3, 0xFF94A5B8, 0xFF9AAABC,
         )

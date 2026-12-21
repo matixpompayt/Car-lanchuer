@@ -436,13 +436,25 @@ private fun LazyListScope.lookPage() {
     item {
         val mode by Prefs.winter.collectAsState()
         val on by pl.mati.carlauncher.data.Winter.active.collectAsState()
+        val snowy by pl.mati.carlauncher.data.Winter.snowy.collectAsState()
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                "Zaśnieżona mapa i auto, lampki, sanie Mikołaja. Szron w rogach przy 0 °C i mrozie (zetrzyj palcem). " +
+                "Śnieg na mapie, budynkach, aucie i kartach – według pogody: gdy w okolicy pada albo leży śnieg (cały rok). " +
+                    "Lampki i sanie Mikołaja od 1 grudnia do 6 stycznia. Szron w rogach przy 0 °C i mrozie (zetrzyj palcem). " +
                     "Petardy i fajerwerki w Nowy Rok – raz: o północy albo przy pierwszym włączeniu radia po 1 stycznia" +
-                    if (on) " – teraz włączone" else "",
+                    if (on) " – lampki teraz włączone" else "",
                 fontSize = 16.sp, color = CarColors.Muted,
             )
+            run {
+                val depth by pl.mati.carlauncher.data.WeatherRepository.snowDepthCm.collectAsState()
+                val falling by pl.mati.carlauncher.data.WeatherRepository.snowing.collectAsState()
+                Text(
+                    "Śnieg w okolicy: " + (if (falling) "pada" else "nie pada") + " · leży " +
+                        (depth?.let { String.format(PL, "%.0f cm", it) } ?: "brak danych") + " – " +
+                        if (snowy) "mapa w śniegu" else "mapa bez śniegu",
+                    fontSize = 16.sp, color = CarColors.Muted,
+                )
+            }
             run {
                 val w by pl.mati.carlauncher.data.WeatherRepository.temperature.collectAsState()
                 val d by pl.mati.carlauncher.data.Vehicle.data.collectAsState()
@@ -455,7 +467,7 @@ private fun LazyListScope.lookPage() {
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                CarChip("Auto (1.12 – 6.01)", mode == "auto", { Prefs.setWinter("auto"); pl.mati.carlauncher.data.Winter.tick() })
+                CarChip("Auto (śnieg wg pogody)", mode == "auto", { Prefs.setWinter("auto"); pl.mati.carlauncher.data.Winter.tick() })
                 CarChip("Zawsze", mode == "on", { Prefs.setWinter("on"); pl.mati.carlauncher.data.Winter.tick() })
                 CarChip("Wyłączona", mode == "off", { Prefs.setWinter("off"); pl.mati.carlauncher.data.Winter.tick() })
             }

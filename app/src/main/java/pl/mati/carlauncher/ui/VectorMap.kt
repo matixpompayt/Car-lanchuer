@@ -330,7 +330,7 @@ private class VectorHolder(ctx: Context, val chase: Boolean = false) {
         if (renderer.isShutdown) return
         renderer.execute {
             // zima: śnieg na dachu, masce i klapie
-            val faces = Model3D.car(body, paint).let { if (pl.mati.carlauncher.data.Winter.active.value) Model3D.snowy(it) else it }
+            val faces = Model3D.car(body, paint).let { if (pl.mati.carlauncher.data.Winter.snowy.value) Model3D.snowy(it) else it }
             val frames = (0 until 36).map { i -> Model3D.carIcon(body, paint, i * 10.0, elev, size, faces) }
             main.post {
                 // mapa zamknięta / nowy styl w trakcie renderowania – te klatki już niepotrzebne
@@ -763,7 +763,8 @@ fun VectorMap(modifier: Modifier, full: Boolean = false, chase: Boolean = false)
     // ikona auta: typ nadwozia i kolor
     val carBody by Prefs.carBody.collectAsState()
     val carPaint by Prefs.carPaint.collectAsState()
-    val winter by pl.mati.carlauncher.data.Winter.active.collectAsState()
+    // śnieg w okolicy (z pogody): zaśnieżona mapa, budynki i auto
+    val winter by pl.mati.carlauncher.data.Winter.snowy.collectAsState()
     LaunchedEffect(carBody, carPaint, is3d, ready, winter) {
         if (ready) h.renderCar()
     }

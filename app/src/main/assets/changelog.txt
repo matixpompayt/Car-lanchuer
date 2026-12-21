@@ -2,6 +2,15 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
+## next
+Śnieg według pogody
+- Zaśnieżona mapa, budynki, auto i czapy śniegu na kartach pokazują się teraz wtedy, gdy w okolicy pada albo leży śnieg (z prognozy: opad i grubość pokrywy), przez cały rok – nie tylko od 1 grudnia do 6 stycznia
+- Po opadach śnieg zostaje jeszcze kilka godzin (chyba że jest powyżej 4 °C); gdy leży – do stopnienia
+- Budynki w śniegu lepiej widać przy niskiej kamerze 3D: grubsza biała czapa na dachach (widoczna z boku), białe attyki; zwykłe bryły też dostały śnieg na dachu
+- Licznik: karty z czapami śniegu, a w widoku asystenta białe pobocza z zaspami i rozjeżdżony śnieg przy krawężniku
+- Lampki i sanie Mikołaja dalej z kalendarza (1.12 – 6.01); w Ustawienia → Zima widać, czy pada i ile śniegu leży
+- „Zawsze” – śnieg zawsze, „Wyłączona” – bez śniegu i świąt
+
 ## 2.0-beta.65 · 2026-12-20
 Licznik – elementy do przestawiania
 - Nowy licznik (mapa 3D i asystent): każdy element można przeciągnąć palcem, powiększyć, zmniejszyć albo ukryć – godzina, prędkość, bieg i silnik, manewr / ADAS, muzyka, asystent / ta jazda, przyjazd

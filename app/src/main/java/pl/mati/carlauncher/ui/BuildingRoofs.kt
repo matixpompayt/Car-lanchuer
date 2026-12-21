@@ -51,6 +51,9 @@ object BuildingRoofs {
             Expression.stop(1, col(1)), Expression.stop(2, col(2)), Expression.stop(3, col(3)), Expression.stop(4, col(4)), Expression.stop(5, col(5)),
         )
         val (chimney, parapet, box) = when {
+            // śnieg: attyki i nadbudówki też białe
+            pl.mati.carlauncher.data.Winter.snowy.value && light -> Triple(0xFF9A4E3E, 0xFFEEF2F7, 0xFFF3F6FA)
+            pl.mati.carlauncher.data.Winter.snowy.value -> Triple(0xFF4A2E2A, 0xFFAEBCCB, 0xFFB4C1CF)
             miami && light -> Triple(0xFFC9786A, 0xFFEADCEB, 0xFFF0E4EE)
             miami -> Triple(0xFF6A3A48, 0xFF4E3E66, 0xFF5A4A72)
             light -> Triple(0xFF9A4E3E, 0xFFC4C8CD, 0xFFD3D6DA)

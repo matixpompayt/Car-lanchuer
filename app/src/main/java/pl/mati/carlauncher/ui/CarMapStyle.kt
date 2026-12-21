@@ -387,7 +387,8 @@ object CarMapStyle {
     }
 
     private fun realBuildings() = pl.mati.carlauncher.data.Prefs.mapRealBuildings.value
-    private fun winter() = pl.mati.carlauncher.data.Winter.active.value
+    /** Śnieg w okolicy (z pogody) – zaśnieżona mapa i budynki. */
+    private fun winter() = pl.mati.carlauncher.data.Winter.snowy.value
     private fun miami() = pl.mati.carlauncher.data.Prefs.mapTheme.value == THEME_MIAMI
 
     /** Prefiks warstw budynków dla stylu, pory dnia i rodzaju (realistyczne / bryły). */
@@ -397,6 +398,7 @@ object CarMapStyle {
     /** Warstwy budynków: realistyczne (ściany z oknami, sklepy, dachy) albo jedna bryła w kolorze. */
     private fun buildingLayers(style: Style, prefix: String, src: String, light: Boolean): List<FillExtrusionLayer> =
         if (realBuildings()) BuildingSkins.layers(style, prefix, src, miami(), light)
+        else if (winter()) listOf(buildingsLayer(prefix, src, light), snowRoofLayer("$prefix-snow", src, light))
         else listOf(buildingsLayer(prefix, src, light))
 
     /**
@@ -434,6 +436,26 @@ object CarMapStyle {
                 PropertyFactory.fillExtrusionBase(base),
                 PropertyFactory.fillExtrusionOpacity(0.92f),
                 PropertyFactory.fillExtrusionVerticalGradient(true),
+            )
+        layer.minZoom = 14f
+        return layer
+    }
+
+    /** Bryły w śniegu: biała czapa na dachu (widać ją też z boku, przy niskiej kamerze). */
+    private fun snowRoofLayer(id: String, src: String, light: Boolean): FillExtrusionLayer {
+        val height = Expression.coalesce(Expression.get("render_height"), Expression.literal(6))
+        val layer = FillExtrusionLayer(id, src)
+            .withSourceLayer("building")
+            .withProperties(
+                PropertyFactory.fillExtrusionColor(Color.parseColor(if (light) "#F6F9FC" else "#AFBDCC")),
+                PropertyFactory.fillExtrusionHeight(
+                    Expression.interpolate(Expression.linear(), Expression.zoom(), Expression.stop(14, 0), Expression.stop(15.5, Expression.sum(height, Expression.literal(0.7)))),
+                ),
+                PropertyFactory.fillExtrusionBase(
+                    Expression.interpolate(Expression.linear(), Expression.zoom(), Expression.stop(14, 0), Expression.stop(15.5, height)),
+                ),
+                PropertyFactory.fillExtrusionOpacity(0.95f),
+                PropertyFactory.fillExtrusionVerticalGradient(false),
             )
         layer.minZoom = 14f
         return layer
