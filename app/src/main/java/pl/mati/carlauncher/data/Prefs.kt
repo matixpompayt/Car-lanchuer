@@ -144,6 +144,8 @@ object Prefs {
     val mapHeadingUp = MutableStateFlow(true)
     /** Przyciąganie pozycji auta do drogi na mapie. */
     val mapSnap = MutableStateFlow(true)
+    /** Kamera adaptacyjna: oddala się przed skrętem (bardziej na dużych skrzyżowaniach), mniej pochylona, budynki półprzezroczyste. */
+    val mapAdaptive = MutableStateFlow(true)
     /** Światła, STOP, ustąp, przejścia, przejazdy, fotoradary na mapie (OSM). */
     val mapSigns = MutableStateFlow(true)
     val turboTimer = MutableStateFlow(true)
@@ -159,7 +161,7 @@ object Prefs {
     /** Powiększenie przycisków i napisów na mapie pełnoekranowej (licznik). */
     val clusterUiScale = MutableStateFlow(1.5f)
     /** Widok licznika na mapie pełnoekranowej: auto, nav (mapa 3D), adas (asystent), classic (własny układ). */
-    val clusterView = MutableStateFlow("auto")
+    val clusterView = MutableStateFlow("classic")
     /** Licznik: mapa 60 klatek/s (domyślnie 30 – lżej dla radia). */
     val clusterSmooth = MutableStateFlow(false)
     /** Rozdzielczość mapy na liczniku w % (100 = 1920 × 720, budynki wg mapy; mniej = mniejszy obraz i proste bryły). */
@@ -259,6 +261,7 @@ object Prefs {
         mapRealBuildings.value = p.getBoolean("map_real_bld", true)
         mapHeadingUp.value = p.getBoolean("map_heading_up", true)
         mapSnap.value = p.getBoolean("map_snap", true)
+        mapAdaptive.value = p.getBoolean("map_adaptive", true)
         mapSigns.value = p.getBoolean("map_signs", true)
         turboTimer.value = p.getBoolean("turbo_timer", true)
         navEngine.value = p.getString("nav_engine", "caros") ?: "caros"
@@ -267,7 +270,8 @@ object Prefs {
         shareLive.value = p.getBoolean("share_live", true)
         clusterStretch.value = p.getFloat("cluster_stretch", 1f)
         clusterUiScale.value = p.getFloat("cluster_ui", 1.5f)
-        clusterView.value = p.getString("cluster_view", "auto") ?: "auto"
+        // zostały dwa widoki: klasyczny i asystent (dawne „auto” i „mapa 3D” → klasyczny)
+        clusterView.value = p.getString("cluster_view", "classic").let { if (it == "adas") "adas" else "classic" }
         clusterSmooth.value = p.getBoolean("cluster_smooth", false)
         clusterRes.value = p.getInt("cluster_res", if (p.getString("cluster_quality", null) == "high") 100 else 50)
         carBody.value = p.getString("car_body", "minivan") ?: "minivan"
@@ -379,6 +383,7 @@ object Prefs {
     fun setMapSigns(v: Boolean) { mapSigns.value = v; edit { putBoolean("map_signs", v) } }
     fun setTurboTimer(v: Boolean) { turboTimer.value = v; edit { putBoolean("turbo_timer", v) } }
     fun setMapSnap(v: Boolean) { mapSnap.value = v; edit { putBoolean("map_snap", v) } }
+    fun setMapAdaptive(v: Boolean) { mapAdaptive.value = v; edit { putBoolean("map_adaptive", v) } }
     fun setMapHeadingUp(v: Boolean) { mapHeadingUp.value = v; edit { putBoolean("map_heading_up", v) } }
     fun setThemeMode(v: String) { themeMode.value = v; edit { putString("theme_mode", v) } }
     fun setBriDay(v: Int) { briDay.value = v; edit { putInt("bri_day", v) } }

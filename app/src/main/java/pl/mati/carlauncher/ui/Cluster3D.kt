@@ -115,12 +115,10 @@ import kotlin.math.roundToInt
  * Po bokach zawsze: prędkość, ograniczenie, bieg, obroty, temperatury; muzyka; manewr i przyjazd.
  */
 object ClusterView {
-    const val AUTO = "auto"
-    const val NAV = "nav"
     const val ADAS = "adas"
     const val CLASSIC = "classic"
-    val NAMES = listOf(AUTO to "Automatycznie", NAV to "Mapa 3D", ADAS to "Asystent", CLASSIC to "Klasyczny")
-    val SHORT = listOf(AUTO to "Auto", NAV to "Mapa 3D", ADAS to "Asystent", CLASSIC to "Klasyczny")
+    val NAMES = listOf(CLASSIC to "Klasyczny", ADAS to "Asystent")
+    val SHORT = NAMES
 }
 
 /** Układ licznika jest projektowany na wysokość 720 (szerokość 1920) – jednostki dp = piksele projektu. */
@@ -215,14 +213,8 @@ private val SAMPLE_GUIDE = Guidance.State(
 
 @Composable
 fun TeslaCluster() {
-    val pref by Prefs.clusterView.collectAsState()
-    val route by RouteRepository.route.collectAsState()
-    val adas = adasOn()
-    val adasView = when (pref) {
-        ClusterView.ADAS -> true
-        ClusterView.NAV -> false
-        else -> route == null && adas
-    }
+    // nowy licznik to już tylko widok asystenta (mapa jest w widoku klasycznym)
+    val adasView = true
     val ui by Prefs.clusterUiScale.collectAsState()
     val editing by TeslaLayout.editing.collectAsState()
     remember { TeslaLayout.load(); 0 }
@@ -240,17 +232,6 @@ fun TeslaCluster() {
     val shade = if (adasView) scene.skyLow else CarColors.MapBg
     BoxWithConstraints(Modifier.fillMaxSize().background(shade)) {
         val unit = (constraints.maxHeight / CLU_H * (ui / 1.5f)).coerceAtLeast(0.3f)
-        if (!adasView) {
-            // jakość: mniejszy obraz mapy (powiększany) i proste bryły budynków – płynniej na radiu
-            val res by Prefs.clusterRes.collectAsState()
-            androidx.compose.runtime.key(res) {
-                VectorMap(
-                    Modifier.fillMaxSize(), full = true, chase = true,
-                    renderScale = (res / 100f).coerceIn(0.3f, 1f),
-                    plainBuildings = res < 100,
-                )
-            }
-        }
         CompositionLocalProvider(LocalDensity provides Density(unit, 1f)) {
             if (adasView) AdasScene(scene, Modifier.fillMaxSize())
             if (!editing) Box(

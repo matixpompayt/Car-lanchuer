@@ -396,6 +396,15 @@ private fun LazyListScope.lookPage() {
         SettingRow("Znaki na mapie", "Sygnalizacja świetlna, STOP, ustąp pierwszeństwa, przejścia, przejazdy kolejowe, fotoradary (OpenStreetMap)", onClick = { Prefs.setMapSigns(!v) }) { CarSwitch(v) }
     }
     item {
+        val v by Prefs.mapAdaptive.collectAsState()
+        SettingRow(
+            "Kamera adaptacyjna",
+            "Przybliżenie od prędkości; przed skrętem kamera się oddala, żeby było widać, gdzie skręcić – na dużych skrzyżowaniach i rondach bardziej, " +
+                "mniej pochylona i z półprzezroczystymi budynkami. Po manewrze wraca",
+            onClick = { Prefs.setMapAdaptive(!v) },
+        ) { CarSwitch(v) }
+    }
+    item {
         val v by Prefs.mapSnap.collectAsState()
         SettingRow("Auto zawsze na drodze", "Wygładza pozycję GPS: przyciąga auto do najbliższej drogi i nie pływa na postoju", onClick = { Prefs.setMapSnap(!v) }) { CarSwitch(v) }
     }
@@ -673,10 +682,8 @@ private fun LazyListScope.displayPage() {
             SettingRow(
                 "Widok licznika",
                 when (view) {
-                    ClusterView.NAV -> "Mapa 3D: kamera za autem, świecąca trasa; po bokach prędkość, bieg, muzyka"
                     ClusterView.ADAS -> "Asystent: droga z pasami z ADAS i autem przed tobą (jak w Tesli)"
-                    ClusterView.CLASSIC -> "Klasyczny: mapa i elementy ustawiane palcem"
-                    else -> "Automatycznie: z trasą mapa 3D, bez trasy widok asystenta (gdy jest ADAS)"
+                    else -> "Klasyczny: mapa, auto i elementy ustawiane palcem"
                 },
             )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

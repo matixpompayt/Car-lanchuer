@@ -34,6 +34,8 @@ object Guidance {
         val angle: Double? = null,
         /** Pasy ruchu przed manewrem (od lewej), gdy są w OpenStreetMap. */
         val lanes: List<Lane>? = null,
+        /** Ile dróg schodzi się na skrzyżowaniu manewru (z OSRM). */
+        val arms: Int = 0,
     )
 
     /**
@@ -57,6 +59,11 @@ object Guidance {
         val thenAngle: Double? = null,
         /** Pasy ruchu do pokazania pod banerem (null = brak / jeszcze za daleko). */
         val lanes: List<Lane>? = null,
+        /** Miejsce manewru. */
+        val lat: Double = 0.0,
+        val lon: Double = 0.0,
+        /** Większe skrzyżowanie (rondo, dużo dróg lub pasów, zjazd) – kamera oddala się bardziej. */
+        val big: Boolean = false,
     )
 
     val state = MutableStateFlow<State?>(null)
@@ -107,6 +114,7 @@ object Guidance {
                     alongM = cum[idx],
                     angle = if (m.optString("type") in setOf("roundabout", "rotary", "roundabout turn")) roundaboutAngle(s, m) else null,
                     lanes = try { parseLanes(s, m.optString("modifier").ifBlank { null }) } catch (_: Exception) { null },
+                    arms = s.optJSONArray("intersections")?.optJSONObject(0)?.optJSONArray("bearings")?.length() ?: 0,
                 )
             }
         }
@@ -252,6 +260,13 @@ object Guidance {
     private val ORD = listOf("", "pierwszym", "drugim", "trzecim", "czwartym", "piątym", "szóstym", "siódmym", "ósmym")
 
     /** Czy manewr wymaga komunikatu (jazda prosto / zmiana nazwy ulicy – nie). */
+    /** Większe skrzyżowanie: rondo, 5+ dróg, 3+ pasy, 4 drogi z kilkoma pasami, rozwidlenie lub zjazd. */
+    fun isBig(s: Step): Boolean {
+        val lanes = s.lanes?.size ?: 0
+        return s.type == "roundabout" || s.type == "rotary" || s.type == "fork" || s.type == "off ramp" ||
+            s.arms >= 5 || lanes >= 3 || (s.arms >= 4 && lanes >= 2)
+    }
+
     fun silent(s: Step): Boolean =
         (s.type == "use lane" && laneHint(s.lanes) == null) ||
         s.type == "depart" || s.type == "new name" || s.type == "notification" ||
@@ -390,6 +405,7 @@ object Guidance {
         state.value = State(
             shown, kind(s), action(s), street(s), dist, s.exit, next?.let { kind(it) }, angle = s.angle, thenAngle = next?.angle,
             lanes = if (lanesOn && dist <= laneShowM) s.lanes else null,
+            lat = s.lat, lon = s.lon, big = isBig(s),
         )
 
         // głos

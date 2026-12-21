@@ -103,8 +103,10 @@ fun FullMapOverlay() {
 /** Układ elementów na mapie pełnoekranowej (licznik): pozycja (ułamek ekranu) i wielkość – ustawiane palcem. */
 object ClusterLayout {
     data class Item(val x: Float, val y: Float, val s: Float)
-    val NAMES = linkedMapOf("banner" to "Manewr", "eta" to "Przyjazd", "speed" to "Ograniczenie", "gear" to "Bieg", "adas" to "Asystent pasa", "buttons" to "Przyciski")
+    val NAMES = linkedMapOf("car" to "Auto", "banner" to "Manewr", "eta" to "Przyjazd", "speed" to "Ograniczenie", "gear" to "Bieg", "adas" to "Asystent pasa", "buttons" to "Przyciski")
     private val DEFAULT = mapOf(
+        // auto: (x, y) to ŚRODEK auta na ekranie, s – wielkość auta
+        "car" to Item(0.5f, 0.66f, 1f),
         "banner" to Item(0.07f, 0.12f, 1f),
         "eta" to Item(0.36f, 0.56f, 1f),
         "speed" to Item(0.07f, 0.42f, 1f),
@@ -134,7 +136,8 @@ object ClusterLayout {
 
     fun move(k: String, dx: Float, dy: Float) {
         val i = get(k)
-        items[k] = i.copy(x = (i.x + dx).coerceIn(-0.05f, 0.98f), y = (i.y + dy).coerceIn(-0.05f, 0.98f))
+        items[k] = if (k == "car") i.copy(x = (i.x + dx).coerceIn(0.06f, 0.94f), y = (i.y + dy).coerceIn(0.08f, 0.94f))
+        else i.copy(x = (i.x + dx).coerceIn(-0.05f, 0.98f), y = (i.y + dy).coerceIn(-0.05f, 0.98f))
     }
 
     fun resize(k: String, d: Float) {
@@ -171,8 +174,18 @@ private fun ClusterMap() {
     val editing by ClusterLayout.editing.collectAsState()
     val selected by ClusterLayout.selected.collectAsState()
     remember { ClusterLayout.load(); 0 }
+    val res by Prefs.clusterRes.collectAsState()
+    val car = ClusterLayout.get("car")
     Box(Modifier.fillMaxSize()) {
-        VectorMap(Modifier.fillMaxSize(), full = true)
+        // auto tam, gdzie je ustawisz; rozdzielczość mapy z ustawień (mniej = płynniej na radiu)
+        androidx.compose.runtime.key(res) {
+            VectorMap(
+                Modifier.fillMaxSize(), full = true,
+                renderScale = (res / 100f).coerceIn(0.3f, 1f), plainBuildings = res < 100,
+                carAt = { ClusterLayout.get("car").let { floatArrayOf(it.x, it.y) } },
+                carSize = car.s,
+            )
+        }
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
             val wPx = constraints.maxWidth.toFloat()
             val hPx = constraints.maxHeight.toFloat()
@@ -205,6 +218,33 @@ private fun ClusterMap() {
                             else Modifier,
                         ),
                 ) { content() }
+            }
+
+            // auto: ramka do przeciągnięcia (środek ramki = środek auta); po puszczeniu mapa ustawia auto tam
+            if (editing) {
+                val sel = selected == "car"
+                Box(
+                    Modifier
+                        .layout { m, c ->
+                            val p = m.measure(c.copy(minWidth = 0, minHeight = 0))
+                            layout(p.width, p.height) { p.place((car.x * wPx - p.width / 2f).roundToInt(), (car.y * hPx - p.height / 2f).roundToInt()) }
+                        }
+                        .size(190.dp * car.s, 130.dp * car.s)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(Color.White.copy(alpha = 0.1f))
+                        .border(3.dp, if (sel) accent else Color.White.copy(alpha = 0.6f), RoundedCornerShape(18.dp))
+                        .pointerInput("car") {
+                            detectDragGestures(
+                                onDragStart = { ClusterLayout.selected.value = "car" },
+                                onDragEnd = { UiState.recenter.value++ },
+                            ) { ch, drag ->
+                                ch.consume()
+                                ClusterLayout.move("car", drag.x / wPx, drag.y / hPx)
+                            }
+                        }
+                        .clickable { ClusterLayout.selected.value = "car" },
+                    contentAlignment = Alignment.Center,
+                ) { Text("Auto ✥", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.White) }
             }
 
             androidx.compose.runtime.CompositionLocalProvider(
@@ -250,8 +290,8 @@ private fun ClusterMap() {
                             }
                         }
                         MapButton(Icons.Rounded.Edit, "Ustaw elementy") { ClusterLayout.editing.value = true }
-                        // powrót do widoku 3D (jak w Tesli)
-                        if (!editing) MapButton(Icons.Rounded.ViewInAr, "Widok 3D") { Prefs.setClusterView(ClusterView.AUTO) }
+                        // widok asystenta (droga z pasami z ADAS)
+                        if (!editing) MapButton(Icons.Rounded.ViewInAr, "Widok asystenta") { Prefs.setClusterView(ClusterView.ADAS) }
                     }
                 }
 
@@ -291,19 +331,30 @@ private fun ClusterMap() {
 private fun LayoutEditorBar() {
     val sel by ClusterLayout.selected.collectAsState()
     val it = ClusterLayout.get(sel)
-    Box(Modifier.fillMaxSize().padding(top = 18.dp), contentAlignment = Alignment.TopCenter) {
-        Row(
-            Modifier.clip(RoundedCornerShape(24.dp)).carSurface(RoundedCornerShape(24.dp), CarColors.Panel, heavy = true).padding(horizontal = 18.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+    var top by remember { androidx.compose.runtime.mutableStateOf(true) }
+    Box(Modifier.fillMaxSize().padding(vertical = 14.dp), contentAlignment = if (top) Alignment.TopCenter else Alignment.BottomCenter) {
+        Column(
+            Modifier.fillMaxWidth(0.96f).clip(RoundedCornerShape(24.dp)).carSurface(RoundedCornerShape(24.dp), CarColors.Panel, heavy = true)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text("Przeciągnij elementy palcem", fontSize = 17.sp, color = CarColors.Muted)
-            ClusterLayout.NAMES.forEach { (k, n) -> CarChip(n, sel == k, { ClusterLayout.selected.value = k }) }
-            RoundIconButton(Icons.Rounded.Remove, "Mniejszy", 48.dp, { ClusterLayout.resize(sel, -0.1f) })
-            Text(String.format(PL, "%.1f×", it.s), fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            RoundIconButton(Icons.Rounded.Add, "Większy", 48.dp, { ClusterLayout.resize(sel, 0.1f) })
-            SecondaryButton("Domyślne", { ClusterLayout.reset() }, height = 48.dp)
-            PrimaryButton("Gotowe", { ClusterLayout.save(); ClusterLayout.editing.value = false })
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                ClusterLayout.NAMES.forEach { (k, n) -> CarChip(n, sel == k, { ClusterLayout.selected.value = k }) }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(if (sel == "car") "Przeciągnij auto w dowolne miejsce" else "Przeciągnij elementy palcem", fontSize = 17.sp, color = CarColors.Muted)
+                RoundIconButton(Icons.Rounded.Remove, "Mniejszy", 48.dp, { ClusterLayout.resize(sel, -0.1f) })
+                Text(String.format(PL, "%.1f×", it.s), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                RoundIconButton(Icons.Rounded.Add, "Większy", 48.dp, { ClusterLayout.resize(sel, 0.1f) })
+                RoundIconButton(Icons.Rounded.SwapVert, if (top) "Pasek na dół" else "Pasek do góry", 48.dp, { top = !top })
+                SecondaryButton("Domyślne", { ClusterLayout.reset(); UiState.recenter.value++ }, height = 48.dp)
+                PrimaryButton("Gotowe", { ClusterLayout.save(); ClusterLayout.editing.value = false; UiState.recenter.value++ })
+            }
         }
     }
 }
