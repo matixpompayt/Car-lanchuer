@@ -2,7 +2,7 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
-## next
+## 2.0-beta.69 · 2026-12-21
 Licznik – niższa rozdzielczość mapy
 - Mapa na liczniku rysowana domyślnie w połowie rozdzielczości (960 × 360 zamiast 1920 × 720) – 4 razy mniej pikseli dla radia
 - Rozdzielczość do wyboru w Ustawienia → Wyświetlacz → Wirtualny licznik: 35%, 40%, 50%, 60%, 75%, 100%
