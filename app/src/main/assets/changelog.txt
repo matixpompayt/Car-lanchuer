@@ -2,6 +2,14 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
+## next
+Licznik – jeszcze lżej
+- Nowe ustawienie „Jakość mapy na liczniku” (Ustawienia → Wyświetlacz → Wirtualny licznik): Niska / Średnia / Wysoka
+- Średnia (domyślnie): mapa rysowana w 3/4 rozdzielczości i powiększana – prawie o połowę mniej pikseli dla radia; budynki jako proste bryły (jedna warstwa zamiast ścian z oknami, witryn i dachów)
+- Niska: mapa w 60% rozdzielczości – najlżej; Wysoka: jak dotąd (pełna rozdzielczość, budynki jak na mapie)
+- Auto, napisy i karty zostają ostre w każdej jakości; śnieg na dachach brył dalej widoczny
+- Węższe przyciemnienia po bokach i u góry (mniej rysowania w każdej klatce)
+
 ## 2.0-beta.67 · 2026-12-21
 Licznik – płynniej na radiu
 - Mapa na pełnym ekranie rysuje równe 30 klatek/s zamiast rwanych 40–60 (do włączenia 60 kl./s w Ustawienia → Wyświetlacz → Wirtualny licznik)

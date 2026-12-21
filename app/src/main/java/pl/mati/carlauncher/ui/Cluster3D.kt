@@ -240,7 +240,17 @@ fun TeslaCluster() {
     val shade = if (adasView) scene.skyLow else CarColors.MapBg
     BoxWithConstraints(Modifier.fillMaxSize().background(shade)) {
         val unit = (constraints.maxHeight / CLU_H * (ui / 1.5f)).coerceAtLeast(0.3f)
-        if (!adasView) VectorMap(Modifier.fillMaxSize(), full = true, chase = true)
+        if (!adasView) {
+            // jakość: mniejszy obraz mapy (powiększany) i proste bryły budynków – płynniej na radiu
+            val q by Prefs.clusterQuality.collectAsState()
+            androidx.compose.runtime.key(q) {
+                VectorMap(
+                    Modifier.fillMaxSize(), full = true, chase = true,
+                    renderScale = when (q) { "high" -> 1f; "low" -> 0.6f; else -> 0.75f },
+                    plainBuildings = q != "high",
+                )
+            }
+        }
         CompositionLocalProvider(LocalDensity provides Density(unit, 1f)) {
             if (adasView) AdasScene(scene, Modifier.fillMaxSize())
             if (!editing) Box(
@@ -281,17 +291,17 @@ private fun ClusterHud(adasView: Boolean, shade: Color, controls: Boolean, onTou
         val hPx = constraints.maxHeight.toFloat()
         // poświaty po bokach i u góry – napisy czytelne nad mapą, horyzont znika we mgle
         Box(
-            Modifier.fillMaxHeight().width(620.dp).background(
+            Modifier.fillMaxHeight().width(520.dp).background(
                 Brush.horizontalGradient(0f to shade.copy(alpha = 0.95f), 0.62f to shade.copy(alpha = 0.72f), 1f to Color.Transparent),
             ),
         )
         Box(
-            Modifier.align(Alignment.TopEnd).fillMaxHeight().width(560.dp).background(
+            Modifier.align(Alignment.TopEnd).fillMaxHeight().width(480.dp).background(
                 Brush.horizontalGradient(0f to Color.Transparent, 0.38f to shade.copy(alpha = 0.6f), 1f to shade.copy(alpha = 0.93f)),
             ),
         )
         if (!adasView) Box(
-            Modifier.fillMaxWidth().height(230.dp).background(
+            Modifier.fillMaxWidth().height(170.dp).background(
                 Brush.verticalGradient(0f to shade, 0.45f to shade.copy(alpha = 0.75f), 1f to Color.Transparent),
             ),
         )

@@ -31,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.layout
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -76,7 +77,7 @@ import pl.mati.carlauncher.data.RouteRepository
  * [chase] – licznik w stylu Tesli: kamera nisko za autem (auto przy dole ekranu), zawsze 3D,
  * mapa bez gestów, świecąca trasa.
  */
-private class VectorHolder(ctx: Context, val chase: Boolean = false) {
+private class VectorHolder(ctx: Context, val chase: Boolean = false, val renderScale: Float = 1f, val plain: Boolean = false) {
     /** Widok 3D: ustawienie mapy albo zawsze na liczniku. */
     val d3: Boolean get() = chase || Prefs.map3d.value
     val view: MapView
@@ -96,6 +97,9 @@ private class VectorHolder(ctx: Context, val chase: Boolean = false) {
     init {
         MapLibre.getInstance(ctx)
         val opts = MapLibreMapOptions.createFromAttributes(ctx, null).textureMode(true)
+        // licznik w niższej jakości: mapa rysowana w mniejszym obrazie i powiększana (mniej pikseli dla radia);
+        // mniejsza gęstość pikseli mapy = te same napisy, linie i zasięg widoku
+        if (renderScale < 0.99f) opts.pixelRatio(ctx.resources.displayMetrics.density * renderScale)
         view = MapView(ctx, opts)
         view.onCreate(null)
         // licznik: równe 30 klatek/s zamiast rwanych 40–60 – radio ma wtedy zapas na resztę ekranu
@@ -176,6 +180,7 @@ private class VectorHolder(ctx: Context, val chase: Boolean = false) {
 
     @SuppressLint("MissingPermission")
     private fun onStyle(ctx: Context, m: MapLibreMap, st: Style) {
+        if (plain) CarMapStyle.plainStyles.add(st)
         CarMapStyle.applyDark(st)
         st.addImage(IMG_EMPTY, android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888))
         val below = CarMapStyle.firstSymbolId(st)
@@ -726,7 +731,7 @@ private class VectorHolder(ctx: Context, val chase: Boolean = false) {
 
 /** Mapa wektorowa 3D (OpenFreeMap): ciemny styl CAR OS, budynki 3D, trasa i warianty. */
 @Composable
-fun VectorMap(modifier: Modifier, full: Boolean = false, chase: Boolean = false) {
+fun VectorMap(modifier: Modifier, full: Boolean = false, chase: Boolean = false, renderScale: Float = 1f, plainBuildings: Boolean = false) {
     val ctx = LocalContext.current
     val lifecycle = (ctx as? ComponentActivity)?.lifecycle
     val accent = LocalAccent.current
@@ -738,7 +743,7 @@ fun VectorMap(modifier: Modifier, full: Boolean = false, chase: Boolean = false)
     val headingUp by Prefs.mapHeadingUp.collectAsState()
     // pełny ekran / licznik: kamera dużo bliżej i większe auto
     val h = remember {
-        VectorHolder(ctx, chase).also {
+        VectorHolder(ctx, chase, renderScale, plainBuildings).also {
             if (chase) { it.zoomBoost = 1.5; it.carScale = 1.9f }
             else if (full) { it.zoomBoost = 1.4; it.carScale = 1.8f }
         }
@@ -903,7 +908,7 @@ fun VectorMap(modifier: Modifier, full: Boolean = false, chase: Boolean = false)
         pl.mati.carlauncher.data.Diag.online.collect { if (it == true) h.retryNow() }
     }
     Box(modifier) {
-        AndroidView(factory = { h.view }, modifier = Modifier.fillMaxSize())
+        AndroidView(factory = { h.view }, modifier = Modifier.fillMaxSize().lowRes(h.renderScale))
         // styl Miami w 3D: palmy wzdłuż ulic i poświata zachodu słońca
         MiamiOverlay(
             if (ready) h.map else null, if (ready) h.style else null, mapTheme == CarMapStyle.THEME_MIAMI && is3d, CarColors.isLight,
@@ -979,5 +984,22 @@ private fun ChaseCarOverlay(h: VectorHolder) {
             dstOffset = androidx.compose.ui.unit.IntOffset((size.width / 2f - w / 2f).toInt(), (cy - hh / 2f).toInt()),
             dstSize = androidx.compose.ui.unit.IntSize(w.toInt(), hh.toInt()),
         )
+    }
+}
+
+/**
+ * Widok mapy mierzony mniejszy ([q] wymiarów) i powiększony do pełnego rozmiaru – mapa rysuje q² pikseli.
+ * Nakładki (auto, napisy aplikacji) zostają w pełnej rozdzielczości.
+ */
+private fun Modifier.lowRes(q: Float): Modifier = if (q >= 0.99f) this else this.layout { m, c ->
+    val w = c.maxWidth
+    val hgt = c.maxHeight
+    val p = m.measure(androidx.compose.ui.unit.Constraints.fixed((w * q).toInt().coerceAtLeast(1), (hgt * q).toInt().coerceAtLeast(1)))
+    layout(w, hgt) {
+        p.placeWithLayer(0, 0) {
+            scaleX = w / p.width.toFloat()
+            scaleY = hgt / p.height.toFloat()
+            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f)
+        }
     }
 }

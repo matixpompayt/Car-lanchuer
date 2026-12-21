@@ -386,18 +386,21 @@ object CarMapStyle {
         )
     }
 
-    private fun realBuildings() = pl.mati.carlauncher.data.Prefs.mapRealBuildings.value
+    /** Mapy, które zawsze mają proste bryły (licznik w niższej jakości – lżej dla radia). */
+    val plainStyles: MutableSet<Style> = java.util.Collections.newSetFromMap(java.util.WeakHashMap<Style, Boolean>())
+
+    private fun realBuildings(style: Style) = pl.mati.carlauncher.data.Prefs.mapRealBuildings.value && style !in plainStyles
     /** Śnieg w okolicy (z pogody) – zaśnieżona mapa i budynki. */
     private fun winter() = pl.mati.carlauncher.data.Winter.snowy.value
     private fun miami() = pl.mati.carlauncher.data.Prefs.mapTheme.value == THEME_MIAMI
 
     /** Prefiks warstw budynków dla stylu, pory dnia i rodzaju (realistyczne / bryły). */
-    private fun buildingsId(light: Boolean) =
-        BUILDINGS_3D + "-" + pl.mati.carlauncher.data.Prefs.mapTheme.value + (if (light) "-l" else "-d") + (if (realBuildings()) "-r" else "-p") + (if (winter()) "-w" else "")
+    private fun buildingsId(style: Style, light: Boolean) =
+        BUILDINGS_3D + "-" + pl.mati.carlauncher.data.Prefs.mapTheme.value + (if (light) "-l" else "-d") + (if (realBuildings(style)) "-r" else "-p") + (if (winter()) "-w" else "")
 
     /** Warstwy budynków: realistyczne (ściany z oknami, sklepy, dachy) albo jedna bryła w kolorze. */
     private fun buildingLayers(style: Style, prefix: String, src: String, light: Boolean): List<FillExtrusionLayer> =
-        if (realBuildings()) BuildingSkins.layers(style, prefix, src, miami(), light)
+        if (realBuildings(style)) BuildingSkins.layers(style, prefix, src, miami(), light)
         else if (winter()) listOf(buildingsLayer(prefix, src, light), snowRoofLayer("$prefix-snow", src, light))
         else listOf(buildingsLayer(prefix, src, light))
 
@@ -408,7 +411,7 @@ object CarMapStyle {
      * a starą usuwamy chwilę później (bez mrugnięcia).
      */
     private fun swapBuildings(style: Style, light: Boolean) {
-        val want = buildingsId(light)
+        val want = buildingsId(style, light)
         val olds = style.layers.filter { it is FillExtrusionLayer && it.id.startsWith(BUILDINGS_3D) }
         if (olds.isEmpty() || olds.any { it.id.startsWith(want) }) return
         val first = olds.first() as FillExtrusionLayer
@@ -480,7 +483,7 @@ object CarMapStyle {
     fun add3dBuildings(style: Style, below: String?, light: Boolean = false) {
         if (style.layers.any { it.id.startsWith(BUILDINGS_3D) }) return
         val src = style.sources.firstOrNull { it.id == "openmaptiles" }?.id ?: return
-        for (layer in buildingLayers(style, buildingsId(light), src, light)) {
+        for (layer in buildingLayers(style, buildingsId(style, light), src, light)) {
             if (below != null) style.addLayerBelow(layer, below) else style.addLayer(layer)
         }
     }
