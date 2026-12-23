@@ -352,7 +352,7 @@ private class VectorHolder(ctx: Context, val chase: Boolean = false, val renderS
                     return@post
                 }
                 framesReady = true
-                if (chase) chaseCar.value = frames[0]
+                if (chase || carAt != null) chaseCar.value = frames[0]
                 updateMe()
             }
         }
@@ -371,9 +371,10 @@ private class VectorHolder(ctx: Context, val chase: Boolean = false, val renderS
         if (!framesReady) return
         // licznik: kamera jedzie za autem, więc auto stoi w jednym miejscu ekranu – rysuje je nakładka.
         // Bez tego pozycja auta szła do mapy w każdej klatce ruchu kamery (spore obciążenie radia).
-        val overlay = chase && following
+        val overlay = following && (chase || (carAt != null && Prefs.mapHeadingUp.value))
         if (overlay != meHidden) {
             meHidden = overlay
+            chaseOn.value = overlay
             try { st.getLayer(L_ME)?.setProperties(PropertyFactory.visibility(if (overlay) Property.NONE else Property.VISIBLE)) } catch (_: Exception) {}
         }
         if (overlay) return
@@ -393,10 +394,7 @@ private class VectorHolder(ctx: Context, val chase: Boolean = false, val renderS
     // Własne śledzenie zamiast LocationComponent: przy każdym odczycie GPS kamera płynnie
     // jedzie do auta i ZAWSZE wymusza pochylenie 3D, przybliżenie i kierunek – nic tego nie rozjedzie.
     var following = false
-        private set(v) {
-            field = v
-            chaseOn.value = chase && v
-        }
+        private set
     private var previewing = false
     private var lastFix = 0L
     private val autoReturn = Runnable { if (!following && !previewing) follow() }
@@ -574,7 +572,7 @@ private class VectorHolder(ctx: Context, val chase: Boolean = false, val renderS
     /** Gdzie na ekranie stoi auto (ułamki szerokości i wysokości) – ustawiane palcem na liczniku; null = środek. */
     var carAt: (() -> FloatArray)? = null
 
-    private fun carFrac(): FloatArray = when {
+    fun carFrac(): FloatArray = when {
         chase -> floatArrayOf(0.5f, TeslaLayout.carY())
         else -> carAt?.invoke() ?: floatArrayOf(0.5f, 0.5f)
     }
@@ -583,8 +581,9 @@ private class VectorHolder(ctx: Context, val chase: Boolean = false, val renderS
         takeBearing(l)
         val is3d = d3
         val bearing = if (chase || Prefs.mapHeadingUp.value) lastBearing.toDouble() else 0.0
-        val tiltBase = if (chase) 60.0 else if (is3d) 58.0 else 0.0
         val f = carFrac()
+        // auto nisko na ekranie = widać dużo dalej (więcej mapy i budynków do rysowania) – wtedy kamera mniej pochylona
+        val tiltBase = if (chase) 60.0 else if (is3d) 58.0 - ((f[1] - 0.5) * 45.0).coerceIn(0.0, 16.0) else 0.0
         val zt = adaptive(l, followZoom(l), tiltBase, f[1].toDouble())
         val b = CameraPosition.Builder()
             .target(target)
@@ -628,7 +627,6 @@ private class VectorHolder(ctx: Context, val chase: Boolean = false, val renderS
     private fun adaptive(l: android.location.Location, zSpeed: Double, tiltBase: Double, fy: Double): DoubleArray {
         var wantZ = 0.0
         var wantT = 0.0
-        var fade = false
         var turning = false
         val g = pl.mati.carlauncher.data.Guidance.state.value
         // postój (np. światła): po 3 s kamera wolno się przybliża; przed skrzyżowaniem z pasami – tak, żeby było je widać
@@ -646,10 +644,9 @@ private class VectorHolder(ctx: Context, val chase: Boolean = false, val renderS
                 // za manewrem widać jeszcze kawałek drogi (więcej na dużym; drugi manewr tuż za nim – oba)
                 val extra = (if (g.big) 110.0 else 60.0) + (if (g.thenKind != null) 80.0 else 0.0)
                 val fit = zoomToShow(g.distanceM + extra, l.latitude, tTurn, fy) - (if (g.big) 0.25 else 0.0)
-                val target = minOf(zSpeed, fit).coerceAtLeast(maxOf(14.5, zSpeed - 2.6))
+                val target = minOf(zSpeed, fit).coerceAtLeast(maxOf(14.5, zSpeed - 2.0))
                 wantZ = (target - zSpeed) * w
                 wantT = (tTurn - tiltBase) * w
-                fade = tiltBase > 0 && w > 0.3
                 turning = w > 0.05
             }
         }
@@ -663,34 +660,7 @@ private class VectorHolder(ctx: Context, val chase: Boolean = false, val renderS
         tAdj += (wantT - tAdj) * (if (wantT < tAdj) 0.45 else 0.2)
         if (Math.abs(zAdj) < 0.01) zAdj = 0.0
         if (Math.abs(tAdj) < 0.1) tAdj = 0.0
-        setFade(fade)
         return doubleArrayOf(zSpeed + zAdj, tiltBase + tAdj)
-    }
-
-    // budynki półprzezroczyste przy manewrze (nie zasłaniają skrzyżowania)
-    private val fadeOrig = HashMap<String, Float>()
-    private var fadeOn = false
-    private var fadeChecked = 0L
-
-    private fun setFade(on: Boolean) {
-        val st = style ?: return
-        val now = android.os.SystemClock.uptimeMillis()
-        // po zmianie stanu od razu; co 5 s sprawdzenie, czy nie doszły nowe warstwy (dzień/noc, śnieg)
-        if (on == fadeOn && now - fadeChecked < 5000) return
-        fadeOn = on
-        fadeChecked = now
-        try {
-            for (layer in st.layers) {
-                if (layer !is org.maplibre.android.style.layers.FillExtrusionLayer || !layer.id.startsWith(CarMapStyle.BUILDINGS_3D)) continue
-                val cur = try { layer.fillExtrusionOpacity.value } catch (_: Exception) { null } ?: 1f
-                val orig = fadeOrig.getOrPut(layer.id) { cur }
-                val want = if (on) orig * 0.4f else orig
-                if (Math.abs(cur - want) > 0.01f) {
-                    layer.fillExtrusionOpacityTransition = org.maplibre.android.style.layers.TransitionOptions(700, 0)
-                    layer.setProperties(PropertyFactory.fillExtrusionOpacity(want))
-                }
-            }
-        } catch (_: Exception) {}
     }
 
     /** Kamera jedzie za autem (3D: pochylona, opcjonalnie obrót z kierunkiem jazdy). */
@@ -1047,10 +1017,10 @@ fun VectorMap(
         // licznik: bez numerów domów i skośnych dachów – co chwilę czytały budynki z kafelków (przycięcia na radiu)
         HouseNumbersOverlay(if (ready) h.map else null, if (ready) h.style else null, houseNums && is3d, CarColors.isLight, Modifier.fillMaxSize())
         // skośne dachy, kominy, attyki (dla „budynków jak prawdziwe”; na radiu mniej budynków naraz)
-        BuildingRoofsOverlay(if (ready) h.map else null, if (ready) h.style else null, realBld && is3d && !chase, 350)
-        if (chase) ChaseCarOverlay(h)
+        BuildingRoofsOverlay(if (ready) h.map else null, if (ready) h.style else null, realBld && is3d && !chase && !full, 350)
+        if (chase || carAt != null) ChaseCarOverlay(h, carSize)
         // zima: sanie Mikołaja co kilka minut
-        SleighOverlay(Modifier.matchParentSize())
+        if (!full) SleighOverlay(Modifier.matchParentSize())
         // na pełnym ekranie przyciski są w układzie licznika (ClusterMap)
         if (!full) Column(
             Modifier.align(Alignment.CenterEnd).padding(end = 16.dp),
@@ -1096,21 +1066,22 @@ fun VectorMap(
 
 /** Licznik: auto nad mapą w punkcie, za którym jedzie kamera (środek w poziomie, wysokość z ustawień auta). */
 @Composable
-private fun ChaseCarOverlay(h: VectorHolder) {
+private fun ChaseCarOverlay(h: VectorHolder, size: Float) {
     val on by h.chaseOn
     val bmp by h.chaseCar
     val b = bmp ?: return
     if (!on) return
     val img = remember(b) { b.asImageBitmap() }
-    val carY = TeslaLayout.get("car").y
     androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-        val w = img.width * h.carScale
-        val hh = img.height * h.carScale
-        val p = (2f * carY - 1f).coerceIn(0f, 0.9f)
-        val cy = size.height * (1f + p) / 2f
+        val f = h.carFrac()
+        val w = img.width * h.carScale * size
+        val hh = img.height * h.carScale * size
+        // tak samo jak margines kamery w cameraFor (najwyżej 5–95% ekranu)
+        val cx = this.size.width * f[0].coerceIn(0.05f, 0.95f)
+        val cy = this.size.height * f[1].coerceIn(0.05f, 0.95f)
         drawImage(
             img,
-            dstOffset = androidx.compose.ui.unit.IntOffset((size.width / 2f - w / 2f).toInt(), (cy - hh / 2f).toInt()),
+            dstOffset = androidx.compose.ui.unit.IntOffset((cx - w / 2f).toInt(), (cy - hh / 2f).toInt()),
             dstSize = androidx.compose.ui.unit.IntSize(w.toInt(), hh.toInt()),
         )
     }

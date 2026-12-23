@@ -2,6 +2,16 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
+## next
+Pełny ekran: naprawa przycinania
+- Po włączeniu pełnego ekranu ekran główny jest całkiem wyłączany (mapa, kafle, animacje, tło) – wcześniej poza mapą działał dalej pod spodem
+- Auto w widoku klasycznym wraca domyślnie na środek; ustawione niżej – kamera mniej pochylona (mniej mapy do rysowania)
+- Pozycja auta nie idzie już do mapy w każdej klatce, zmiana obrotów nie przelicza całego licznika
+- Budynki nieprzezroczyste (przezroczyste mapa rysowała dwa razy), bez skośnych dachów i bez przeglądania warstw mapy co 5 s
+- Na pełnym ekranie bez efektów ozdobnych: śnieg, deszcz, mgła, szron, eventy, sanie (na ekranie głównym zostają)
+- Asystent pasa animuje się tylko przy ostrzeżeniu
+- W dzienniku co 30 s pomiar płynności pełnego ekranu
+
 ## 2.0-beta.73 · 2026-12-23
 Pełny ekran bez numerów domów
 - Na mapie pełnoekranowej (liczniku) nie ma już numerów domów; na zwykłej mapie dalej według ustawienia „Numery domów”

@@ -175,10 +175,12 @@ private fun Shell() {
         }
     }
     Box(Modifier.fillMaxSize().background(bgBrush).frostWipe()) {
-        if (th.bg == BgStyle.SPORT) CarbonPattern()
-        if (th.bg == BgStyle.RETRO) RetroBackground()
-        if (th.bg == BgStyle.MIAMI) MiamiBackground()
-        when (th.nav) {
+        // mapa na pełnym ekranie: ekran główny (mapa, kafle, animacje, tło) całkiem wyłączony, nie tylko zasłonięty
+        val mapFull by UiState.mapFull.collectAsState()
+        if (!mapFull && th.bg == BgStyle.SPORT) CarbonPattern()
+        if (!mapFull && th.bg == BgStyle.RETRO) RetroBackground()
+        if (!mapFull && th.bg == BgStyle.MIAMI) MiamiBackground()
+        if (!mapFull) when (th.nav) {
             NavStyle.BOTTOM -> Column(Modifier.fillMaxSize()) {
                 // Minimal: pasek stanu u góry, ekran na całą szerokość, pasek aplikacji na dole
                 StatusBar()
@@ -244,12 +246,15 @@ private fun Shell() {
         CallOverlay()
         // pogoda na ekranie (deszcz na szybie, burza, mgła, słońce, gwiazdy), szron w rogach (mróz),
         // petardy i fajerwerki w Nowy Rok, śnieg nad wszystkim
-        WeatherFxOverlay()
+        // na pełnym ekranie mapy efekty ozdobne wyłączone – rysowały się na całym ekranie nad mapą
+        if (!mapFull) WeatherFxOverlay()
         // eventy (Walentynki, Wielkanoc, Halloween…): spadające emoji, ozdoby, baner
-        EventFxOverlay()
-        FrostOverlay()
+        if (!mapFull) {
+            EventFxOverlay()
+            FrostOverlay()
+        } else androidx.compose.runtime.SideEffect { Glass.on = false; Frost.on = false }
         FireworksOverlay()
-        SnowOverlay()
+        if (!mapFull) SnowOverlay()
         EventBanner()
         // ostrzeżenia dodatku CAR OS ADAS – nad wszystkim
         AdasAlertOverlay()

@@ -130,7 +130,7 @@ object ClusterLayout {
 
     private val DEFAULT = mapOf(
         // auto: (x, y) to ŚRODEK auta na ekranie, s – wielkość auta
-        "car" to Item(0.5f, 0.66f, 1f),
+        "car" to Item(0.5f, 0.5f, 1f),
         "weather" to Item(0.58f, 0.05f, 1f),
         "media" to Item(0.58f, 0.74f, 1f),
         "banner" to Item(0.07f, 0.12f, 1f),
@@ -156,6 +156,8 @@ object ClusterLayout {
                 items[k] = Item(a.getDouble(0).toFloat(), a.getDouble(1).toFloat(), a.getDouble(2).toFloat())
             }
         } catch (_: Exception) {}
+        // auto nieruszane palcem (dawne domyślne 0,66) – z powrotem na środek, jak w pierwszej wersji
+        items["car"]?.let { if (it.x == 0.5f && it.y == 0.66f) items["car"] = it.copy(y = 0.5f) }
         (Prefs.store?.getString("cluster_widgets", "") ?: "").split(',').filter { it in OPTIONAL }.distinct().forEach { added += it }
     }
 
@@ -203,13 +205,18 @@ private fun ClusterMap() {
     remember { ClusterLayout.load(); 0 }
     val res by Prefs.clusterRes.collectAsState()
     val car = ClusterLayout.get("car")
+    val carAt = remember { { ClusterLayout.get("car").let { floatArrayOf(it.x, it.y) } } }
+    // tylko „są obroty / nie ma” – sama zmiana obrotów nie przelicza całego licznika kilka razy na sekundę
+    val vehicle = pl.mati.carlauncher.data.Vehicle.data.collectAsState()
+    val rpmOn by remember { androidx.compose.runtime.derivedStateOf { vehicle.value.rpm != null } }
+    FrameMeter("pełny ekran, mapa $res%")
     Box(Modifier.fillMaxSize()) {
         // auto tam, gdzie je ustawisz; rozdzielczość mapy z ustawień (mniej = płynniej na radiu)
         androidx.compose.runtime.key(res) {
             VectorMap(
                 Modifier.fillMaxSize(), full = true,
                 renderScale = (res / 100f).coerceIn(0.3f, 1f), plainBuildings = res < 100,
-                carAt = { ClusterLayout.get("car").let { floatArrayOf(it.x, it.y) } },
+                carAt = carAt,
                 carSize = car.s,
             )
         }
@@ -300,7 +307,6 @@ private fun ClusterMap() {
                 }
 
                 // wrzucony bieg (+ podpowiedź ↑/↓) – gdy są obroty z adaptera OBD
-                val rpmOn = pl.mati.carlauncher.data.Vehicle.data.collectAsState().value.rpm != null
                 if (rpmOn || editing) Placed("gear") { GearBadge(72.dp) }
                 // dodatek ADAS: asystent pasa i odstęp od auta przed tobą
                 if (adasOn() || editing) Placed("adas") { LaneAssist(96.dp) }
@@ -492,6 +498,32 @@ private fun ClusterControls(f: Float) {
                 Text(String.format(PL, "%.1f×", ui), fontSize = 24.sp, fontWeight = FontWeight.Bold, fontFamily = Condensed)
                 RoundIconButton(Icons.Rounded.Add, "Większe", 52.dp, { Prefs.setClusterUiScale(ui + 0.1f) })
                 PrimaryButton("Gotowe", { UiState.clusterTest.value = false })
+            }
+        }
+    }
+}
+
+/** Pomiar płynności: co 30 s do dziennika średnia liczba klatek i najdłuższe przycięcie. */
+@Composable
+private fun FrameMeter(name: String) {
+    androidx.compose.runtime.LaunchedEffect(name) {
+        var start = 0L
+        var last = 0L
+        var n = 0
+        var slow = 0
+        var worst = 0L
+        while (true) {
+            val t = androidx.compose.runtime.withFrameNanos { it }
+            if (last != 0L) {
+                val d = t - last
+                n++
+                if (d > 50_000_000L) slow++
+                if (d > worst) worst = d
+            } else start = t
+            last = t
+            if (t - start > 30_000_000_000L) {
+                pl.mati.carlauncher.data.Diag.log("Płynność ($name): ${n * 1_000_000_000L / (t - start)} kl./s, przycięcia: $slow, najdłuższe ${worst / 1_000_000} ms")
+                start = t; n = 0; slow = 0; worst = 0
             }
         }
     }

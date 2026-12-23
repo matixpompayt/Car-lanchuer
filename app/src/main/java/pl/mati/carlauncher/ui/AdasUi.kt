@@ -158,7 +158,12 @@ fun AdasAlertOverlay() {
 fun LaneAssist(size: Dp, modifier: Modifier = Modifier, showText: Boolean = true) {
     val st = adasState()
     val live = st?.live == true
-    val blink by rememberInfiniteTransition(label = "ldw").animateFloat(0.25f, 1f, infiniteRepeatable(tween(300), RepeatMode.Reverse), label = "b")
+    // animacja tylko przy zjeżdżaniu z pasa (stale włączona odświeżała cały ekran 60 razy na sekundę)
+    val warnNow = live && (st?.active?.contains(Adas.Alert.LDW_LEFT) == true || st?.active?.contains(Adas.Alert.LDW_RIGHT) == true)
+    val blink = if (warnNow) {
+        val b by rememberInfiniteTransition(label = "ldw").animateFloat(0.25f, 1f, infiniteRepeatable(tween(300), RepeatMode.Reverse), label = "b")
+        b
+    } else 1f
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Canvas(Modifier.size(size)) {
             val w = this.size.width

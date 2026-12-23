@@ -437,7 +437,7 @@ object CarMapStyle {
                     Expression.interpolate(Expression.linear(), Expression.zoom(), Expression.stop(14, 0), Expression.stop(15.5, height)),
                 ),
                 PropertyFactory.fillExtrusionBase(base),
-                PropertyFactory.fillExtrusionOpacity(0.92f),
+                PropertyFactory.fillExtrusionOpacity(1f),
                 PropertyFactory.fillExtrusionVerticalGradient(true),
             )
         layer.minZoom = 14f
@@ -457,7 +457,7 @@ object CarMapStyle {
                 PropertyFactory.fillExtrusionBase(
                     Expression.interpolate(Expression.linear(), Expression.zoom(), Expression.stop(14, 0), Expression.stop(15.5, height)),
                 ),
-                PropertyFactory.fillExtrusionOpacity(0.95f),
+                PropertyFactory.fillExtrusionOpacity(1f),
                 PropertyFactory.fillExtrusionVerticalGradient(false),
             )
         layer.minZoom = 14f
