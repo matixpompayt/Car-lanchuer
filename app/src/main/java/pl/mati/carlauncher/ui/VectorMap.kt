@@ -187,7 +187,7 @@ private class VectorHolder(ctx: Context, val chase: Boolean = false, val renderS
         CarMapStyle.add3dBuildings(st, below, CarColors.isLight)
         CarMapStyle.add2dBuildings(st, below, CarColors.isLight)
         CarMapStyle.addHouseNumbers(st, below, CarColors.isLight)
-        CarMapStyle.setHouseNumbers(st, Prefs.mapHouseNumbers.value && !d3)
+        CarMapStyle.setHouseNumbers(st, Prefs.mapHouseNumbers.value && !d3 && !noHouseNums)
         initRoads(st)
         st.addSource(GeoJsonSource(SRC_ALTS))
         st.addSource(GeoJsonSource(SRC_ROUTE))
@@ -568,6 +568,9 @@ private class VectorHolder(ctx: Context, val chase: Boolean = false, val renderS
         return pts.last().second
     }
 
+    /** Pełny ekran / licznik: bez numerów domów (niezależnie od ustawienia). */
+    var noHouseNums = false
+
     /** Gdzie na ekranie stoi auto (ułamki szerokości i wysokości) – ustawiane palcem na liczniku; null = środek. */
     var carAt: (() -> FloatArray)? = null
 
@@ -862,6 +865,7 @@ fun VectorMap(
     val h = remember {
         VectorHolder(ctx, chase, renderScale, plainBuildings).also {
             it.carAt = carAt
+            it.noHouseNums = full || chase
             if (chase) { it.zoomBoost = 1.5; it.carScale = 1.9f }
             else if (full) { it.zoomBoost = 1.4; it.carScale = 1.8f }
         }
@@ -930,7 +934,9 @@ fun VectorMap(
 
     // numery domów (przełącznik w ustawieniach mapy)
     // w 2D – zwykła warstwa mapy; w 3D budynki by je zasłoniły, więc rysujemy je nad mapą (HouseNumbersOverlay)
-    val houseNums by Prefs.mapHouseNumbers.collectAsState()
+    val houseNumsPref by Prefs.mapHouseNumbers.collectAsState()
+    // na pełnym ekranie numery domów niepotrzebne (i mniej pracy dla radia)
+    val houseNums = houseNumsPref && !full && !chase
     LaunchedEffect(houseNums, is3d, ready) {
         if (ready) h.style?.let { CarMapStyle.setHouseNumbers(it, houseNums && !is3d) }
     }
@@ -1039,7 +1045,7 @@ fun VectorMap(
             Modifier.fillMaxSize(),
         )
         // licznik: bez numerów domów i skośnych dachów – co chwilę czytały budynki z kafelków (przycięcia na radiu)
-        HouseNumbersOverlay(if (ready) h.map else null, if (ready) h.style else null, houseNums && is3d && !chase, CarColors.isLight, Modifier.fillMaxSize())
+        HouseNumbersOverlay(if (ready) h.map else null, if (ready) h.style else null, houseNums && is3d, CarColors.isLight, Modifier.fillMaxSize())
         // skośne dachy, kominy, attyki (dla „budynków jak prawdziwe”; na radiu mniej budynków naraz)
         BuildingRoofsOverlay(if (ready) h.map else null, if (ready) h.style else null, realBld && is3d && !chase, 350)
         if (chase) ChaseCarOverlay(h)

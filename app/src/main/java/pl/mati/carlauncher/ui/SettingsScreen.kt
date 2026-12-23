@@ -355,7 +355,7 @@ private fun LazyListScope.lookPage() {
     }
     item {
         val v by Prefs.mapHouseNumbers.collectAsState()
-        SettingRow("Numery domów", "Na mapie po mocnym przybliżeniu (poziom ulic)", onClick = { Prefs.setMapHouseNumbers(!v) }) { CarSwitch(v) }
+        SettingRow("Numery domów", "Na mapie po mocnym przybliżeniu (poziom ulic); na pełnym ekranie zawsze ukryte", onClick = { Prefs.setMapHouseNumbers(!v) }) { CarSwitch(v) }
     }
     item {
         val v by Prefs.mapHeadingUp.collectAsState()
