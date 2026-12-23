@@ -2,7 +2,7 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
-## next
+## 2.0-beta.74 · 2026-12-23
 Pełny ekran: naprawa przycinania
 - Po włączeniu pełnego ekranu ekran główny jest całkiem wyłączany (mapa, kafle, animacje, tło) – wcześniej poza mapą działał dalej pod spodem
 - Auto w widoku klasycznym wraca domyślnie na środek; ustawione niżej – kamera mniej pochylona (mniej mapy do rysowania)
