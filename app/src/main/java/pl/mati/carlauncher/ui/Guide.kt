@@ -200,10 +200,10 @@ fun GuideOverlay() {
 }
 
 @Composable
-private fun Tutorial(cur: String) {
+internal fun Tutorial(cur: String, instant: Boolean = false) {
     val parked = rememberParked()
     val screen by UiState.screen.collectAsState()
-    var ready by remember { mutableStateOf(false) }
+    var ready by remember { mutableStateOf(instant) }
     // ekran główny i mapa muszą się najpierw ułożyć
     LaunchedEffect(Unit) { delay(1200); ready = true }
     if (!ready || !parked || screen != Screen.HOME) return

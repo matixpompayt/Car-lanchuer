@@ -92,3 +92,10 @@ dependencies {
     implementation("androidx.palette:palette-ktx:1.0.0")
     implementation("com.google.zxing:core:3.5.3")
 }
+
+// zrzuty ekranów: ./gradlew :app:recordPaparazziDebug -Pscreens (workflow „Zrzuty ekranu”)
+if (project.hasProperty("screens")) {
+    apply(plugin = "app.cash.paparazzi")
+    android.sourceSets.getByName("test").java.srcDir("src/screens/java")
+    dependencies { add("testImplementation", "junit:junit:4.13.2") }
+}

@@ -5,7 +5,7 @@ on:
   push:
     branches: [beta]
     # strona (docs/) i README nie budują nowej wersji aplikacji
-    paths-ignore: ["docs/**", "**.md", "tools/**", ".github/workflows/fuel-prices.yml", ".github/workflows/speed-data.yml", ".gitignore"]
+    paths-ignore: ["docs/**", "app/src/screens/**", ".github/workflows/screens.yml", "**.md", "tools/**", ".github/workflows/fuel-prices.yml", ".github/workflows/speed-data.yml", ".gitignore"]
   workflow_dispatch:
 
 permissions:
