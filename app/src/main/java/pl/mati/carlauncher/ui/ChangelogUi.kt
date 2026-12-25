@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -119,9 +120,7 @@ internal fun NewsScreen(news: Changelog.News) {
         Modifier.fillMaxSize().background(themeBackground(th, wall))
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
     ) {
-        if (th.bg == BgStyle.SPORT) CarbonPattern()
-        if (th.bg == BgStyle.RETRO) RetroBackground()
-        if (th.bg == BgStyle.MIAMI) MiamiBackground()
+        ThemeScenery(th)
         Column(
             Modifier.fillMaxSize().padding(start = 48.dp, end = 48.dp, top = 36.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(22.dp),
@@ -167,14 +166,25 @@ private fun HighlightButton(h: Highlights.Item, modifier: Modifier = Modifier) {
     remember { ClusterLayout.load(); 0 }
     val widget = h.id == "weather" || h.id == "media"
     val done = widget && h.id in ClusterLayout.added
-    SecondaryButton(if (done) "Dodane" else label, {
+    fun act() {
         when (h.id) {
             "weather", "media" -> if (!done) { ClusterLayout.add(h.id); Toaster.show("${h.title}: dodane na licznik (widok klasyczny)") }
             "widgets" -> { Changelog.markSeen(); ClusterLayout.editing.value = true; UiState.mapFull.value = true }
             "tutorial" -> { Changelog.markSeen(); Guide.startTutorial() }
             "setup" -> { Changelog.markSeen(); UiState.openSetup(0) }
         }
-    }, modifier, height = 58.dp, icon = if (done) Icons.Rounded.Check else null)
+    }
+    // w kolorze akcentu – na każdym motywie odcina się od karty
+    val accent = LocalAccent.current
+    val shape = RoundedCornerShape(if (CarColors.theme.pill || GlassUi.on) 29.dp else CarColors.theme.radius(18.dp))
+    Row(
+        modifier.height(58.dp).clip(shape).background(accent.copy(alpha = 0.18f)).clickable { act() }.padding(horizontal = 28.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+    ) {
+        if (done) Icon(Icons.Rounded.Check, null, tint = CarColors.Text, modifier = Modifier.size(24.dp))
+        Text(if (done) "Dodane" else label, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = CarColors.Text)
+    }
 }
 
 @Composable
@@ -254,4 +264,16 @@ private fun TutorialArt() {
         rr(0.2f, 0.53f, 0.22f, 0.035f, bg.copy(alpha = 0.5f), 0.02f)
         rr(0.32f, 0.62f, 0.15f, 0.09f, bg, 0.045f)
     }
+}
+
+/** Tło motywu (karbon, neon, Miami) przygaszone, żeby napisy przywitania i nowości były czytelne. */
+@Composable
+internal fun ThemeScenery(th: SysTheme) {
+    when (th.bg) {
+        BgStyle.SPORT -> CarbonPattern()
+        BgStyle.RETRO -> RetroBackground()
+        BgStyle.MIAMI -> MiamiBackground()
+        else -> return
+    }
+    if (th.bg != BgStyle.SPORT) Box(Modifier.fillMaxSize().background(CarColors.BgDeep.copy(alpha = 0.62f)))
 }

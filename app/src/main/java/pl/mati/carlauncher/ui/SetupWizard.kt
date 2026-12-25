@@ -138,9 +138,7 @@ fun SetupWizard() {
     val th = CarColors.theme
     val wall by Prefs.wallpaper.collectAsState()
     Box(Modifier.fillMaxSize().background(themeBackground(th, wall))) {
-        if (th.bg == BgStyle.SPORT) CarbonPattern()
-        if (th.bg == BgStyle.RETRO) RetroBackground()
-        if (th.bg == BgStyle.MIAMI) MiamiBackground()
+        ThemeScenery(th)
         AnimatedContent(
             targetState = step,
             transitionSpec = {

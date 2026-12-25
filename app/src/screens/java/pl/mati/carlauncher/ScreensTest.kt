@@ -12,6 +12,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
@@ -90,4 +93,14 @@ class ScreensTest {
     @Test fun tutorialTiles() = tutorial("tiles", "classic")
     @Test fun tutorialNav() = tutorial("nav", "sport")
     @Test fun tutorialStatus() = tutorial("status", "minimal")
+    @Test fun welcomeRetro() = step(0, "retro")
+    @Test fun carPreview() = shot("minimal") {
+        androidx.compose.foundation.layout.Column {
+            listOf("minivan", "van", "coupe").forEach { b ->
+                Box(Modifier.size(500.dp, 200.dp).clipToBounds().background(CarColors.Card2), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                    androidx.compose.foundation.Image(pl.mati.caros.core.Model3D.carIcon(b, 0xFFC3C8CF.toInt(), 128.0, 16.0, 560, outline = false).asImageBitmap(), null, Modifier.requiredSize(330.dp))
+                }
+            }
+        }
+    }
 }
