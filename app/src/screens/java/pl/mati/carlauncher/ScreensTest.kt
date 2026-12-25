@@ -40,7 +40,7 @@ class ScreensTest {
     val paparazzi = Paparazzi(
         deviceConfig = DeviceConfig.NEXUS_7.copy(
             screenWidth = 1280, screenHeight = 720, density = Density.MEDIUM, xdpi = 160, ydpi = 160,
-            orientation = ScreenOrientation.LANDSCAPE,
+            orientation = ScreenOrientation.LANDSCAPE, softButtons = false,
         ),
         theme = "android:Theme.Material.NoActionBar", maxPercentDifference = 1.0,
     )
@@ -50,7 +50,7 @@ class ScreensTest {
         Prefs.uiTheme.value = theme
         Prefs.profile.value = Profile("Mati", "Volkswagen", "Touran", "2.0 TDI", "2005", setupDone = true)
         Prefs.carBody.value = "minivan"
-        paparazzi.snapshot(offsetMillis = 1500) {
+        paparazzi.snapshot {
             val lo = LocalLifecycleOwner.current
             val back = object : OnBackPressedDispatcherOwner {
                 override val lifecycle: Lifecycle get() = lo.lifecycle

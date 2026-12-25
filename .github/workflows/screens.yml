@@ -27,7 +27,7 @@ jobs:
       - name: Zrzuty
         run: |
           chmod +x gradlew
-          ./gradlew :app:recordPaparazziDebug -Pscreens --no-daemon --stacktrace 2>&1 | tail -60
+          ./gradlew :app:recordPaparazziDebug -Pscreens --no-daemon --stacktrace 2>&1 | tee /tmp/g.log | tail -40; grep "^e: " /tmp/g.log || true
           ls -la app/src/test/snapshots/images/ || true
       - name: Na gałąź screens
         run: |
