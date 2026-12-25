@@ -2,7 +2,7 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
-## next
+## 2.0-beta.78 · 2026-12-25
 Przywitanie i nowości: poprawki wyglądu
 - Czytelne napisy na tle motywów Miami i Retro
 - Przyciski na kartach nowości odcinają się od karty na każdym motywie
