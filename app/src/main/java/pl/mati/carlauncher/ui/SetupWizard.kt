@@ -88,6 +88,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material.icons.rounded.Videocam
@@ -377,7 +378,8 @@ private fun CarStep(p: Profile, onChange: (Profile) -> Unit) {
             Text(p.carName, fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             Text(listOf(p.year, p.fuel.lowercase()).filter { it.isNotBlank() }.joinToString(", "), fontSize = 19.sp, color = CarColors.Text2)
             Box(Modifier.fillMaxWidth().height(200.dp).clipToBounds(), contentAlignment = Alignment.Center) {
-                img?.let { Image(it, "Podgląd auta", Modifier.requiredSize(330.dp)) }
+                // model stoi nad środkiem obrazka – w dół, żeby nie ucinało dachu
+                img?.let { Image(it, "Podgląd auta", Modifier.offset(y = 46.dp).requiredSize(330.dp)) }
             }
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 CarIcon.BODIES.forEach { b -> CarChip(b.label, b.id == body, { Prefs.setCarBody(b.id) }) }

@@ -98,7 +98,7 @@ class ScreensTest {
         androidx.compose.foundation.layout.Column {
             listOf("minivan", "van", "coupe").forEach { b ->
                 Box(Modifier.size(500.dp, 200.dp).clipToBounds().background(CarColors.Card2), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                    androidx.compose.foundation.Image(pl.mati.caros.core.Model3D.carIcon(b, 0xFFC3C8CF.toInt(), 128.0, 16.0, 560, outline = false).asImageBitmap(), null, Modifier.requiredSize(330.dp))
+                    androidx.compose.foundation.Image(pl.mati.caros.core.Model3D.carIcon(b, 0xFFC3C8CF.toInt(), 128.0, 16.0, 560, outline = false).asImageBitmap(), null, Modifier.offset(y = 46.dp).requiredSize(330.dp))
                 }
             }
         }
