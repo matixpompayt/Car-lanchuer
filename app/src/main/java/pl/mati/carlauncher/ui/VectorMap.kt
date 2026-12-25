@@ -1028,7 +1028,7 @@ fun VectorMap(
         ) {
             // pełny ekran
             Box(
-                Modifier.size(52.dp).clip(CircleShape).carSurface(CircleShape, CarColors.Overlay, heavy = true).clickable {
+                Modifier.guide("mapfull").size(52.dp).clip(CircleShape).carSurface(CircleShape, CarColors.Overlay, heavy = true).clickable {
                     UiState.mapFull.value = !full
                     if (full) UiState.clusterTest.value = false
                 },

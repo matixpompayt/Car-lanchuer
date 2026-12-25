@@ -139,7 +139,7 @@ fun HomeScreen() {
                         MediaCard(Modifier.fillMaxSize())
                         if (editing) CardEditOverlay("Muzyka", onHide = { Prefs.setHomeShowMedia(false) })
                     }
-                    VehicleTiles(if (showMedia) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().weight(1f), fill = !showMedia)
+                    VehicleTiles((if (showMedia) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().weight(1f)).guide("tiles"), fill = !showMedia)
                 }
             }
             if (showMap && !swap) { map(); handle(); right() }

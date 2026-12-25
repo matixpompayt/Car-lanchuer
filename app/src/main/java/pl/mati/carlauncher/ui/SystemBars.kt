@@ -108,6 +108,7 @@ fun StatusBar() {
 
     Box(
         Modifier
+            .guide("status")
             .fillMaxWidth()
             .height(if (CarColors.theme.compactStatus) 46.dp else 52.dp)
             .pointerInput(Unit) { detectTapGestures { UiState.controlCenter.value = true } }

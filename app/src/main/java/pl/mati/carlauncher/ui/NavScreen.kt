@@ -149,10 +149,10 @@ private fun ColumnScope.SearchPanel(addingStop: Boolean, onPick: (RouteRepositor
             if (!addingStop) {
                 Caption("Ulubione", Modifier.padding(top = 4.dp))
                 Dest(Icons.Rounded.Home, "Dom", p.home.ifBlank { "Dodaj adres" }) {
-                    if (p.home.isBlank()) UiState.openSetup(4) else RouteRepository.planToAddress(p.home, "Dom")
+                    if (p.home.isBlank()) UiState.openSetup(1) else RouteRepository.planToAddress(p.home, "Dom")
                 }
                 Dest(Icons.Rounded.Work, "Praca", p.work.ifBlank { "Dodaj adres" }) {
-                    if (p.work.isBlank()) UiState.openSetup(4) else RouteRepository.planToAddress(p.work, "Praca")
+                    if (p.work.isBlank()) UiState.openSetup(1) else RouteRepository.planToAddress(p.work, "Praca")
                 }
             }
             val loc = LocationRepository.location.value

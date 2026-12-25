@@ -356,7 +356,7 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
             .clickable(interactionSource = src, indication = LocalIndication.current, enabled = enabled, onClick = onClick)
             .padding(horizontal = 32.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
     ) {
         if (icon != null) Icon(icon, null, tint = CarColors.Bg, modifier = Modifier.size(24.dp))
         Text(text, fontSize = 21.sp, fontWeight = FontWeight.SemiBold, color = CarColors.Bg)
@@ -375,7 +375,7 @@ fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modi
             .clickable(interactionSource = src, indication = LocalIndication.current, onClick = onClick)
             .padding(horizontal = 28.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
     ) {
         if (icon != null) Icon(icon, null, tint = CarColors.Text, modifier = Modifier.size(24.dp))
         Text(text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)

@@ -91,37 +91,3 @@ fun ConnectRestoreOverlay() {
         }
     }
 }
-
-/** Kreator: przywrócenie ustawień z telefonu po wymianie / resecie radia. */
-@Composable
-fun ConnectRestoreCard() {
-    var open by remember { mutableStateOf(false) }
-    val accent = LocalAccent.current
-    Column(
-        Modifier.widthIn(max = 860.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).carSurface(RoundedCornerShape(20.dp), CarColors.Card)
-            .border(1.dp, CarColors.Border, RoundedCornerShape(20.dp)).clickable { open = !open }.padding(horizontal = 22.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            IconBadge(Icons.Rounded.PhoneAndroid, 52.dp)
-            Column(Modifier.weight(1f)) {
-                Text("Przywróć ustawienia z telefonu", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                Text("Masz CAR OS Connect z kopią ze starego radia? Połącz telefon kodem QR", fontSize = 16.sp, color = CarColors.Muted)
-            }
-            Text(if (open) "Ukryj" else "Pokaż kod", fontSize = 17.sp, color = accent, fontWeight = FontWeight.SemiBold)
-        }
-        if (open) {
-            val qr = remember { ParkingRepository.qr(ConnectRepository.payload(), 480)?.asImageBitmap() }
-            Row(horizontalArrangement = Arrangement.spacedBy(22.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(230.dp).clip(RoundedCornerShape(16.dp)).background(Color.White).padding(10.dp)) {
-                    if (qr != null) Image(qr, "Kod QR", modifier = Modifier.fillMaxSize())
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("1. W CAR OS Connect: Ustawienia → Połączenie z CAR OS → zeskanuj ten kod", fontSize = 17.sp, color = CarColors.Text2)
-                    Text("2. Potem: Ustawienia → Kopia ustawień → „Przywróć w aucie”", fontSize = 17.sp, color = CarColors.Text2)
-                    Text("3. Potwierdź przywrócenie na ekranie radia", fontSize = 17.sp, color = CarColors.Text2)
-                }
-            }
-        }
-    }
-}

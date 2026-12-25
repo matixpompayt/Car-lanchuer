@@ -120,7 +120,7 @@ fun MapCard(
     val accent = LocalAccent.current
 
     val engine by Prefs.mapEngine.collectAsState()
-    CarCard(modifier, color = CarColors.MapBg, radius = radius) {
+    CarCard(modifier.guide("map"), color = CarColors.MapBg, radius = radius) {
         if (engine == "osm") OsmMap(Modifier.fillMaxSize()) else VectorMap(Modifier.fillMaxSize(), full)
 
         // Następny manewr (z powiadomienia Map Google / Waze)

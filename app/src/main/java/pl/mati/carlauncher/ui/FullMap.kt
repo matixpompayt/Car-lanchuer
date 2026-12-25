@@ -322,7 +322,7 @@ private fun ClusterMap() {
                                 if (!editing) Prefs.setNavVoice(!voice)
                             }
                         }
-                        MapButton(Icons.Rounded.Edit, "Ustaw elementy") { ClusterLayout.editing.value = true }
+                        Box(Modifier.guide("clusterEdit")) { MapButton(Icons.Rounded.Edit, "Ustaw elementy") { ClusterLayout.editing.value = true } }
                         // widok asystenta (droga z pasami z ADAS)
                         if (!editing) MapButton(Icons.Rounded.ViewInAr, "Widok asystenta") { Prefs.setClusterView(ClusterView.ADAS) }
                     }

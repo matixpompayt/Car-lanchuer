@@ -2,6 +2,15 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
+## next
+Nowe przywitanie, samouczek i nowości
+- Przywitanie z dużym zegarem CAR OS i konfiguracja w sześciu krokach: Ty, Auto, OBD2, Telefon, Dodatki, Wygląd – każdy można pominąć
+- Podgląd auta 3D z nadwoziem i lakierem; motyw wybrany w konfiguracji zmienia ją od razu
+- Samouczek na prawdziwym ekranie: podświetla elementy po kolei, włącza się po pierwszej konfiguracji i z Ustawienia → System
+- Podpowiedzi przy pierwszym wejściu na licznik, sklep, pojazd i dziennik (do wyłączenia w Ustawienia → System)
+- Nowości po aktualizacji jako karty z przyciskiem „Dodaj” / „Pokaż”; po przeskoczeniu kilku wersji zebrane razem
+- Samouczek, podpowiedzi i nowości pokazują się tylko na postoju
+
 ## 2.0-beta.74 · 2026-12-23
 Pełny ekran: naprawa przycinania
 - Po włączeniu pełnego ekranu ekran główny jest całkiem wyłączany (mapa, kafle, animacje, tło) – wcześniej poza mapą działał dalej pod spodem

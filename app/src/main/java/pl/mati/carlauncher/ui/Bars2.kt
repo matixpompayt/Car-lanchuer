@@ -58,7 +58,7 @@ fun BottomBar2(current: Screen) {
     val sel = when (current) { Screen.HOME -> 0; Screen.NAV -> 1; Screen.MUSIC -> 2; Screen.PHONE -> 3; in appsGroup -> 4; else -> -1 }
     val bar = RoundedCornerShape(34.dp)
     Row(
-        Modifier.fillMaxWidth().height(84.dp)
+        Modifier.guide("nav").fillMaxWidth().height(84.dp)
             .then(
                 // Glass: pływająca szklana kapsuła z kroplą
                 if (glass) Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp).snowCap(34.dp).clip(bar).carSurface(bar, CarColors.Dock).liquidNavHost(nav, sel, inset = 4.dp)

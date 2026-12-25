@@ -79,116 +79,220 @@ import pl.mati.carlauncher.data.ObdManager
 import pl.mati.carlauncher.data.Prefs
 import pl.mati.carlauncher.data.Profile
 import pl.mati.carlauncher.data.UpdateManager
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.material.icons.rounded.Storefront
+import androidx.compose.material.icons.rounded.Videocam
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.layout
+import pl.mati.carlauncher.data.Adas
+import pl.mati.carlauncher.data.ConnectRepository
+import pl.mati.carlauncher.data.ParkingRepository
+import pl.mati.caros.core.Model3D
 
-private val STEPS = listOf("Powitanie", "Kierowca", "Samochód", "Adapter OBD2", "Ulubione miejsca", "Wygląd", "Gotowe")
+/** Kroki konfiguracji = kropki na zegarze (krok 0 to przywitanie). */
+private val STEPS = listOf("Ty", "Auto", "OBD2", "Telefon", "Dodatki", "Wygląd")
 private val BRANDS = listOf("Volkswagen", "Audi", "Škoda", "Seat", "Opel", "Ford", "BMW", "Inna")
 private val FUELS = listOf("Diesel", "Benzyna", "LPG", "Hybryda")
 
+/**
+ * Pierwsze uruchomienie: przywitanie z dużym zegarem CAR OS i 6 kroków (każdy można pominąć).
+ * Wygląda tak jak wybrany motyw – zmiana motywu w ostatnim kroku działa od razu.
+ * Otwarte z ustawień: jeden krok + „Zapisz”.
+ */
 @Composable
 fun SetupWizard() {
     val startStep by UiState.setupStep.collectAsState()
-    var step by remember { mutableIntStateOf(startStep) }
+    var step by remember { mutableIntStateOf(startStep.coerceIn(0, STEPS.size)) }
     var draft by remember { mutableStateOf(Prefs.profile.value) }
+    val first = remember { !Prefs.profile.value.setupDone }
     val ctx = LocalContext.current
 
-    fun valid() = when (step) {
-        1 -> draft.name.isNotBlank()
-        2 -> draft.model.isNotBlank()
-        else -> true
-    }
-
     fun finish() {
-        Prefs.setProfile(draft.copy(setupDone = true))
+        Prefs.setProfile(draft.copy(name = draft.name.trim(), setupDone = true))
         UiState.setupStep.value = 0
         UiState.screen.value = Screen.HOME
         UiState.phase.value = Phase.MAIN
-        Toaster.show(if (draft.name.isNotBlank()) "Witaj, ${draft.name}! System gotowy." else "System gotowy.")
+        if (first) Guide.startTutorial() else Toaster.show("Zapisano")
         if (Prefs.autoUpdate.value) UpdateManager.check(ctx, silent = true)
         BackupManager.autoBackup(ctx, force = true)
     }
 
-    Row(Modifier.fillMaxSize().background(CarColors.BgDeep)) {
-        // lewa kolumna z krokami
-        Column(
-            Modifier.width(340.dp).fillMaxHeight().background(CarColors.Panel).padding(horizontal = 32.dp, vertical = 40.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 28.dp)) {
-                CarOsLogo(44.dp)
-                Text("CAR OS", fontSize = 24.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 5.sp)
-            }
-            STEPS.forEachIndexed { i, name ->
-                StepRow(i, name, step)
-            }
-        }
-        Box(Modifier.width(1.dp).fillMaxHeight().background(CarColors.Border))
-        Column(Modifier.weight(1f).fillMaxHeight().padding(start = 64.dp, end = 64.dp, top = 48.dp, bottom = 36.dp)) {
-            AnimatedContent(
-                targetState = step,
-                transitionSpec = { fadeIn() togetherWith fadeOut() },
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                label = "step",
-            ) { s ->
+    androidx.activity.compose.BackHandler { if (step > 0) step-- else if (!first) finish() }
+
+    val th = CarColors.theme
+    val wall by Prefs.wallpaper.collectAsState()
+    Box(Modifier.fillMaxSize().background(themeBackground(th, wall))) {
+        if (th.bg == BgStyle.SPORT) CarbonPattern()
+        if (th.bg == BgStyle.RETRO) RetroBackground()
+        if (th.bg == BgStyle.MIAMI) MiamiBackground()
+        AnimatedContent(
+            targetState = step,
+            transitionSpec = {
+                val dir = if (targetState > initialState) 1 else -1
+                (slideInHorizontally(tween(320)) { it / 8 * dir } + fadeIn(tween(320))) togetherWith fadeOut(tween(160))
+            },
+            modifier = Modifier.fillMaxSize(),
+            label = "step",
+        ) { s ->
+            if (s == 0) {
+                WelcomeStep(first, onStart = { step = 1 }, onSkip = { finish() })
+            } else {
                 Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                    Modifier.fillMaxSize().padding(start = 48.dp, end = 48.dp, top = 30.dp, bottom = 28.dp),
                     verticalArrangement = Arrangement.spacedBy(20.dp),
                 ) {
-                    when (s) {
-                        0 -> WelcomeStep()
-                        1 -> NameStep(draft) { draft = it }
-                        2 -> CarStep(draft) { draft = it }
-                        3 -> ObdStep()
-                        4 -> PlacesStep(draft) { draft = it }
-                        5 -> LookStep()
-                        else -> DoneStep(draft)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                        StepGauge(s, 72.dp)
+                        Text(
+                            when (s) {
+                                1 -> "Jak masz na imię?"
+                                2 -> if (draft.name.isBlank()) "Czym jeździsz?" else "Czym jeździsz, ${draft.name.trim()}?"
+                                3 -> "Podłącz adapter OBD2"
+                                4 -> "Połącz telefon"
+                                5 -> "Dodatki"
+                                else -> "Wybierz wygląd"
+                            },
+                            fontSize = 42.sp, lineHeight = 48.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+                        )
+                        if (first) SecondaryButton("Pomiń resztę", { finish() }, height = 56.dp)
+                        else SecondaryButton("Zapisz", { finish() }, height = 56.dp, icon = Icons.Rounded.Check)
+                    }
+                    Column(
+                        Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(18.dp),
+                    ) {
+                        when (s) {
+                            1 -> YouStep(draft) { draft = it }
+                            2 -> CarStep(draft) { draft = it }
+                            3 -> ObdStep()
+                            4 -> PhoneStep()
+                            5 -> AddonsStep()
+                            else -> LookStep()
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        SecondaryButton("Wstecz", { step-- })
+                        Spacer(Modifier.weight(1f))
+                        if (s < STEPS.size) PrimaryButton("Dalej: ${STEPS[s]}", { step++ })
+                        else PrimaryButton(if (first) "Jedziemy" else "Gotowe", { finish() })
                     }
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (step > 0) SecondaryButton("Wstecz", { step-- })
-                Spacer(Modifier.weight(1f))
-                val obdOk = ObdManager.status.collectAsState().value == ObdManager.Status.CONNECTED
-                val label = when {
-                    step == 0 -> "Zaczynamy"
-                    step == STEPS.lastIndex -> "Rozpocznij jazdę"
-                    step == 3 && !obdOk -> "Pomiń"
-                    step == 4 && draft.home.isBlank() && draft.work.isBlank() -> "Pomiń"
-                    else -> "Dalej"
-                }
-                PrimaryButton(label, {
-                    if (step < STEPS.lastIndex) step++ else finish()
-                }, enabled = valid())
-            }
         }
     }
 }
 
+private const val GAUGE_FROM = 135f
+private const val GAUGE_SWEEP = 270f
+
+/** Duży zegar z logo: wskazówka rusza, łuk się wypełnia, kropki = kroki konfiguracji. */
 @Composable
-private fun StepRow(i: Int, name: String, current: Int) {
+private fun WelcomeGauge(modifier: Modifier) {
     val accent = LocalAccent.current
-    val done = i < current
-    val on = i == current
-    Row(Modifier.height(52.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Box(
-            Modifier
-                .size(34.dp)
-                .clip(CircleShape)
-                .background(if (done) accent else Color.Transparent)
-                .border(2.dp, if (done || on) accent else CarColors.Switch, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (done) Icon(Icons.Rounded.Check, null, tint = CarColors.Bg, modifier = Modifier.size(20.dp))
-            else Text("${i + 1}", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = if (on) accent else CarColors.Muted)
+    val anim by Prefs.animations.collectAsState()
+    val p = remember { Animatable(if (anim) 0f else 1f) }
+    LaunchedEffect(Unit) { p.animateTo(1f, tween(1500, delayMillis = 250, easing = FastOutSlowInEasing)) }
+    BoxWithConstraints(modifier) {
+        val w = constraints.maxWidth.toFloat()
+        val h = constraints.maxHeight.toFloat()
+        val r = minOf(w * 0.31f, h * 0.36f)
+        val cx = w / 2f
+        val cy = h * 0.5f
+        val text = CarColors.Text
+        val track = CarColors.Track
+        val hole = CarColors.Bg
+        Canvas(Modifier.fillMaxSize()) {
+            val stroke = r * 0.18f
+            val tl = Offset(cx - r, cy - r)
+            val sz = Size(r * 2, r * 2)
+            drawArc(track, GAUGE_FROM, GAUGE_SWEEP, false, tl, sz, style = Stroke(stroke, cap = StrokeCap.Round))
+            if (p.value > 0.01f) drawArc(accent, GAUGE_FROM, GAUGE_SWEEP * p.value, false, tl, sz, style = Stroke(stroke, cap = StrokeCap.Round))
+            STEPS.indices.forEach { i ->
+                val a = Math.toRadians((GAUGE_FROM + GAUGE_SWEEP * i / STEPS.lastIndex).toDouble())
+                drawCircle(hole, r * 0.042f, Offset(cx + r * Math.cos(a).toFloat(), cy + r * Math.sin(a).toFloat()))
+            }
+            // wskazówka z logo CAR OS
+            val pivot = Offset(cx, cy + r * 0.13f)
+            val a = Math.toRadians((-49.4 - 176.0 * (1 - p.value)))
+            drawLine(
+                text, pivot, Offset(pivot.x + r * 0.62f * Math.cos(a).toFloat(), pivot.y + r * 0.62f * Math.sin(a).toFloat()),
+                strokeWidth = r * 0.14f, cap = StrokeCap.Round,
+            )
+            drawCircle(text, r * 0.11f, pivot)
         }
-        Text(name, fontSize = 19.sp, color = if (on) CarColors.Text else CarColors.Muted)
+        STEPS.forEachIndexed { i, name ->
+            val a = Math.toRadians((GAUGE_FROM + GAUGE_SWEEP * i / STEPS.lastIndex).toDouble())
+            val c = Math.cos(a).toFloat()
+            val s = Math.sin(a).toFloat()
+            Text(
+                name, fontSize = 20.sp, fontWeight = FontWeight.Medium, color = CarColors.Text2, maxLines = 1,
+                modifier = Modifier.layout { m, cs ->
+                    val t = m.measure(cs.copy(minWidth = 0, minHeight = 0))
+                    layout(t.width, t.height) {
+                        val rr = r * 1.17f
+                        t.place((cx + rr * c - t.width * (1 - c) / 2f).toInt(), (cy + rr * s - t.height * (1 - s) / 2f).toInt())
+                    }
+                },
+            )
+        }
+    }
+}
+
+/** Mały zegar w nagłówku: ile kroków za tobą. */
+@Composable
+private fun StepGauge(step: Int, size: androidx.compose.ui.unit.Dp) {
+    val accent = LocalAccent.current
+    val f by animateFloatAsState(step / STEPS.size.toFloat(), tween(600), label = "step")
+    val text = CarColors.Text
+    val track = CarColors.Track
+    Canvas(Modifier.size(size)) {
+        val sw = this.size.width * 0.11f
+        val tl = Offset(sw / 2, sw / 2)
+        val sz = Size(this.size.width - sw, this.size.height - sw)
+        drawArc(track, GAUGE_FROM, GAUGE_SWEEP, false, tl, sz, style = Stroke(sw, cap = StrokeCap.Round))
+        drawArc(accent, GAUGE_FROM, GAUGE_SWEEP * f, false, tl, sz, style = Stroke(sw, cap = StrokeCap.Round))
+        val a = Math.toRadians((GAUGE_FROM + GAUGE_SWEEP * f).toDouble())
+        val len = this.size.width * 0.25f
+        drawLine(text, center, Offset(center.x + len * Math.cos(a).toFloat(), center.y + len * Math.sin(a).toFloat()), sw * 0.8f, StrokeCap.Round)
+        drawCircle(text, sw * 0.62f, center)
     }
 }
 
 @Composable
-private fun Title(text: String) = Text(text, fontSize = 44.sp, fontWeight = FontWeight.Bold, lineHeight = 48.sp)
+private fun WelcomeStep(first: Boolean, onStart: () -> Unit, onSkip: () -> Unit) {
+    Row(Modifier.fillMaxSize().padding(start = 72.dp, end = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(22.dp)) {
+            Text("Cześć.\nTu CAR OS.", fontSize = 68.sp, lineHeight = 74.sp, fontWeight = FontWeight.Bold)
+            Lead("Sześć krótkich kroków i jedziemy. Każdy możesz pominąć i zmienić później.")
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(top = 6.dp)) {
+                PrimaryButton("Zaczynamy", onStart)
+                SecondaryButton(if (first) "Pomiń" else "Wróć", onSkip)
+            }
+            if (first) RestoreCard()
+        }
+        WelcomeGauge(Modifier.weight(1.05f).fillMaxHeight())
+    }
+}
 
 @Composable
-private fun Lead(text: String) = Text(text, fontSize = 21.sp, color = CarColors.Text2, lineHeight = 28.sp, modifier = Modifier.widthIn(max = 700.dp))
+private fun Lead(text: String) = Text(text, fontSize = 22.sp, color = CarColors.Text2, lineHeight = 31.sp, modifier = Modifier.widthIn(max = 700.dp))
 
 @Composable
 private fun RestoreCard() {
@@ -211,14 +315,14 @@ private fun RestoreCard() {
     }
     val f = found ?: return
     Row(
-        Modifier.widthIn(max = 860.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(LocalAccent.current.copy(alpha = 0.14f))
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(LocalAccent.current.copy(alpha = 0.14f))
             .border(1.dp, LocalAccent.current.copy(alpha = 0.5f), RoundedCornerShape(20.dp)).padding(horizontal = 22.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         IconBadge(Icons.Rounded.Restore, 52.dp)
         Column(Modifier.weight(1f)) {
-            Text("Znaleziono kopię ustawień", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+            Text("Przywróć moją kopię", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
             Text(
                 listOf(f.name, f.car, if (f.created > 0) "z " + java.text.SimpleDateFormat("d.MM.yyyy HH:mm", PL).format(java.util.Date(f.created)) else "")
                     .filter { it.isNotBlank() }.joinToString(" · "),
@@ -240,80 +344,67 @@ private fun RestoreCard() {
 }
 
 @Composable
-private fun WelcomeStep() {
-    if (!Prefs.profile.value.setupDone) {
-        RestoreCard()
-        ConnectRestoreCard()
+private fun YouStep(p: Profile, onChange: (Profile) -> Unit) {
+    CarTextField(p.name, { onChange(p.copy(name = it.take(20))) }, "Twoje imię", Modifier.widthIn(max = 720.dp).fillMaxWidth(), imeAction = ImeAction.Done)
+    Text(greeting(p.name.trim()), fontSize = 24.sp, fontWeight = FontWeight.SemiBold, color = LocalAccent.current)
+    Text("Dom i praca", fontSize = 26.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp))
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.widthIn(max = 860.dp)) {
+        IconBadge(Icons.Rounded.Home, 60.dp)
+        // ręcznie zmieniony adres kasuje współrzędne przysłane z telefonu
+        CarTextField(p.home, { onChange(p.copy(home = it.take(80), homeLat = null, homeLon = null)) }, "Adres domu", Modifier.weight(1f))
     }
-    Title("Witaj w CAR OS")
-    Lead("Twój samochód, Twój system. Skonfigurujemy wszystko w minutę – każdą rzecz możesz później zmienić w Ustawieniach.")
-    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(top = 10.dp)) {
-        Feature(Icons.Rounded.Navigation, "Nawigacja", "Manewry z Map Google na ekranie głównym", Modifier.weight(1f))
-        Feature(Icons.Rounded.MusicNote, "Muzyka", "Spotify, radio i inne aplikacje w jednym miejscu", Modifier.weight(1f))
-        Feature(Icons.Rounded.Speed, "Dane z auta", "Obroty, temperatura i doładowanie z OBD2", Modifier.weight(1f))
-        Feature(Icons.Rounded.SystemUpdate, "Aktualizacje", "Nowe funkcje online, bez kabla", Modifier.weight(1f))
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.widthIn(max = 860.dp)) {
+        IconBadge(Icons.Rounded.Work, 60.dp)
+        CarTextField(p.work, { onChange(p.copy(work = it.take(80), workLat = null, workLon = null)) }, "Adres pracy", Modifier.weight(1f), imeAction = ImeAction.Done)
     }
-}
-
-@Composable
-private fun Feature(icon: ImageVector, title: String, text: String, modifier: Modifier) {
-    Column(
-        modifier.clip(RoundedCornerShape(20.dp)).carSurface(RoundedCornerShape(20.dp), CarColors.Card).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        IconBadge(icon)
-        Text(title, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-        Text(text, fontSize = 16.sp, color = CarColors.Muted)
-    }
-}
-
-@Composable
-private fun NameStep(p: Profile, onChange: (Profile) -> Unit) {
-    Title("Jak masz na imię?")
-    Lead("Tak będziemy się do Ciebie zwracać przy uruchomieniu.")
-    CarTextField(p.name, { onChange(p.copy(name = it.take(20))) }, "Twoje imię", Modifier.widthIn(max = 560.dp).fillMaxWidth(), imeAction = ImeAction.Done)
-    Row(
-        Modifier.widthIn(max = 560.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).carSurface(RoundedCornerShape(20.dp), CarColors.Card).padding(horizontal = 26.dp, vertical = 22.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        IconBadge(Icons.Rounded.WbSunny)
-        Text(greeting(p.name.trim()), fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
-    }
+    Text("Trasę włączysz potem jednym dotknięciem w Nawigacji.", fontSize = 18.sp, color = CarColors.Muted)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CarStep(p: Profile, onChange: (Profile) -> Unit) {
-    Title("Jaki masz samochód?")
-    SectionLabel("Marka")
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        BRANDS.forEach { b -> CarChip(b, p.brand == b, { onChange(p.copy(brand = b)) }) }
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Column(Modifier.weight(1.4f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Caption("Model", size = 15.sp)
-            CarTextField(p.model, { onChange(p.copy(model = it.take(24))) }, "np. Touran", Modifier.fillMaxWidth())
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Caption("Silnik", size = 15.sp)
-            CarTextField(p.engine, { onChange(p.copy(engine = it.take(16))) }, "np. 2.0 TDI", Modifier.fillMaxWidth())
-        }
-        Column(Modifier.weight(0.8f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Caption("Rocznik", size = 15.sp)
-            CarTextField(
-                p.year, { v -> onChange(p.copy(year = v.filter { it.isDigit() }.take(4))) }, "2005", Modifier.fillMaxWidth(),
-                keyboardType = KeyboardType.Number, imeAction = ImeAction.Done,
-            )
+    val body by Prefs.carBody.collectAsState()
+    val paint by Prefs.carPaint.collectAsState()
+    val img by produceState<ImageBitmap?>(null, body, paint) {
+        value = withContext(Dispatchers.Default) {
+            try { Model3D.carIcon(body, paint, 128.0, 16.0, 560, outline = false).asImageBitmap() } catch (_: Exception) { null }
         }
     }
-    SectionLabel("Paliwo")
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        FUELS.forEach { f -> CarChip(f, p.fuel == f, { onChange(p.copy(fuel = f)) }) }
-    }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Icon(Icons.Rounded.Info, null, tint = CarColors.Muted, modifier = Modifier.size(20.dp))
-        Text("Obrotomierz dopasuje się do silnika: diesel do 5000, benzyna do 7000 obr/min.", fontSize = 17.sp, color = CarColors.Muted)
+    val shape = RoundedCornerShape(CarColors.theme.radius(28.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+        Column(
+            Modifier.weight(1f).clip(shape).carSurface(shape, CarColors.Card).padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(p.carName, fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            Text(listOf(p.year, p.fuel.lowercase()).filter { it.isNotBlank() }.joinToString(", "), fontSize = 19.sp, color = CarColors.Text2)
+            Box(Modifier.fillMaxWidth().height(200.dp).clipToBounds(), contentAlignment = Alignment.Center) {
+                img?.let { Image(it, "Podgląd auta", Modifier.requiredSize(330.dp)) }
+            }
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CarIcon.BODIES.forEach { b -> CarChip(b.label, b.id == body, { Prefs.setCarBody(b.id) }) }
+            }
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                CarIcon.COLORS.forEach { (_, c) -> Swatch(Color(c), c == paint) { Prefs.setCarPaint(c) } }
+            }
+        }
+        Column(Modifier.weight(1.1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                BRANDS.forEach { b -> CarChip(b, p.brand == b, { onChange(p.copy(brand = b)) }) }
+            }
+            CarTextField(p.model, { onChange(p.copy(model = it.take(24))) }, "Model, np. Touran", Modifier.fillMaxWidth())
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                CarTextField(p.engine, { onChange(p.copy(engine = it.take(16))) }, "Silnik", Modifier.weight(1.3f))
+                CarTextField(
+                    p.year, { v -> onChange(p.copy(year = v.filter { it.isDigit() }.take(4))) }, "Rocznik", Modifier.weight(1f),
+                    keyboardType = KeyboardType.Number, imeAction = ImeAction.Done,
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                FUELS.forEach { f -> CarChip(f, p.fuel == f, { onChange(p.copy(fuel = f)) }) }
+            }
+            Text("Obrotomierz sam dopasuje się do silnika.", fontSize = 17.sp, color = CarColors.Muted)
+        }
     }
 }
 
@@ -338,7 +429,6 @@ private fun ObdStep() {
     var devices by remember { mutableStateOf(bonded()) }
     LaunchedEffect(Unit) { devices = bonded() }
 
-    Title("Podłącz adapter OBD2")
     Lead("Włóż ELM327 do gniazda OBD pod kierownicą, włącz zapłon i sparuj adapter w Bluetooth radia (PIN zwykle 1234 lub 0000). Bez adaptera prędkość weźmiemy z GPS.")
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         SecondaryButton("Odśwież listę", { devices = bonded() }, height = 56.dp, icon = Icons.Rounded.Refresh)
@@ -370,18 +460,64 @@ private fun ObdStep() {
     }
 }
 
+/** Telefon: kod QR dla CAR OS Connect. */
 @Composable
-private fun PlacesStep(p: Profile, onChange: (Profile) -> Unit) {
-    Title("Ulubione miejsca")
-    Lead("Pojawią się na ekranie nawigacji – jedno dotknięcie i Mapy Google prowadzą. Możesz pominąć.")
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.widthIn(max = 720.dp)) {
-        IconBadge(Icons.Rounded.Home, 60.dp)
-        CarTextField(p.home, { onChange(p.copy(home = it.take(80))) }, "Dom – adres lub miejscowość", Modifier.weight(1f))
+private fun PhoneStep() {
+    val paired by ConnectRepository.paired.collectAsState()
+    val qr = remember { ParkingRepository.qr(ConnectRepository.payload(), 480)?.asImageBitmap() }
+    Row(horizontalArrangement = Arrangement.spacedBy(36.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(320.dp).clip(RoundedCornerShape(CarColors.theme.radius(28.dp))).background(Color.White).padding(18.dp)) {
+            if (qr != null) Image(qr, "Kod QR do CAR OS Connect", Modifier.fillMaxSize())
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            if (paired) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Icon(Icons.Rounded.CheckCircle, null, tint = CarColors.Green, modifier = Modifier.size(28.dp))
+                Text("Telefon połączony", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = CarColors.Green)
+            }
+            Lead("Zeskanuj kod w aplikacji CAR OS Connect. Zwykłym aparatem pobierzesz samą aplikację.")
+            Text("Telefon zapamięta, gdzie stoi auto, i wyśle trasę do radia.", fontSize = 19.sp, color = CarColors.Text2)
+            Text(
+                "Masz w telefonie kopię ustawień? Po połączeniu wybierz tam Ustawienia → Kopia ustawień → „Przywróć w aucie”.",
+                fontSize = 18.sp, lineHeight = 25.sp, color = CarColors.Muted, modifier = Modifier.widthIn(max = 640.dp),
+            )
+        }
     }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.widthIn(max = 720.dp)) {
-        IconBadge(Icons.Rounded.Work, 60.dp)
-        CarTextField(p.work, { onChange(p.copy(work = it.take(80))) }, "Praca – adres lub miejscowość", Modifier.weight(1f), imeAction = ImeAction.Done)
+}
+
+@Composable
+private fun AddonsStep() {
+    val ctx = LocalContext.current
+    val inst by Adas.installed.collectAsState()
+    val upd by Adas.upd.collectAsState()
+    val auto by Prefs.autoUpdate.collectAsState()
+    // od razu sprawdź, czy ADAS jest do pobrania – przycisk pokaże wersję
+    LaunchedEffect(Unit) { if (inst == null && upd is Adas.Upd.Idle) Adas.check() }
+    SettingRow(
+        "CAR OS ADAS",
+        when {
+            inst != null -> "Zainstalowany, wersja $inst"
+            upd is Adas.Upd.Error -> (upd as Adas.Upd.Error).message
+            else -> "Kamera pilnuje pasa i auta przed tobą. Potrzebna kamera USB albo telefon."
+        },
+        leading = Icons.Rounded.Videocam, onClick = null,
+    ) {
+        when (val u = upd) {
+            is Adas.Upd.Checking -> Spinner()
+            is Adas.Upd.Downloading -> Text("Pobieram ${(u.progress * 100).toInt()}%", fontSize = 18.sp, color = CarColors.Text2)
+            is Adas.Upd.Available -> if (inst == null) PrimaryButton("Zainstaluj", { Adas.download() })
+            is Adas.Upd.Ready -> PrimaryButton("Zainstaluj", { Adas.install(ctx) })
+            else -> if (inst != null) Icon(Icons.Rounded.CheckCircle, "Zainstalowany", tint = CarColors.Green, modifier = Modifier.size(30.dp))
+            else SecondaryButton("Pobierz", { Adas.check() }, height = 56.dp)
+        }
     }
+    SettingRow(
+        "Sklep z aplikacjami", "Znajdziesz go w menu. Aplikacje do auta instalujesz i aktualizujesz jednym przyciskiem.",
+        leading = Icons.Rounded.Storefront, onClick = null,
+    ) {}
+    SettingRow(
+        "Automatyczne aktualizacje", "CAR OS sam sprawdza nowe wersje",
+        leading = Icons.Rounded.SystemUpdate, onClick = { Prefs.setAutoUpdate(!auto) },
+    ) { CarSwitch(auto) }
 }
 
 @Composable
@@ -389,49 +525,29 @@ private fun LookStep() {
     val accent by Prefs.accent.collectAsState()
     val wall by Prefs.wallpaper.collectAsState()
     val themeMode by Prefs.themeMode.collectAsState()
-    Title("Wybierz wygląd")
-    SectionLabel("Kolor akcentu")
-    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        CarColors.AccentOptions.forEach { c -> Swatch(Color(c), c == accent) { Prefs.setAccent(c) } }
-    }
-    SectionLabel("Tapeta")
-    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.widthIn(max = 820.dp)) {
-        Wallpapers.forEachIndexed { i, w -> WallpaperCard(w.first, w.second, wall == i, { Prefs.setWallpaper(i) }, Modifier.weight(1f)) }
-    }
-    SettingRow(
-        "Jasny w dzień, ciemny w nocy",
-        "Jak w fabrycznym radiu: światła wyłączone = jasny, włączone = ciemny i przygaszony ekran",
-        Modifier.widthIn(max = 820.dp),
-        onClick = { Prefs.setThemeMode(if (themeMode == "dark") "lights" else "dark") },
-    ) { CarSwitch(themeMode != "dark") }
-}
-
-@Composable
-private fun DoneStep(p: Profile) {
-    val obd by ObdManager.status.collectAsState()
-    Title(if (p.name.isNotBlank()) "Wszystko gotowe, ${p.name.trim()}!" else "Wszystko gotowe!")
-    Lead("Oto Twoja konfiguracja. Szerokiej drogi.")
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.widthIn(max = 720.dp)) {
-        SummaryRow(Icons.Rounded.Person, "Kierowca", p.name.ifBlank { "—" })
-        SummaryRow(Icons.Rounded.DirectionsCar, "Samochód", listOf(p.carName, p.year, p.fuel).filter { it.isNotBlank() }.joinToString(" · "))
-        SummaryRow(Icons.Rounded.Speed, "OBD2", if (obd == ObdManager.Status.CONNECTED) "ELM327 połączony" else if (Prefs.obdMac.value != null) "Adapter wybrany – połączy się po włączeniu zapłonu" else "Pominięto – prędkość z GPS")
-        SummaryRow(Icons.Rounded.Home, "Dom", p.home.ifBlank { "—" })
-        SummaryRow(Icons.Rounded.Work, "Praca", p.work.ifBlank { "—" })
-    }
-}
-
-@Composable
-private fun SummaryRow(icon: ImageVector, label: String, value: String) {
-    val accent = LocalAccent.current
-    Row(
-        Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(18.dp)).carSurface(RoundedCornerShape(18.dp), CarColors.Card).padding(horizontal = 20.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Icon(icon, null, tint = accent, modifier = Modifier.size(26.dp))
-        Column {
-            Text(label, fontSize = 14.sp, color = CarColors.Muted)
-            Text(value, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    val t by Prefs.uiTheme.collectAsState()
+    val th = CarColors.theme
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        SysThemes.ALL.forEach { x ->
+            ThemeCard(x, t == x.id, Modifier.width(250.dp)) {
+                Prefs.setUiTheme(x.id)
+                if (x.id == SysThemes.MIAMI.id) {
+                    Prefs.setMapTheme(CarMapStyle.THEME_MIAMI)
+                    Prefs.setMapRealBuildings(true)
+                }
+            }
         }
     }
+    // motyw z własnym kolorem (VW, Sport, Retro, Miami) – wybór akcentu nic by nie zmienił
+    if (th.accent == null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("Kolor", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(90.dp))
+        CarColors.AccentOptions.forEach { c -> Swatch(Color(c), c == accent) { Prefs.setAccent(c) } }
+    }
+    if (th.bg == BgStyle.WALLPAPER) Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.widthIn(max = 820.dp)) {
+        Wallpapers.forEachIndexed { i, w -> WallpaperCard(w.first, w.second, wall == i, { Prefs.setWallpaper(i) }, Modifier.weight(1f)) }
+    }
+    if (th.id == "classic" || th.light != null) SettingRow(
+        "Jasny w dzień, ciemny w nocy", "Światła wyłączone = jasny, włączone = ciemny",
+        onClick = { Prefs.setThemeMode(if (themeMode == "dark") "lights" else "dark") },
+    ) { CarSwitch(themeMode != "dark") }
 }

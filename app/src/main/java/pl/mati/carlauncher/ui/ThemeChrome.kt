@@ -81,7 +81,7 @@ fun VwTabs(current: Screen) {
     val sel = NAV_ITEMS.indexOfFirst { it.active(current) }
     Column(Modifier.fillMaxWidth()) {
         Row(
-            Modifier.fillMaxWidth().height(56.dp)
+            Modifier.guide("nav").fillMaxWidth().height(56.dp)
                 .then(if (glass) Modifier.carSurface(androidx.compose.ui.graphics.RectangleShape, CarColors.Dock).liquidNavHost(nav, sel, inset = 7.dp) else Modifier.background(CarColors.Dock)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -159,7 +159,7 @@ fun SportRail(current: Screen) {
     Row(Modifier.fillMaxHeight()) {
         if (!glass) Box(Modifier.width(3.dp).fillMaxHeight().background(accent))
         Column(
-            Modifier.width(if (glass) 100.dp else 97.dp).fillMaxHeight()
+            Modifier.guide("nav").width(if (glass) 100.dp else 97.dp).fillMaxHeight()
                 .then(
                     if (glass) Modifier.padding(end = 10.dp, top = 10.dp, bottom = 10.dp).clip(panel).carSurface(panel, CarColors.Dock).liquidNavHost(nav, sel)
                     else Modifier.background(CarColors.Dock),
@@ -213,7 +213,7 @@ fun FloatingNav(current: Screen, modifier: Modifier) {
     val nav = rememberLiquidNav(vertical = false)
     val sel = NAV_ITEMS.indexOfFirst { it.active(current) }
     Row(
-        modifier.height(100.dp).snowCap(50.dp).clip(RoundedCornerShape(50.dp))
+        modifier.guide("nav").height(100.dp).snowCap(50.dp).clip(RoundedCornerShape(50.dp))
             .then(
                 if (glass) Modifier.carSurface(RoundedCornerShape(50.dp), CarColors.Overlay, heavy = true).liquidNavHost(nav, sel)
                 else Modifier.background(CarColors.Overlay).border(1.dp, CarColors.Text.copy(alpha = 0.08f), RoundedCornerShape(50.dp)),

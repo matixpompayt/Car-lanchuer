@@ -14,8 +14,10 @@ object Changelog {
 
     val entries = MutableStateFlow<List<Entry>>(emptyList())
 
-    /** Wpis do pokazania po aktualizacji (null = nic). */
-    val whatsNew = MutableStateFlow<Entry?>(null)
+    /** Nowości do pokazania po aktualizacji: karty i wpisy ze wszystkich wersji od ostatnio widzianej. */
+    data class News(val highlights: List<Highlights.Item>, val entries: List<Entry>)
+
+    val whatsNew = MutableStateFlow<News?>(null)
 
     private var loaded = false
 
@@ -32,9 +34,19 @@ object Changelog {
             sp.edit().putInt("cl_seen_code", BuildConfig.VERSION_CODE).apply()
         } else if (BuildConfig.VERSION_CODE > seen) {
             // aktualizacja (także z wersji sprzed listy zmian)
-            whatsNew.value = list.firstOrNull { it.version == BuildConfig.VERSION_NAME } ?: list.firstOrNull()
-            if (whatsNew.value == null) markSeen()
+            val fresh = entriesSince(list, seen)
+            val news = News(Highlights.since(seen), fresh)
+            if (news.highlights.isEmpty() && fresh.isEmpty()) markSeen() else whatsNew.value = news
         }
+    }
+
+    /** Wpisy nowsze niż wersja o kodzie [seen]; numer bety i versionCode rosną razem, więc różnica jest stała. */
+    private fun entriesSince(list: List<Entry>, seen: Int): List<Entry> {
+        fun beta(v: String) = Regex("""-beta\.(\d+)$""").find(v)?.groupValues?.get(1)?.toIntOrNull()
+        val mine = beta(BuildConfig.VERSION_NAME)
+        val out = if (mine != null && seen > 0) list.filter { e -> beta(e.version)?.let { it > mine - (BuildConfig.VERSION_CODE - seen) } == true }
+        else emptyList()
+        return out.ifEmpty { list.take(1) }.take(12)
     }
 
     fun markSeen() {

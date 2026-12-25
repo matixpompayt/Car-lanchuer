@@ -1696,9 +1696,17 @@ private fun LazyListScope.systemPage() {
     }
     item {
         val p by Prefs.profile.collectAsState()
-        SettingRow("Ulubione miejsca", listOf(p.home, p.work).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "Dom i praca" }, onClick = { UiState.openSetup(4) }) { Chevron() }
+        SettingRow("Ulubione miejsca", listOf(p.home, p.work).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "Dom i praca" }, onClick = { UiState.openSetup(1) }) { Chevron() }
     }
     item { SettingRow("Kreator pierwszego uruchomienia", "Przejdź konfigurację od nowa", onClick = { UiState.openSetup(0) }) { Chevron() } }
+    item { SettingRow("Samouczek", "Pokaże na ekranie głównym, gdzie co jest", onClick = { Guide.startTutorial() }) { Chevron() } }
+    item {
+        val on by Guide.tipsOn.collectAsState()
+        SettingRow("Podpowiedzi", "Jedna wskazówka przy pierwszym wejściu na ekran, tylko na postoju. Włączenie pokazuje je od nowa", onClick = {
+            if (!on) Guide.resetTips()
+            Guide.setTips(!on)
+        }) { CarSwitch(on) }
+    }
     item { SectionLabel("System") }
     item {
         val cnt by pl.mati.carlauncher.data.Diag.counts.collectAsState()

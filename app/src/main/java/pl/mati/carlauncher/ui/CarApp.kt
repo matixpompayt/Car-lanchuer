@@ -243,6 +243,8 @@ private fun Shell() {
         ObdViewerOverlay()
         VoiceOverlay()
         WhatsNewOverlay()
+        // samouczek i podpowiedzi (tylko na postoju)
+        GuideOverlay()
         CallOverlay()
         // pogoda na ekranie (deszcz na szybie, burza, mgła, słońce, gwiazdy), szron w rogach (mróz),
         // petardy i fajerwerki w Nowy Rok, śnieg nad wszystkim
@@ -277,6 +279,7 @@ private fun Dock(current: Screen) {
     val gap = if (adasOn()) 8.dp else 10.dp
     Column(
         Modifier
+            .guide("nav")
             .width(99.dp)
             .fillMaxHeight()
             .then(
