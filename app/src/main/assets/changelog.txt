@@ -2,7 +2,7 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
-## next
+## 2.0-beta.76 · 2026-12-25
 Nowe przywitanie, samouczek i nowości
 - Przywitanie z dużym zegarem CAR OS i konfiguracja w sześciu krokach: Ty, Auto, OBD2, Telefon, Dodatki, Wygląd – każdy można pominąć
 - Podgląd auta 3D z nadwoziem i lakierem; motyw wybrany w konfiguracji zmienia ją od razu
