@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 /** Profil kierowcy i auta z kreatora pierwszego uruchomienia. */
 data class Profile(
     val name: String = "",
-    val brand: String = "Volkswagen",
+    val brand: String = "",
     val model: String = "",
     val engine: String = "",
     val year: String = "",
@@ -284,7 +284,7 @@ object Prefs {
         tireSnooze.value = p.getLong("tire_snooze", 0L)
         profile.value = Profile(
             name = p.getString("p_name", "") ?: "",
-            brand = p.getString("p_brand", "Volkswagen") ?: "Volkswagen",
+            brand = p.getString("p_brand", "") ?: "",
             model = p.getString("p_model", "") ?: "",
             engine = p.getString("p_engine", "") ?: "",
             year = p.getString("p_year", "") ?: "",

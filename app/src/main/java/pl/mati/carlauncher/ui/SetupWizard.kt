@@ -132,6 +132,7 @@ private val YEARS = 1950..(java.util.Calendar.getInstance().get(java.util.Calend
 private fun missing(step: Int, p: Profile): List<String> = when (step) {
     YOU -> listOfNotNull("imię".takeIf { p.name.isBlank() })
     CAR -> listOfNotNull(
+        "marka".takeIf { p.brand.isBlank() },
         "model".takeIf { p.model.isBlank() }, "silnik".takeIf { p.engine.isBlank() },
         "rocznik".takeIf { (p.year.toIntOrNull() ?: 0) !in YEARS },
     )
@@ -484,7 +485,11 @@ private fun CarStep(p: Profile, tries: Int, onChange: (Profile) -> Unit) {
             CarIcon.COLORS.forEach { (_, c) -> Swatch(Color(c), c == paint) { Prefs.setCarPaint(c) } }
         }
         Column(Modifier.stagger(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // bez wybranej marki: podpis robi się czerwony i rząd się trzęsie, tak jak pola
+            val shake = remember { Animatable(0f) }
+            LaunchedEffect(tries) { if (tries > 0 && "marka" in bad) for (x in intArrayOf(14, -12, 9, -6, 0)) shake.animateTo(x.toFloat(), tween(55)) }
+            if ("marka" in bad) Text("Wybierz markę", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = if (tries > 0) CarColors.Red else CarColors.Muted)
+            FlowRow(Modifier.graphicsLayer { translationX = shake.value.dp.toPx() }, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 BRANDS.forEach { b -> CarChip(b, p.brand == b, { onChange(p.copy(brand = b)) }) }
             }
             CarTextField(p.model, { onChange(p.copy(model = it.take(24))) }, "Model, np. Touran", Modifier.fillMaxWidth(), error = if ("model" in bad) tries else 0)

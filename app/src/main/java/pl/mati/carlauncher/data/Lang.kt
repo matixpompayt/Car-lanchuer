@@ -107,6 +107,8 @@ object Lang {
     private fun known(s: String, depth: Int): String? {
         exact[s]?.let { return it }
         upper[s]?.let { return it }
+        // ta sama nazwa małą literą („zmiana popołudniowa”)
+        if (s[0].isLowerCase()) exact[s.replaceFirstChar { it.uppercase() }]?.let { return it.replaceFirstChar { c -> c.lowercase() } }
         for (t in templates) {
             if (!s.contains(t.probe)) continue
             val m = t.re.find(s) ?: continue

@@ -2,6 +2,11 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
+## next
+Przywitanie: marka auta też wymagana
+- Marka nie jest już z góry ustawiona na Volkswagen, trzeba ją wybrać, żeby przejść dalej
+- Po angielsku: nazwy krajów przy cenach paliw i miejsca na przerwę
+
 ## 2.0-beta.83 · 2026-12-27
 Przywitanie: ekran główny, poprawiona czcionka
 - Własna czcionka z polskimi literami w całym CAR OS: „ś”, „ć” i „ę” są równe z resztą, także gdy system ma inną czcionkę
