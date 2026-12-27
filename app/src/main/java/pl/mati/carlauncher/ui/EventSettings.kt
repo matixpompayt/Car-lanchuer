@@ -37,7 +37,6 @@ fun eventWhen(d: Events.Def): String {
 
 /** Ustawienia → Wygląd → Eventy. */
 fun LazyListScope.eventSettingsItems() {
-    item { SectionLabel("Eventy") }
     item {
         val on by Events.enabledAll.collectAsState()
         SettingRow(

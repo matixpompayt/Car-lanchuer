@@ -85,7 +85,7 @@ private fun ViewerContent() {
                             ObdManager.Status.CONNECTED -> listOfNotNull(info.version, info.protocol, "${sup.size} PID-ów obsługiwanych").joinToString(" · ")
                             ObdManager.Status.CONNECTING -> "Łączenie z adapterem…"
                             ObdManager.Status.ERROR -> "Błąd: ${msg ?: "—"}"
-                            ObdManager.Status.OFF -> "Adapter wyłączony – wybierz go w Ustawienia → Samochód"
+                            ObdManager.Status.OFF -> "Adapter wyłączony – wybierz go w Ustawienia → Adapter OBD2"
                         },
                         fontSize = 15.sp, color = CarColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )

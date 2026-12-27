@@ -41,7 +41,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import pl.mati.carlauncher.data.AlertRepository
 import pl.mati.carlauncher.data.RoadWatch
 import java.util.Locale
 
@@ -55,9 +54,7 @@ private fun meters(m: Int): String =
 @Composable
 fun RoadWatchBanner() {
     val st by RoadWatch.state.collectAsState()
-    val camSam by AlertRepository.current.collectAsState()
-    // ostrzeżenie z CamSam ma pierwszeństwo – nie dublujemy banerów
-    val show = camSam == null && (st.camera != null || st.section != null)
+    val show = st.camera != null || st.section != null
     var last by remember { mutableStateOf(st) }
     if (show) last = st
     Box(

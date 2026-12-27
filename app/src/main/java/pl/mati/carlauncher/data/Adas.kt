@@ -384,7 +384,7 @@ object Adas {
                     else -> Upd.UpToDate
                 }
                 if (r != null && installed.value != null && r.code > installedCode) {
-                    NotificationRepository.postSystem("adas-update", "Aktualizacja CAR OS ADAS", "Wersja ${r.name} – Ustawienia → Samochód → Dodatki", null)
+                    NotificationRepository.postSystem("adas-update", "Aktualizacja CAR OS ADAS", "Wersja ${r.name} – Ustawienia → Kamera ADAS", null)
                 }
             } catch (e: Exception) {
                 upd.value = if (silent) Upd.Idle else Upd.Error(e.message ?: "Brak połączenia")

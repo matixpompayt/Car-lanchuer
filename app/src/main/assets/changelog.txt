@@ -2,6 +2,16 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
+## next
+Nowe przywitanie, poukładane ustawienia
+- Przywitanie jak w nowym telefonie: „Cześć” w kilku językach nad nocną drogą, Twoje auto odjeżdża po „Zaczynamy”
+- Każdy krok ma swoją animację: auto obracasz palcem, wtyczka OBD wsuwa się do gniazda, telefon wysyła dane do radia
+- Pierwszy krok to wybór języka: Polski albo English
+- Ustawienia podzielone na krótkie strony w grupach: Ekran, Jazda, Samochód, System
+- Wyszukiwarka ustawień: wpisz np. „jasność” albo „fotoradar”, znaleziony wiersz sam się podświetli
+- Język jest teraz pierwszy na liście ustawień
+- CamSam usunięty całkowicie. Fotoradary i odcinkowe pomiary z OpenStreetMap zostają
+
 ## 2.0-beta.79 · 2026-12-27
 Wybór języka: polski i angielski
 - Na ekranie przywitania wybierasz Polski albo English, cały CAR OS zmienia się od razu

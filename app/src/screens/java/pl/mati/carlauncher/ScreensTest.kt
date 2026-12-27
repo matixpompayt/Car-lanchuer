@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -76,7 +77,18 @@ class ScreensTest {
     @Test fun enLook() = english { step(6, "minimal") }
     @Test fun enNews() = english { news(0, "minimal") }
     @Test fun enTutorial() = english { tutorial("map", "minimal") }
-    @Test fun enSettings() = english { shot("minimal") { pl.mati.carlauncher.ui.SettingsScreen() } }
+    private fun settings(page: String, theme: String = "minimal") { UiState.settingsPage.value = page; shot(theme) { Box(Modifier.fillMaxSize().background(CarColors.Bg).padding(start = 24.dp, end = 24.dp, top = 54.dp)) { pl.mati.carlauncher.ui.SettingsScreen() } } }
+    @Test fun setLang() = settings("lang")
+    @Test fun setMap() = settings("map")
+    @Test fun setLook() = settings("look", "classic")
+    @Test fun setWarn() = settings("warn", "vw")
+    @Test fun setProfile() = settings("profile")
+    @Test fun language() = step(7, "minimal")
+    @Test fun languageMiami() = step(7, "miami")
+    @Test fun obd() = step(3, "minimal")
+    @Test fun phone() = step(4, "minimal")
+    @Test fun done() = step(8, "minimal")
+    @Test fun enSettings() = english { settings("nav") }
 
     private fun step(n: Int, theme: String) { UiState.setupStep.value = n; shot(theme) { SetupWizard() } }
 
@@ -93,7 +105,7 @@ class ScreensTest {
         NewsScreen(Changelog.News(Highlights.ALL.drop(from), listOf(Changelog.Entry("2.0-beta.75", "2026-12-25", "Test", listOf("Punkt")))))
     }
     @Test fun newsTutorial() = news(0, "minimal")
-    @Test fun newsWeather() = news(4, "vw")
+    @Test fun newsWeather() = news(6, "vw")
 
     private fun tutorial(key: String, theme: String) = shot(theme) {
         val r = mapOf("map" to Rect(124f, 64f, 800f, 692f), "mapfull" to Rect(732f, 240f, 784f, 292f), "tiles" to Rect(816f, 400f, 1256f, 692f), "nav" to Rect(0f, 0f, 99f, 720f), "status" to Rect(100f, 0f, 1280f, 52f))

@@ -171,14 +171,12 @@ fun MapCard(
         )
 
         // Ograniczenie prędkości (OSM) + aktualna prędkość
-        // + znaczek „CamSam działa” (CamSam na telefonie)
         Column(
             Modifier.align(Alignment.TopStart).padding(top = belowBanner + topPad, start = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (showSpeed) SpeedLimitBadge(Modifier)
-            CamSamPanel()
         }
 
         // Pogoda na trasie

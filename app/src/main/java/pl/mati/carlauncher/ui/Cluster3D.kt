@@ -407,8 +407,6 @@ private fun CluSpeedBlock() {
             if (l != null) LimitSign(l, 84.dp, Modifier.padding(bottom = 22.dp))
         }
         Text("KM/H", fontSize = 24.sp, color = CarColors.Text2, letterSpacing = 3.sp)
-        // CamSam: fotoradary i odcinkowe pod prędkością
-        CamSamPanel(Modifier.padding(top = 14.dp))
     }
 }
 
@@ -599,7 +597,7 @@ private fun AdasStatusPill() {
     val st = adasState()?.takeIf { it.live }
     val live = st != null
     val text = when {
-        inst == null -> "dodatek nie jest zainstalowany (Ustawienia → Pojazd)"
+        inst == null -> "dodatek nie jest zainstalowany (Ustawienia → Kamera ADAS)"
         st == null -> "czeka na jazdę"
         else -> listOfNotNull(
             laneText(st),

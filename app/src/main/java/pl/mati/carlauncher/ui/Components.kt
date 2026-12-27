@@ -27,6 +27,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -441,6 +442,23 @@ fun Spinner(size: Dp = 28.dp) {
     }
 }
 
+/** Wiersz znaleziony w wyszukiwarce ustawień: przewija się na ekran i miga ramką. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+private fun Modifier.settingFocus(title: String): Modifier = androidx.compose.ui.composed {
+    val f by SettingsNav.focus.collectAsState()
+    if (f == null || !title.startsWith(f!!)) return@composed Modifier
+    val req = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    val glow = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(f) {
+        SettingsNav.found = true
+        kotlinx.coroutines.delay(160)
+        try { req.bringIntoView() } catch (_: Exception) {}
+        repeat(3) { glow.animateTo(1f, tween(280)); glow.animateTo(0.25f, tween(380)) }
+        glow.animateTo(0f, tween(300))
+    }
+    Modifier.bringIntoViewRequester(req).border(3.dp, LocalAccent.current.copy(alpha = glow.value), RoundedCornerShape(CarColors.theme.radius(18.dp)))
+}
+
 /** Wiersz ustawień: tytuł, opis, element po prawej. */
 @Composable
 fun SettingRow(
@@ -455,6 +473,7 @@ fun SettingRow(
     val src = remember { MutableInteractionSource() }
     Row(
         modifier
+            .settingFocus(title)
             .stagger()
             .pressScale(src, 0.98f)
             .fillMaxWidth()
@@ -626,7 +645,7 @@ fun CarOsLogo(size: Dp, modifier: Modifier = Modifier, arc: Float = 1f, needleDe
 
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier) {
-    Caption(text, modifier.padding(top = 10.dp, bottom = 2.dp), size = 15.sp)
+    Caption(text, modifier.settingFocus(text).padding(top = 10.dp, bottom = 2.dp), size = 15.sp)
 }
 
 @Composable

@@ -139,7 +139,7 @@ private fun Shell() {
     BackHandler(enabled = true) {
         when {
             cc -> UiState.controlCenter.value = false
-            screen == Screen.SETTINGS && settingsPage == "update" -> UiState.settingsPage.value = "sys"
+            screen == Screen.SETTINGS && settingsPage == "connect" -> UiState.settingsPage.value = "conn"
             screen == Screen.SETTINGS || screen == Screen.TRIPS || screen == Screen.SERVICE || screen == Screen.WEATHER || screen == Screen.FUEL || screen == Screen.PRICES || screen == Screen.STORE -> UiState.go(Screen.APPS)
             else -> UiState.go(Screen.HOME)
         }
@@ -225,7 +225,6 @@ private fun Shell() {
             }
         }
         FullMapOverlay()
-        RoadAlertBanner()
         FasterRouteBanner()
         RoadWatchBanner()
         HomeSuggestionBanner()

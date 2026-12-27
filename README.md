@@ -14,7 +14,7 @@ Projekt powstaje dla radia **TopWay TS10** (Android 10, 1280×720) w **VW Touran
 - Mapa wektorowa 3D (MapLibre + OpenFreeMap), tryb dzień / noc, auto 3D na mapie przyklejone do drogi
 - Własna nawigacja z głosem po polsku, przeliczanie trasy, mapy offline
 - Ograniczenia prędkości **bez internetu** (dane OpenStreetMap aktualizowane co tydzień), znaki: światła, STOP, przejścia, przejazdy kolejowe, fotoradary
-- Ostrzeżenia o fotoradarach z CamSam
+- Ostrzeżenia o fotoradarach i odcinkowych pomiarach (OpenStreetMap)
 - Mapa na pełny ekran pod wirtualny licznik (rozciąganie, własny układ elementów)
 
 **Wygląd**

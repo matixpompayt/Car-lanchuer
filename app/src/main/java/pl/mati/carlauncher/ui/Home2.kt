@@ -96,9 +96,9 @@ private fun StatsGrid(modifier: Modifier) {
         Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (keys.isEmpty()) {
                 Text(
-                    "Dodaj dane w Ustawienia → Wygląd → Kafle ekranu głównego",
+                    "Dodaj dane w Ustawienia → Ekran główny i kafle",
                     fontSize = 15.sp, color = CarColors.Muted,
-                    modifier = Modifier.clickable { UiState.openSettings("look") },
+                    modifier = Modifier.clickable { UiState.openSettings("home") },
                 )
             }
             keys.chunked(2).forEach { row ->

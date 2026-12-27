@@ -71,9 +71,6 @@ object Prefs {
     /** Nauczone przełożenia skrzyni (histogram km/h na 1000 obr). */
     val gearHist = MutableStateFlow<String?>(null)
     val mapsInBackground = MutableStateFlow(true)
-    val roadAlerts = MutableStateFlow(true)
-    /** Ostrzeżenia CamSam / Yanosika z telefonu (przez CAR OS Connect). */
-    val phoneAlerts = MutableStateFlow(true)
     /** Korki (TomTom): klucz, warstwa na mapie, czas z korkami, komunikat głosowy o korku. */
     val tomtomKey = MutableStateFlow("")
     val trafficMap = MutableStateFlow(true)
@@ -215,8 +212,6 @@ object Prefs {
         gearDownRpm.value = p.getInt("gear_down_rpm", 1800)
         gearHist.value = p.getString("gear_hist", null)
         mapsInBackground.value = p.getBoolean("maps_bg", true)
-        roadAlerts.value = p.getBoolean("road_alerts", true)
-        phoneAlerts.value = p.getBoolean("phone_alerts", true)
         tomtomKey.value = p.getString("tomtom_key", "") ?: ""
         trafficMap.value = p.getBoolean("traffic_map", true)
         trafficEta.value = p.getBoolean("traffic_eta", true)
@@ -346,8 +341,6 @@ object Prefs {
     fun setRadioApp(v: String) { radioApp.value = v; edit { putString("radio_app", v) } }
     fun setBtApp(v: String) { btApp.value = v; edit { putString("bt_app", v) } }
     fun setHomeWeekdaysOnly(v: Boolean) { homeWeekdaysOnly.value = v; edit { putBoolean("home_weekdays", v) } }
-    fun setRoadAlerts(v: Boolean) { roadAlerts.value = v; edit { putBoolean("road_alerts", v) } }
-    fun setPhoneAlerts(v: Boolean) { phoneAlerts.value = v; edit { putBoolean("phone_alerts", v) } }
     fun setTomtomKey(v: String) { tomtomKey.value = v.trim(); edit { putString("tomtom_key", v.trim()) } }
     fun setTrafficMap(v: Boolean) { trafficMap.value = v; edit { putBoolean("traffic_map", v) } }
     fun setTrafficEta(v: Boolean) { trafficEta.value = v; edit { putBoolean("traffic_eta", v) } }

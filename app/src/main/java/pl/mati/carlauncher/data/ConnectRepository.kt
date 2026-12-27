@@ -418,7 +418,7 @@ object ConnectRepository {
      * Adresy muszą być w sieci lokalnej (hotspot telefonu) – nic innego nie puszczamy dalej.
      */
     fun publishClip(o: JSONObject): String? {
-        if (key(false) == null) return "Połącz telefon z CAR OS Connect (Ustawienia → Połączenia → CAR OS Connect)"
+        if (key(false) == null) return "Połącz telefon z CAR OS Connect (Ustawienia → Telefon i sieci → CAR OS Connect)"
         val urls = o.optJSONArray("urls") ?: return "Brak adresu nagrania"
         val ok = JSONArray()
         for (i in 0 until urls.length()) { val u = urls.optString(i); if (clipUrl.matches(u)) ok.put(u) }
@@ -618,11 +618,8 @@ object ConnectRepository {
                 }
                 result = "Ustawienia zapisane w radiu"
             }
-            // ostrzeżenie CamSam / Yanosika z telefonu
-            "alert" -> AlertRepository.fromPhone(o)
-            "alert_end" -> AlertRepository.phoneEnd(o)
-            "camsam" -> AlertRepository.camsamState(o)
-            "camsam_hud" -> AlertRepository.fromHud(o)
+            // ostrzeżenia ze starszego CAR OS Connect – funkcja usunięta, odbieramy i pomijamy
+            "alert", "alert_end", "camsam", "camsam_hud" -> Unit
             // dom / praca ustawione w telefonie
             "place_set" -> {
                 val work = o.optString("slot") == "work"
