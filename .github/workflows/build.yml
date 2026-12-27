@@ -42,7 +42,7 @@ jobs:
           if [ "$KIND" = beta ]; then VER="$(P betaVersion)-beta.$((BUILD_NUMBER - $(P betaBase)))"; else
             VER="$(P stableVersion)"
             [ -s "release/$VER.txt" ] || { echo "::error::Brak opisu release/$VER.txt"; exit 1; }
-            if git tag -l "v$VER-b*" | grep -q .; then echo "::error::Wersja $VER jest już wydana"; exit 1; fi
+            if git tag -l "v$VER-b[0-9]*" | grep -q .; then echo "::error::Wersja $VER jest już wydana"; exit 1; fi
           fi
           echo "VER=$VER" >> "$GITHUB_ENV"
           echo "CODE=$((100000 + BUILD_NUMBER))" >> "$GITHUB_ENV"
