@@ -284,7 +284,7 @@ fun CarRoot(content: @Composable () -> Unit) {
         CompositionLocalProvider(
             LocalAccent provides (eventAccent()?.let { CarColors.accentFor(it, CarColors.isLight) } ?: th.accent ?: CarColors.accentFor(Color(accentInt), CarColors.isLight)),
             LocalContentColor provides CarColors.Text,
-            androidx.compose.material3.LocalTextStyle provides (th.bodyFont?.let { androidx.compose.material3.LocalTextStyle.current.copy(fontFamily = it) } ?: androidx.compose.material3.LocalTextStyle.current),
+            androidx.compose.material3.LocalTextStyle provides androidx.compose.material3.LocalTextStyle.current.copy(fontFamily = th.bodyFont ?: AppFont),
         ) {
             BoxWithConstraints(Modifier.fillMaxSize().background(CarColors.Bg)) {
                 val scale = constraints.maxWidth / DESIGN_WIDTH

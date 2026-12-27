@@ -40,7 +40,7 @@ private val NUM_SPORT = FontFamily(Typeface.create("sans-serif-condensed", Typef
 private val NUM_RETRO = FontFamily(Typeface.create(Typeface.MONOSPACE, Typeface.BOLD))
 private val NUM_VW = FontFamily(Typeface.create("sans-serif-condensed", Typeface.NORMAL))
 private val NUM_MIAMI = FontFamily(Typeface.create("sans-serif-black", Typeface.ITALIC))
-private val BODY_CONDENSED = FontFamily(Typeface.create("sans-serif-condensed", Typeface.NORMAL))
+private val BODY_CONDENSED = AppFontCondensed
 val MONO: FontFamily = FontFamily(Typeface.create(Typeface.MONOSPACE, Typeface.BOLD))
 
 /**
@@ -133,7 +133,7 @@ fun ThemeCard(t: SysTheme, selected: Boolean, modifier: Modifier, onClick: () ->
 
 /** Mała makieta motywu: kolory, położenie menu i układ ekranu głównego. */
 @Composable
-private fun ThemePreview(t: SysTheme, modifier: Modifier) {
+internal fun ThemePreview(t: SysTheme, modifier: Modifier) {
     val p = t.dark ?: Palettes.DARK
     val acc = t.accent ?: LocalAccent.current
     val bg = when (t.bg) {

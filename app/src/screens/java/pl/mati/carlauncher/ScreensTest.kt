@@ -53,6 +53,7 @@ class ScreensTest {
         Prefs.animations.value = false
         Prefs.uiTheme.value = theme
         Prefs.profile.value = Profile("Mati", "Volkswagen", "Touran", "2.0 TDI", "2005", setupDone = !firstRun)
+        if (blank) Prefs.profile.value = Profile(setupDone = false)
         Prefs.carBody.value = "minivan"
         paparazzi.snapshot {
             val lo = LocalLifecycleOwner.current
@@ -91,6 +92,11 @@ class ScreensTest {
     @Test fun enSettings() = english { settings("nav") }
 
     private var firstRun = false
+    private var blank = false
+    @Test fun homeClassic() { firstRun = true; step(9, "classic") }
+    @Test fun homeVw() = step(9, "vw")
+    @Test fun emptyCar() { firstRun = true; blank = true; step(2, "minimal") }
+    @Test fun emptyYou() { firstRun = true; blank = true; step(1, "minimal") }
     @Test fun firstCar() { firstRun = true; step(2, "minimal") }
     @Test fun firstHello() { firstRun = true; step(0, "vw") }
     @Test fun search() = shot("minimal") { Box(Modifier.fillMaxSize().background(CarColors.Bg).padding(24.dp)) { pl.mati.carlauncher.ui.SettingsMenu("map", Modifier.size(330.dp, 660.dp), "jasnosc") } }

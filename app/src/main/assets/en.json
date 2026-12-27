@@ -1924,5 +1924,21 @@
 "Krótkie strony i wyszukiwarka: wpisz np. „jasność”.": "Short pages and a search: type e.g. “brightness”.",
 "Nowe przywitanie": "New welcome",
 "Jak w nowym telefonie, z animacjami i Twoim autem.": "Like on a new phone, with animations and your car.",
-"Zobacz": "See it"
+"Zobacz": "See it",
+"imię": "name",
+"model": "model",
+"silnik": "engine",
+"rocznik": "year",
+"Uzupełnij: {0}": "Fill in: {0}",
+"Silnik, np. 2.0 TDI": "Engine, e.g. 2.0 TDI",
+"Ułóż ekran główny": "Arrange the home screen",
+"Układ i dane, które chcesz widzieć od razu.": "The layout and the data you want to see at a glance.",
+"Układ": "Layout",
+"Mapa po lewej": "Map on the left",
+"Mapa po prawej": "Map on the right",
+"Duża mapa": "Big map",
+"Mapa i dane": "Map and data",
+"Bez mapy": "No map",
+"Motyw {0} ma własny układ. Wybierz tylko dane.": "The {0} theme has its own layout. Just choose the data.",
+"Dane na ekranie ({0} z 8)": "Data on screen ({0} of 8)"
 }

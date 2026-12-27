@@ -292,7 +292,7 @@ fun SettingsMenu(page: String, modifier: Modifier = Modifier, query: String = ""
             Icon(Icons.Rounded.Search, null, tint = CarColors.Muted, modifier = Modifier.size(26.dp))
             BasicTextField(
                 q, { q = it.take(40) }, singleLine = true, modifier = Modifier.weight(1f),
-                textStyle = TextStyle(color = CarColors.Text, fontSize = 20.sp), cursorBrush = SolidColor(accent),
+                textStyle = TextStyle(color = CarColors.Text, fontSize = 20.sp, fontFamily = AppFont), cursorBrush = SolidColor(accent),
                 decorationBox = { inner -> Box { if (q.isEmpty()) Text("Szukaj ustawienia", fontSize = 20.sp, color = CarColors.Muted); inner() } },
             )
             if (q.isNotEmpty()) Icon(

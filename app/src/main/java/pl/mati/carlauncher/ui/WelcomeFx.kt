@@ -151,7 +151,7 @@ internal fun Greeting(size: TextUnit) {
         w.forEachIndexed { k, ch ->
             Text(
                 Lang.raw(ch.toString())!!, fontSize = size, fontWeight = FontWeight.Bold,
-                modifier = Modifier.graphicsLayer {
+                modifier = Modifier.alignByBaseline().graphicsLayer {
                     val v = p.value
                     val e = ((v.coerceAtMost(1f) * (w.length + 2.2f) - k) / 2.2f).coerceIn(0f, 1f)
                     val s = 1f - (1f - e) * (1f - e) * (1f - e)
@@ -237,7 +237,7 @@ internal fun RoadScene(modifier: Modifier = Modifier, go: () -> Float = { 0f }) 
                 val a = at(-0.10f, z + 0.25f); val b = at(0.10f, z + 0.25f); val c = at(0.30f, z + 5f); val d = at(-0.30f, z + 5f)
                 moveTo(a.x, a.y); lineTo(b.x, b.y); lineTo(c.x, c.y); lineTo(d.x, d.y); close()
             }
-            drawPath(beam, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.02f), Color.White.copy(alpha = 0.22f)), at(0f, z + 5f).y, c0.y))
+            drawPath(beam, Brush.verticalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.10f)), at(0f, z + 5f).y, c0.y))
         }
         car?.let {
             Image(

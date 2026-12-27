@@ -72,6 +72,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.onFocusChanged
@@ -542,22 +543,29 @@ fun CarTextField(
     keyboardType: KeyboardType = KeyboardType.Text,
     imeAction: ImeAction = ImeAction.Next,
     onDone: () -> Unit = {},
+    /** > 0 i puste pole = czerwona ramka; każda zmiana potrząsa polem (nieudane „Dalej”). */
+    error: Int = 0,
 ) {
     val accent = LocalAccent.current
     var focused by remember { mutableStateOf(false) }
+    val shake = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(error) {
+        if (error > 0) for (x in intArrayOf(14, -12, 9, -6, 0)) shake.animateTo(x.toFloat(), tween(55))
+    }
     BasicTextField(
         value = value,
         onValueChange = onChange,
         singleLine = true,
-        textStyle = TextStyle(color = CarColors.Text, fontSize = 24.sp),
+        textStyle = TextStyle(color = CarColors.Text, fontSize = 24.sp, fontFamily = AppFont),
         cursorBrush = SolidColor(accent),
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
         keyboardActions = KeyboardActions(onDone = { onDone() }, onNext = { onDone() }, onSearch = { onDone() }, onGo = { onDone() }),
         modifier = modifier
+            .graphicsLayer { translationX = shake.value.dp.toPx() }
             .height(64.dp)
             .clip(RoundedCornerShape(18.dp))
             .background(CarColors.Card)
-            .border(2.dp, if (focused) accent else CarColors.Border, RoundedCornerShape(18.dp))
+            .border(2.dp, if (error > 0) CarColors.Red else if (focused) accent else CarColors.Border, RoundedCornerShape(18.dp))
             .onFocusChanged { focused = it.isFocused },
         decorationBox = { inner ->
             Box(Modifier.fillMaxSize().padding(horizontal = 20.dp), contentAlignment = Alignment.CenterStart) {

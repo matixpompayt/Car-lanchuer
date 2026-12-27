@@ -122,9 +122,22 @@ private const val ADDONS = 5
 private const val LOOK = 6
 private const val LANG = 7
 private const val DONE = 8
+private const val HOME = 9
 /** Kolejność na ekranie – jak przy pierwszym włączeniu telefonu. */
-private val FLOW = listOf(HELLO, LANG, YOU, CAR, OBD, PHONE, ADDONS, LOOK, DONE)
+private val FLOW = listOf(HELLO, LANG, YOU, CAR, OBD, PHONE, ADDONS, LOOK, HOME, DONE)
 private val SHOWN = FLOW.subList(1, FLOW.size - 1)
+private val YEARS = 1950..(java.util.Calendar.getInstance().get(java.util.Calendar.YEAR) + 1)
+
+/** Wymagane pola, których brakuje w danym kroku – bez nich nie ma „Dalej”. */
+private fun missing(step: Int, p: Profile): List<String> = when (step) {
+    YOU -> listOfNotNull("imię".takeIf { p.name.isBlank() })
+    CAR -> listOfNotNull(
+        "model".takeIf { p.model.isBlank() }, "silnik".takeIf { p.engine.isBlank() },
+        "rocznik".takeIf { (p.year.toIntOrNull() ?: 0) !in YEARS },
+    )
+    else -> emptyList()
+}
+
 private val BRANDS = listOf("Volkswagen", "Audi", "Škoda", "Seat", "Opel", "Ford", "BMW", "Inna")
 private val FUELS = listOf("Diesel", "Benzyna", "LPG", "Hybryda")
 
@@ -146,6 +159,8 @@ fun SetupWizard() {
     // odjazd auta za horyzont: po „Zaczynamy” i na końcu
     val go = remember { Animatable(0f) }
     var leaving by remember { mutableStateOf(false) }
+    // nieudane próby przejścia dalej (krok → ile razy) – pola na czerwono i potrząśnięcie
+    var tries by remember { mutableIntStateOf(0) }
 
     fun finish() {
         Prefs.setProfile(draft.copy(name = draft.name.trim(), setupDone = true))
@@ -156,7 +171,15 @@ fun SetupWizard() {
         if (Prefs.autoUpdate.value) UpdateManager.check(ctx, silent = true)
         BackupManager.autoBackup(ctx, force = true)
     }
-    fun move(d: Int) { step = FLOW[(FLOW.indexOf(step) + d).coerceIn(0, FLOW.lastIndex)] }
+    fun ready(s: Int): Boolean {
+        if (missing(s, draft).isEmpty()) { tries = 0; return true }
+        tries++
+        return false
+    }
+    fun move(d: Int) {
+        if (d > 0 && !ready(step)) return
+        tries = 0
+ step = FLOW[(FLOW.indexOf(step) + d).coerceIn(0, FLOW.lastIndex)] }
     fun drive(then: () -> Unit) {
         if (leaving) return
         leaving = true
@@ -168,7 +191,7 @@ fun SetupWizard() {
         }
     }
 
-    androidx.activity.compose.BackHandler { if (single) finish() else if (step != HELLO) move(-1) else if (!first) finish() }
+    androidx.activity.compose.BackHandler { if (single) UiState.closeSetup() else if (step != HELLO) move(-1) else if (!first) finish() }
 
     val th = CarColors.theme
     val wall by Prefs.wallpaper.collectAsState()
@@ -187,11 +210,11 @@ fun SetupWizard() {
         ) { s ->
             androidx.compose.runtime.CompositionLocalProvider(LocalStagger provides remember { StaggerCounter() }) {
                 when (s) {
-                    HELLO -> HelloStep(first, { go.value }, onStart = { drive { move(1) } }, onSkip = { finish() })
+                    HELLO -> HelloStep(first, { go.value }, onStart = { drive { move(1) } }, onSkip = { UiState.closeSetup() })
                     DONE -> DoneStep(draft, { go.value }) { drive { finish() } }
                     else -> StepPage(
-                        s, first, single, draft, { draft = it },
-                        onBack = { if (single) finish() else move(-1) }, onNext = { if (single) finish() else move(1) }, onSkip = { finish() },
+                        s, first, single, tries, draft, { draft = it },
+                        onBack = { move(-1) }, onNext = { if (!single) move(1) else if (ready(s)) finish() }, onSkip = { finish() },
                     )
                 }
             }
@@ -218,23 +241,26 @@ private fun HelloStep(first: Boolean, go: () -> Float, onStart: () -> Unit, onSk
                 scaleX = s; scaleY = s
             },
         ) { PrimaryButton("Zaczynamy", onStart, Modifier.width(320.dp)) }
-        SecondaryButton(if (first) "Pomiń" else "Wróć", onSkip, Modifier.align(Alignment.TopEnd).padding(28.dp), height = 56.dp)
+        // pierwszy raz bez „Pomiń”: imię i auto są potrzebne
+        if (!first) SecondaryButton("Wróć", onSkip, Modifier.align(Alignment.TopEnd).padding(28.dp), height = 56.dp)
     }
 }
 
 /** Strona kroku: pasek postępu, po lewej animacja z pytaniem, po prawej treść. */
 @Composable
 private fun StepPage(
-    s: Int, first: Boolean, single: Boolean, draft: Profile, onDraft: (Profile) -> Unit,
+    s: Int, first: Boolean, single: Boolean, tries: Int, draft: Profile, onDraft: (Profile) -> Unit,
     onBack: () -> Unit, onNext: () -> Unit, onSkip: () -> Unit,
 ) {
     val status by ObdManager.status.collectAsState()
     val paired by ConnectRepository.paired.collectAsState()
+    val need = missing(s, draft)
+    val complete = missing(YOU, draft).isEmpty() && missing(CAR, draft).isEmpty()
     Column(Modifier.fillMaxSize().padding(horizontal = 44.dp).padding(top = 24.dp, bottom = 26.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         Row(Modifier.height(56.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             if (single) Spacer(Modifier.weight(1f)) else {
                 Progress(SHOWN.indexOf(s), Modifier.weight(1f))
-                SecondaryButton(if (first) "Pomiń resztę" else "Zakończ", onSkip, height = 56.dp)
+                if (complete) SecondaryButton(if (first) "Pomiń resztę" else "Zakończ", onSkip, height = 56.dp)
             }
         }
         Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(44.dp)) {
@@ -251,6 +277,7 @@ private fun StepPage(
                         OBD -> ObdHero(status == ObdManager.Status.CONNECTED)
                         PHONE -> PhoneHero(paired)
                         ADDONS -> AddonHero()
+                        HOME -> HomeHero()
                         else -> LookHero()
                     }
                 }
@@ -262,6 +289,7 @@ private fun StepPage(
                         OBD -> "Podłącz adapter OBD2"
                         PHONE -> "Połącz telefon"
                         ADDONS -> "Dodatki"
+                        HOME -> "Ułóż ekran główny"
                         else -> "Wybierz wygląd"
                     },
                     fontSize = 36.sp, lineHeight = 42.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.stagger(),
@@ -274,6 +302,7 @@ private fun StepPage(
                         OBD -> "Daje obroty, bieg i temperatury. Bez niego prędkość weźmiemy z GPS."
                         PHONE -> "Telefon zapamięta, gdzie stoi auto, i wyśle trasę do radia."
                         ADDONS -> "Możesz je dodać też później w ustawieniach."
+                        HOME -> "Układ i dane, które chcesz widzieć od razu."
                         else -> "Zmienia się od razu, spróbuj kilku."
                     },
                     fontSize = 19.sp, lineHeight = 27.sp, color = CarColors.Text2, textAlign = TextAlign.Center, modifier = Modifier.stagger(),
@@ -285,11 +314,12 @@ private fun StepPage(
             ) {
                 when (s) {
                     LANG -> { LangStep(); if (first) RestoreCard() }
-                    YOU -> YouStep(draft, onDraft)
-                    CAR -> CarStep(draft, onDraft)
+                    YOU -> YouStep(draft, tries, onDraft)
+                    CAR -> CarStep(draft, tries, onDraft)
                     OBD -> ObdStep()
                     PHONE -> PhoneStep()
                     ADDONS -> AddonsStep()
+                    HOME -> HomeStep()
                     else -> LookStep()
                 }
             }
@@ -297,7 +327,11 @@ private fun StepPage(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             if (!single) RoundIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Wstecz", 64.dp, onBack)
             Spacer(Modifier.weight(1f))
-            PrimaryButton(if (single) "Zapisz" else "Dalej", onNext, Modifier.width(300.dp))
+            if (need.isNotEmpty()) Text(
+                "Uzupełnij: ${need.joinToString(", ")}", fontSize = 19.sp, fontWeight = FontWeight.SemiBold,
+                color = if (tries > 0) CarColors.Red else CarColors.Muted, modifier = Modifier.padding(end = 22.dp),
+            )
+            PrimaryButton(if (single) "Zapisz" else "Dalej", onNext, Modifier.width(300.dp).graphicsLayer { alpha = if (need.isEmpty()) 1f else 0.45f })
         }
     }
 }
@@ -420,8 +454,8 @@ private fun RestoreCard() {
 }
 
 @Composable
-private fun YouStep(p: Profile, onChange: (Profile) -> Unit) {
-    CarTextField(p.name, { onChange(p.copy(name = it.take(20))) }, "Twoje imię", Modifier.widthIn(max = 720.dp).fillMaxWidth(), imeAction = ImeAction.Done)
+private fun YouStep(p: Profile, tries: Int, onChange: (Profile) -> Unit) {
+    CarTextField(p.name, { onChange(p.copy(name = it.take(20))) }, "Twoje imię", Modifier.widthIn(max = 720.dp).fillMaxWidth(), imeAction = ImeAction.Done, error = if ("imię" in missing(YOU, p)) tries else 0)
     Text(greeting(p.name.trim()), fontSize = 24.sp, fontWeight = FontWeight.SemiBold, color = LocalAccent.current)
     Text("Dom i praca", fontSize = 26.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp))
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.widthIn(max = 860.dp)) {
@@ -438,7 +472,8 @@ private fun YouStep(p: Profile, onChange: (Profile) -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CarStep(p: Profile, onChange: (Profile) -> Unit) {
+private fun CarStep(p: Profile, tries: Int, onChange: (Profile) -> Unit) {
+    val bad = missing(CAR, p)
     val body by Prefs.carBody.collectAsState()
     val paint by Prefs.carPaint.collectAsState()
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -452,18 +487,17 @@ private fun CarStep(p: Profile, onChange: (Profile) -> Unit) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 BRANDS.forEach { b -> CarChip(b, p.brand == b, { onChange(p.copy(brand = b)) }) }
             }
-            CarTextField(p.model, { onChange(p.copy(model = it.take(24))) }, "Model, np. Touran", Modifier.fillMaxWidth())
+            CarTextField(p.model, { onChange(p.copy(model = it.take(24))) }, "Model, np. Touran", Modifier.fillMaxWidth(), error = if ("model" in bad) tries else 0)
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                CarTextField(p.engine, { onChange(p.copy(engine = it.take(16))) }, "Silnik", Modifier.weight(1.3f))
+                CarTextField(p.engine, { onChange(p.copy(engine = it.take(16))) }, "Silnik, np. 2.0 TDI", Modifier.weight(1.3f), error = if ("silnik" in bad) tries else 0)
                 CarTextField(
                     p.year, { v -> onChange(p.copy(year = v.filter { it.isDigit() }.take(4))) }, "Rocznik", Modifier.weight(1f),
-                    keyboardType = KeyboardType.Number, imeAction = ImeAction.Done,
+                    keyboardType = KeyboardType.Number, imeAction = ImeAction.Done, error = if ("rocznik" in bad) tries else 0,
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 FUELS.forEach { f -> CarChip(f, p.fuel == f, { onChange(p.copy(fuel = f)) }) }
             }
-            Text("Obrotomierz sam dopasuje się do silnika.", fontSize = 17.sp, color = CarColors.Muted)
         }
     }
 }
@@ -609,4 +643,117 @@ private fun LookStep() {
         "Jasny w dzień, ciemny w nocy", "Światła wyłączone = jasny, włączone = ciemny",
         onClick = { Prefs.setThemeMode(if (themeMode == "dark") "lights" else "dark") },
     ) { CarSwitch(themeMode != "dark") }
+}
+
+/** Układy ekranu głównego motywu Klasycznego (inne motywy mają własny). */
+private class HomeLayout(val name: String, val map: Boolean, val media: Boolean, val swap: Boolean, val split: Float)
+
+private val HOME_LAYOUTS = listOf(
+    HomeLayout("Mapa po lewej", true, true, false, 0.6f),
+    HomeLayout("Mapa po prawej", true, true, true, 0.6f),
+    HomeLayout("Duża mapa", true, true, false, 0.75f),
+    HomeLayout("Mapa i dane", true, false, false, 0.6f),
+    HomeLayout("Bez mapy", false, true, false, 0.6f),
+)
+
+/** Makieta ekranu: karty przesuwają się na nowe miejsca po zmianie układu. */
+@Composable
+private fun HomeMini(l: HomeLayout, tiles: Int, modifier: Modifier) {
+    val accent = LocalAccent.current
+    val spec = androidx.compose.animation.core.spring<Float>(0.75f, 260f)
+    val mapW by animateFloatAsState(if (l.map) l.split else 0f, spec, label = "w")
+    val side by animateFloatAsState(if (l.swap) 1f else 0f, spec, label = "side")
+    val media by animateFloatAsState(if (l.media) 1f else 0f, spec, label = "media")
+    val bg = CarColors.BgDeep
+    val card = CarColors.Track
+    Canvas(modifier.clip(RoundedCornerShape(16.dp)).background(bg).border(1.dp, CarColors.Border, RoundedCornerShape(16.dp))) {
+        val g = size.height * 0.05f
+        val r = androidx.compose.ui.geometry.CornerRadius(size.height * 0.06f)
+        val rail = size.width * 0.07f
+        for (i in 0..3) drawCircle(if (i == 0) accent else card, size.height * 0.035f, Offset(rail * 0.6f, size.height * (0.2f + i * 0.2f)))
+        val x0 = rail + g * 0.4f
+        val w = size.width - x0 - g
+        val h = size.height - 2 * g
+        val mw = (w - g) * mapW
+        val rw = w - mw - if (mapW > 0.01f) g else 0f
+        val mx = x0 + (rw + g) * side
+        val rx = x0 + (mw + if (mapW > 0.01f) g else 0f) * (1f - side)
+        if (mw > 4f) {
+            drawRoundRect(accent.copy(alpha = 0.22f), Offset(mx, g), Size(mw, h), r)
+            val p = androidx.compose.ui.graphics.Path().apply { moveTo(mx + mw * 0.2f, g + h * 0.88f); cubicTo(mx + mw * 0.3f, g + h * 0.4f, mx + mw * 0.7f, g + h * 0.65f, mx + mw * 0.8f, g + h * 0.14f) }
+            drawPath(p, accent, style = Stroke(size.height * 0.03f, cap = StrokeCap.Round))
+        }
+        val th = h * (0.38f + 0.62f * (1f - media))
+        if (media > 0.02f) {
+            drawRoundRect(card, Offset(rx, g), Size(rw, (h - th - g).coerceAtLeast(0f)), r)
+            drawCircle(accent.copy(alpha = media), size.height * 0.07f, Offset(rx + rw / 2, g + (h - th - g) / 2))
+        }
+        val n = tiles.coerceIn(1, 8)
+        val cols = if (n > 4 || n == 4) (n + 1) / 2 else n
+        val rows = (n + cols - 1) / cols
+        val tw = (rw - g * 0.5f * (cols - 1)) / cols
+        val hh = (th - g * 0.5f * (rows - 1)) / rows
+        for (i in 0 until n) drawRoundRect(card, Offset(rx + (i % cols) * (tw + g * 0.5f), g + h - th + (i / cols) * (hh + g * 0.5f)), Size(tw, hh), r)
+    }
+}
+
+@Composable
+private fun homeNow(): HomeLayout {
+    val split by Prefs.homeSplit.collectAsState()
+    val swap by Prefs.homeSwap.collectAsState()
+    val map by Prefs.homeShowMap.collectAsState()
+    val media by Prefs.homeShowMedia.collectAsState()
+    return HomeLayout("", map, media, swap, split)
+}
+
+@Composable
+private fun homeTiles(): List<String> {
+    val s by Prefs.homeTiles.collectAsState()
+    return s.split(",").filter { k -> TILE_DEFS.any { it.first == k } }
+}
+
+@Composable
+private fun HomeHero() {
+    val th = CarColors.theme
+    val t = rememberClock()
+    val m = Modifier.graphicsLayer { translationY = kotlin.math.sin(t.floatValue * 1.2f) * 5.dp.toPx() }
+    if (th.home == HomeStyle.CLASSIC) HomeMini(homeNow(), homeTiles().size, m.size(400.dp, 225.dp))
+    else ThemePreview(th, m.size(400.dp, 225.dp))
+}
+
+/** Ekran główny: układ kart (motyw Klasyczny) i kafle z danymi. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun HomeStep() {
+    val th = CarColors.theme
+    val now = homeNow()
+    val tiles = homeTiles()
+    val accent = LocalAccent.current
+    if (th.home == HomeStyle.CLASSIC) {
+        Text("Układ", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Row(Modifier.stagger().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            HOME_LAYOUTS.forEach { l ->
+                val on = l.map == now.map && l.media == now.media && (!l.map || (l.swap == now.swap && kotlin.math.abs(l.split - now.split) < 0.04f))
+                val shape = RoundedCornerShape(20.dp)
+                Column(
+                    Modifier.clip(shape).background(if (on) accent.copy(alpha = 0.16f) else Color.Transparent).border(2.dp, if (on) accent else Color.Transparent, shape)
+                        .clickable { Prefs.setHomeShowMap(l.map); Prefs.setHomeShowMedia(l.media); Prefs.setHomeSwap(l.swap); Prefs.setHomeSplit(l.split) }.padding(10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    HomeMini(l, 3, Modifier.size(158.dp, 90.dp))
+                    Text(l.name, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = if (on) accent else CarColors.Text)
+                }
+            }
+        }
+    } else Text("Motyw ${th.name} ma własny układ. Wybierz tylko dane.", fontSize = 19.sp, color = CarColors.Text2)
+    Text("Dane na ekranie (${tiles.size} z 8)", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+    FlowRow(Modifier.stagger(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        TILE_DEFS.forEach { (k, name) ->
+            val on = k in tiles
+            CarChip(name, on, {
+                val next = if (on) tiles - k else if (tiles.size >= 8) { Toaster.show("Maksymalnie 8 kafli"); tiles } else tiles + k
+                Prefs.setHomeTiles(next.joinToString(","))
+            })
+        }
+    }
 }

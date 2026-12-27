@@ -2,6 +2,13 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
+## next
+Przywitanie: ekran główny, poprawiona czcionka
+- Własna czcionka z polskimi literami w całym CAR OS: „ś”, „ć” i „ę” są równe z resztą, także gdy system ma inną czcionkę
+- Nowy krok w przywitaniu: układ ekranu głównego i dane na kaflach
+- Bez imienia, modelu, silnika i rocznika nie przejdziesz dalej, brakujące pola robią się czerwone
+- „Wróć” w przywitaniu zamyka je bez zapisywania zmian
+
 ## 2.0-beta.81 · 2026-12-27
 Nowe przywitanie, poukładane ustawienia
 - Przywitanie jak w nowym telefonie: „Cześć” w kilku językach nad nocną drogą, Twoje auto odjeżdża po „Zaczynamy”

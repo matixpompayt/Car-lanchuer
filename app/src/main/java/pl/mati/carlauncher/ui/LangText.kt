@@ -37,7 +37,7 @@ fun Text(
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
     style: TextStyle = LocalTextStyle.current,
 ) = androidx.compose.material3.Text(
-    Lang.tr(text), modifier, color, fontSize, fontStyle, fontWeight, fontFamily, letterSpacing, textDecoration, textAlign,
+    Lang.tr(text), modifier, color, fontSize, fontStyle, fontWeight, fontFamily ?: style.fontFamily ?: AppFont, letterSpacing, textDecoration, textAlign,
     lineHeight, overflow, softWrap, maxLines, minLines, onTextLayout, style,
 )
 
@@ -61,6 +61,6 @@ fun Text(
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
     style: TextStyle = LocalTextStyle.current,
 ) = androidx.compose.material3.Text(
-    text, modifier, color, fontSize, fontStyle, fontWeight, fontFamily, letterSpacing, textDecoration, textAlign,
+    text, modifier, color, fontSize, fontStyle, fontWeight, fontFamily ?: style.fontFamily ?: AppFont, letterSpacing, textDecoration, textAlign,
     lineHeight, overflow, softWrap, maxLines, minLines, onTextLayout = { onTextLayout?.invoke(it) }, style = style,
 )

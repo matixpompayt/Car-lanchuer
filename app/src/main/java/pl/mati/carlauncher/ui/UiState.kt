@@ -49,6 +49,12 @@ object UiState {
         phase.value = Phase.BOOT
     }
 
+    /** Zamknięcie kreatora bez zapisywania zmian. */
+    fun closeSetup() {
+        setupStep.value = 0
+        phase.value = Phase.MAIN
+    }
+
     fun openSetup(step: Int) {
         controlCenter.value = false
         setupStep.value = step
