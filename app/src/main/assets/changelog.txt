@@ -2,7 +2,7 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
-## next
+## 2.0-beta.84 · 2026-12-27
 Przywitanie: marka auta też wymagana
 - Marka nie jest już z góry ustawiona na Volkswagen, trzeba ją wybrać, żeby przejść dalej
 - Po angielsku: nazwy krajów przy cenach paliw i miejsca na przerwę
