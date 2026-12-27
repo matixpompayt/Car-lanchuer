@@ -18,7 +18,8 @@ object Lang {
 
     val locale: Locale get() = if (en) Locale.UK else Locale("pl", "PL")
 
-    private class Template(val probe: String, val re: Regex, val out: String)
+    /** [numbers] – za krótki tekst („{0} z {1}”), pasuje tylko między liczbami; [flat] – wzór bez „ · ”. */
+    private class Template(val probe: String, val re: Regex, val out: String, val numbers: Boolean, val flat: Boolean)
 
     private var exact: Map<String, String> = emptyMap()
     private var upper: Map<String, String> = emptyMap()
@@ -68,12 +69,13 @@ object Lang {
             if (HOLE.containsMatchIn(pl)) {
                 val lits = pl.split(HOLE)
                 val probe = lits.maxByOrNull { it.length } ?: return
-                if (probe.count { it.isLetter() } < 2) return
+                val few = probe.count { it.isLetter() } < 2
+                if (few && probe.none { it.isLetter() }) return
                 val order = HOLE.findAll(pl).map { it.groupValues[1].toInt() }.toList()
                 val re = Regex("^" + lits.joinToString("(.+?)") { Regex.escape(it) } + "$", RegexOption.DOT_MATCHES_ALL)
                 // {n} → numer grupy w wyrażeniu
                 val out = HOLE.replace(eng) { m -> "{" + (order.indexOf(m.groupValues[1].toInt()) + 1) + "}" }
-                tp += Template(probe, re, out)
+                tp += Template(probe, re, out, few, " · " !in pl && "\n" !in pl)
             } else ex.putIfAbsent(pl, eng)
         }
         val keys = o.keys
@@ -111,7 +113,10 @@ object Lang {
         if (s[0].isLowerCase()) exact[s.replaceFirstChar { it.uppercase() }]?.let { return it.replaceFirstChar { c -> c.lowercase() } }
         for (t in templates) {
             if (!s.contains(t.probe)) continue
+            // napis z kilku części tłumaczymy po kawałku, nie jednym wzorem
+            if (t.flat && (" · " in s || "\n" in s)) continue
             val m = t.re.find(s) ?: continue
+            if (t.numbers && m.groupValues.drop(1).any { !it.trimStart().first().isDigit() }) continue
             return HOLE.replace(t.out) { h ->
                 val g = m.groupValues.getOrElse(h.groupValues[1].toInt()) { "" }
                 if (depth < 3) piece(g, depth + 1) else g
@@ -124,7 +129,7 @@ object Lang {
         if (s.isNotEmpty() && s[0] == RAW) return s.substring(1)
         val c = s.trim()
         if (c.none { it.isLetter() }) return s
-        return s.replace(c, known(c, depth) ?: split(c, depth) ?: c)
+        return s.replace(c, known(c, depth) ?: split(c, depth) ?: glue(c))
     }
 
     /** Napis z kilku części: „pas wykryty · odstęp OK”, „Teraz: brak danych”. */

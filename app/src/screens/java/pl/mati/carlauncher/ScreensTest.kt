@@ -96,6 +96,7 @@ class ScreensTest {
     @Test fun homeClassic() { firstRun = true; step(9, "classic") }
     @Test fun homeVw() = step(9, "vw")
     @Test fun emptyCar() { firstRun = true; blank = true; step(2, "minimal") }
+    @Test fun enEmptyCar() { firstRun = true; blank = true; english { step(2, "minimal") } }
     @Test fun emptyYou() { firstRun = true; blank = true; step(1, "minimal") }
     @Test fun firstCar() { firstRun = true; step(2, "minimal") }
     @Test fun firstHello() { firstRun = true; step(0, "vw") }
