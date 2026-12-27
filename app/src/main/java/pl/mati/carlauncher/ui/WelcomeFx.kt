@@ -176,10 +176,10 @@ internal fun RoadScene(modifier: Modifier = Modifier, go: () -> Float = { 0f }) 
     val body by Prefs.carBody.collectAsState()
     val paint by Prefs.carPaint.collectAsState()
     val t = rememberClock(speed = { 1f + go() * 5f })
-    val car by produceState<ImageBitmap?>(null, body, paint) {
-        value = withContext(Dispatchers.Default) {
-            try { Model3D.carIcon(body, paint, 0.0, 13.0, 640, outline = true).asImageBitmap() } catch (_: Exception) { null }
-        }
+    val anim by Prefs.animations.collectAsState()
+    fun model() = try { Model3D.carIcon(body, paint, 0.0, 13.0, 640, outline = true).asImageBitmap() } catch (_: Exception) { null }
+    val car by produceState(remember { if (anim) null else model() }, body, paint) {
+        value = withContext(Dispatchers.Default) { model() }
     }
     val road = if (CarColors.isLight) Color(0xFFB9BEC6) else Color(0xFF15181D)
     val line = if (CarColors.isLight) Color.White else Color(0xFFE9EDF2)
@@ -266,7 +266,9 @@ private const val CAR_Z = 1.9f
 internal fun Turntable(body: String, paint: Int, modifier: Modifier = Modifier) {
     val accent = LocalAccent.current
     val anim by Prefs.animations.collectAsState()
-    val frames = remember(body, paint) { mutableStateListOf<ImageBitmap?>().apply { repeat(TURNS) { add(null) } } }
+    val frames = remember(body, paint) { mutableStateListOf<ImageBitmap?>().apply {
+        repeat(TURNS) { add(if (it == FIRST && !anim) Model3D.carIcon(body, paint, it * 360.0 / TURNS, 16.0, 400, outline = false).asImageBitmap() else null) }
+    } }
     var ready by remember(body, paint) { mutableStateOf(false) }
     LaunchedEffect(body, paint) {
         val faces = withContext(Dispatchers.Default) { Model3D.car(body, paint) }

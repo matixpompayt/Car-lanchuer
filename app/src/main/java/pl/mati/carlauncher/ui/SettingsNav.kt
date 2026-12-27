@@ -268,9 +268,9 @@ object SettingsNav {
 
 /** Lewa strona ustawień: szukanie, profil i grupy. */
 @Composable
-fun SettingsMenu(page: String, modifier: Modifier = Modifier) {
+fun SettingsMenu(page: String, modifier: Modifier = Modifier, query: String = "") {
     val accent = LocalAccent.current
-    var q by remember { mutableStateOf("") }
+    var q by remember { mutableStateOf(query) }
     val hits = remember(q, Lang.en) { SettingsNav.search(q) }
     val upd by UpdateManager.state.collectAsState()
     val news = upd is UpdateManager.State.Available || upd is UpdateManager.State.Ready

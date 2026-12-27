@@ -52,7 +52,7 @@ class ScreensTest {
     private fun shot(theme: String, content: @Composable () -> Unit) {
         Prefs.animations.value = false
         Prefs.uiTheme.value = theme
-        Prefs.profile.value = Profile("Mati", "Volkswagen", "Touran", "2.0 TDI", "2005", setupDone = true)
+        Prefs.profile.value = Profile("Mati", "Volkswagen", "Touran", "2.0 TDI", "2005", setupDone = !firstRun)
         Prefs.carBody.value = "minivan"
         paparazzi.snapshot {
             val lo = LocalLifecycleOwner.current
@@ -90,6 +90,10 @@ class ScreensTest {
     @Test fun done() = step(8, "minimal")
     @Test fun enSettings() = english { settings("nav") }
 
+    private var firstRun = false
+    @Test fun firstCar() { firstRun = true; step(2, "minimal") }
+    @Test fun firstHello() { firstRun = true; step(0, "vw") }
+    @Test fun search() = shot("minimal") { Box(Modifier.fillMaxSize().background(CarColors.Bg).padding(24.dp)) { pl.mati.carlauncher.ui.SettingsMenu("map", Modifier.size(330.dp, 660.dp), "jasnosc") } }
     private fun step(n: Int, theme: String) { UiState.setupStep.value = n; shot(theme) { SetupWizard() } }
 
     @Test fun welcomeMinimal() = step(0, "minimal")
