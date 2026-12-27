@@ -2,7 +2,7 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
-## next
+## 2.0-beta.86 · 2026-12-27
 Ostatnia prosta przed 2.0
 - Wersja testowa zobaczy też gotową 2.0 i zaproponuje ją jak zwykłą aktualizację
 - „Wersja testowa 2.0” nazywa się teraz „Wersje testowe (beta)”
