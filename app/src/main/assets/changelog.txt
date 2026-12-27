@@ -2,6 +2,11 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
+## next
+Ostatnia prosta przed 2.0
+- Wersja testowa zobaczy też gotową 2.0 i zaproponuje ją jak zwykłą aktualizację
+- „Wersja testowa 2.0” nazywa się teraz „Wersje testowe (beta)”
+
 ## 2.0-beta.84 · 2026-12-27
 Przywitanie: marka auta też wymagana
 - Marka nie jest już z góry ustawiona na Volkswagen, trzeba ją wybrać, żeby przejść dalej

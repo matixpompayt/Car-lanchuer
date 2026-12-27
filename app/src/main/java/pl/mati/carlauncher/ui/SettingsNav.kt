@@ -244,7 +244,7 @@ object SettingsNav {
         Entry("Podpowiedź celu z Dziennika tras", "Po zapłonie: dokąd zwykle jedziesz z tego miejsca o tej porze (np. rano do pracy,", "auto"),
         Entry("Grafik pracy", "", "auto"),
         Entry("Sprawdzaj automatycznie", "Po każdym uruchomieniu radia", "update"),
-        Entry("Wersja testowa 2.0 (beta)", "", "update"),
+        Entry("Wersje testowe (beta)", "", "update"),
         Entry("Pobieraj tylko przez Wi-Fi", "Oszczędza transfer z karty SIM", "update"),
         Entry("Lista zmian", "", "update"),
         Entry("Zapisz kopię ustawień", "Profil, wygląd, serwis, dziennik tras → plik (np. na pendrive)", "backup"),

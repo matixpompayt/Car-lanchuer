@@ -5,11 +5,13 @@ plugins {
 
 // Numer builda z GitHub Actions (github.run_number). Lokalnie = 1.
 val buildNumber = (System.getenv("BUILD_NUMBER") ?: "1").toInt()
-// Wersja główna – zmieniasz w gradle.properties (carosVersion)
-val carosVersion = (project.findProperty("carosVersion") as String?) ?: "1.0"
-// Wersja testowa 2.0 (gałąź beta, BETA=1 w GitHub Actions): versionCode zawsze wyższy niż stabilnej
+// Wersja stabilna (stableVersion) albo testowa (BETA=1). versionCode rośnie razem z numerem builda w obu,
+// więc z bety można przejść na stabilną i odwrotnie bez odinstalowania.
 val beta = System.getenv("BETA") == "1"
 val betaBase = (project.findProperty("betaBase") as String?)?.toIntOrNull() ?: 0
+
+val stableVersion = (project.findProperty("stableVersion") as String?) ?: "2.0"
+val betaVersion = (project.findProperty("betaVersion") as String?) ?: stableVersion
 
 android {
     namespace = "pl.mati.carlauncher"
@@ -19,8 +21,8 @@ android {
         applicationId = "pl.mati.carlauncher"
         minSdk = 29
         targetSdk = 34
-        versionCode = if (beta) 100_000 + buildNumber else buildNumber
-        versionName = if (beta) "2.0-beta.${buildNumber - betaBase}" else "$carosVersion.$buildNumber"
+        versionCode = 100_000 + buildNumber
+        versionName = if (beta) "$betaVersion-beta.${buildNumber - betaBase}" else stableVersion
         // tylko ARM (radio i telefony) – mniejszy plik aktualizacji
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
         buildConfigField("String", "UPDATE_REPO", "\"matixpompayt/Car-lanchuer\"")

@@ -1444,9 +1444,9 @@ private fun LazyListScope.updateItems() {
         val ctx = LocalContext.current
         val beta by Prefs.updateBeta.collectAsState()
         SettingRow(
-            "Wersja testowa 2.0 (beta)",
-            if (BuildConfig.BETA) "Masz wersję testową ${BuildConfig.VERSION_NAME}. Wyłączenie: aktualizacje stabilne – powrót do 1.x wymaga odinstalowania CAR OS"
-            else "Nowe funkcje 2.0 wcześniej (mogą mieć błędy). Po włączeniu „Sprawdź aktualizacje” pobierze wersję beta",
+            "Wersje testowe (beta)",
+            if (BuildConfig.BETA) "Masz wersję testową ${BuildConfig.VERSION_NAME}. Po wyłączeniu dostaniesz tylko wersje stabilne"
+            else "Nowe funkcje wcześniej, mogą mieć błędy. Po włączeniu „Sprawdź aktualizacje” pobierze wersję beta",
             onClick = { Prefs.setUpdateBeta(!beta); UpdateManager.check(ctx) },
         ) { CarSwitch(beta) }
     }

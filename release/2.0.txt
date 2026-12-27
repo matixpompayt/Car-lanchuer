@@ -1,0 +1,15 @@
+CAR OS 2.0
+- Nowe przywitanie z animacjami, konfiguracja krok po kroku i samouczek na prawdziwym ekranie
+- Język polski albo angielski, razem z głosem nawigacji
+- Ustawienia w krótkich stronach i wyszukiwarka, która podświetla znaleziony wiersz
+- Wirtualny licznik od nowa: widok klasyczny z mapą albo asystent, elementy i widżety układasz palcem
+- Realistyczne auta 3D, szkło Liquid Glass gładkie albo matowe
+- Kamera sama oddala się przed skrętem, a nawigacja pokazuje pasy ruchu
+- Trasa do 100 przystanków i plan trasy z cenami paliw, wspólny z telefonem
+- Jazda na żywo: bliscy widzą auto na mapie w przeglądarce, z szyfrowanego linku
+- Adapter OBD2: wrzucony bieg z podpowiedzią zmiany i więcej danych z auta
+- Pogoda, zima i 39 eventów na ekranie w ciągu roku
+- Sklep z darmowymi aplikacjami do auta, także z F-Droid
+- Dodatek CAR OS ADAS (wersja testowa): ostrzeżenia z kamery na całym ekranie
+- CamSam usunięty, fotoradary i odcinkowe pomiary z OpenStreetMap zostają
+- Najlepiej działa z CAR OS Connect 2.0 na telefonie

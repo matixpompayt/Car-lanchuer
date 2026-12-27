@@ -23,7 +23,7 @@ import java.net.URL
 
 /**
  * Aktualizacje online z GitHub Releases (repo z BuildConfig.UPDATE_REPO).
- * Tag wydania: v1.0.<numer builda>; numer builda = versionCode.
+ * Tag wydania kończy się numerem versionCode: v2.0-b100230.
  */
 object UpdateManager {
 
@@ -162,7 +162,10 @@ object UpdateManager {
         }
     }
 
-    /** Kanał beta: najnowsze wydanie testowe (prerelease, „-beta”) z listy wydań. */
+    /** „v2.0-b100230” → „2.0”, „v2.0-beta.85-b100226” → „2.0-beta.85”. */
+    private fun nameOf(tag: String) = tag.removePrefix("v").replace(Regex("""-b\d+$"""), "")
+
+    /** Kanał beta: najnowsze wydanie z listy, testowe albo stabilne. */
     private fun fetchBeta(): Release? {
         val c = URL("https://api.github.com/repos/${BuildConfig.UPDATE_REPO}/releases?per_page=30").openConnection() as HttpURLConnection
         c.connectTimeout = 10_000
@@ -175,16 +178,17 @@ object UpdateManager {
             var best: Release? = null
             for (k in 0 until arr.length()) {
                 val json = arr.getJSONObject(k)
-                if (!json.optBoolean("prerelease") || json.optBoolean("draft")) continue
+                if (json.optBoolean("draft")) continue
                 val tag = json.optString("tag_name")
-                if (!tag.contains("beta")) continue
+                // testowe („beta”) i stabilne – wygrywa nowsze, więc z bety przechodzi się na gotową wersję
+                if (json.optBoolean("prerelease") && !tag.contains("beta")) continue
                 val code = Regex("""(\d+)$""").find(tag)?.value?.toIntOrNull() ?: continue
                 val assets = json.optJSONArray("assets") ?: continue
                 for (i in 0 until assets.length()) {
                     val a = assets.getJSONObject(i)
                     val name = a.optString("name")
                     if (name.endsWith(".apk") && !name.contains("Parking") && (best == null || code > best.code)) {
-                        best = Release(code, tag.removePrefix("v").substringBefore("-b1"), json.optString("body").trim(), a.optString("browser_download_url"), a.optLong("size"))
+                        best = Release(code, nameOf(tag), json.optString("body").trim(), a.optString("browser_download_url"), a.optLong("size"))
                     }
                 }
             }
@@ -215,7 +219,7 @@ object UpdateManager {
                 if (name.endsWith(".apk") && !name.contains("Parking")) {
                     return Release(
                         code = code,
-                        name = tag.removePrefix("v"),
+                        name = nameOf(tag),
                         notes = json.optString("body").trim(),
                         apkUrl = a.optString("browser_download_url"),
                         sizeBytes = a.optLong("size"),
