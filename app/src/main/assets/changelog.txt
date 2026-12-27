@@ -2,7 +2,7 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
-## next
+## 2.0-beta.81 · 2026-12-27
 Nowe przywitanie, poukładane ustawienia
 - Przywitanie jak w nowym telefonie: „Cześć” w kilku językach nad nocną drogą, Twoje auto odjeżdża po „Zaczynamy”
 - Każdy krok ma swoją animację: auto obracasz palcem, wtyczka OBD wsuwa się do gniazda, telefon wysyła dane do radia
