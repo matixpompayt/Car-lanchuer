@@ -71,6 +71,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.onFocusChanged
@@ -444,7 +445,7 @@ fun Spinner(size: Dp = 28.dp) {
 
 /** Wiersz znaleziony w wyszukiwarce ustawień: przewija się na ekran i miga ramką. */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-private fun Modifier.settingFocus(title: String): Modifier = androidx.compose.ui.composed {
+private fun Modifier.settingFocus(title: String): Modifier = composed {
     val f by SettingsNav.focus.collectAsState()
     if (f == null || !title.startsWith(f!!)) return@composed Modifier
     val req = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
