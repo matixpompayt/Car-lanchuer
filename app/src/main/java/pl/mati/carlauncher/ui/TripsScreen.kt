@@ -20,7 +20,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -39,7 +38,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import kotlin.math.roundToInt
 
-private val DAY_FMT = SimpleDateFormat("EEEE, d MMMM", PL)
+private val DAY_FMT get() = SimpleDateFormat("EEEE, d MMMM", PL)
 
 fun formatDurationLong(s: Long): String {
     val h = s / 3600

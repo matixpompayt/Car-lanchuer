@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -107,7 +106,7 @@ fun VehicleScreen() {
                     Text(
                         buildAnnotatedString {
                             withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(rpmS?.let { (it + 5) / 10 * 10 }?.toString() ?: "--") }
-                            withStyle(SpanStyle(color = CarColors.Muted)) { append(" obr/min") }
+                            withStyle(SpanStyle(color = CarColors.Muted)) { append(pl.mati.carlauncher.data.Lang.tr(" obr/min")) }
                         },
                         fontSize = 24.sp,
                         modifier = Modifier.padding(top = 16.dp),

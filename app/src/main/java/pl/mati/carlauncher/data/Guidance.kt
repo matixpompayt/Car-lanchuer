@@ -345,6 +345,11 @@ object Guidance {
     private fun spokenStreet(s: Step): String {
         val st = street(s).substringBefore(" · ")
         if (st.isBlank() || s.type == "arrive") return ""
+        if (Lang.en) return when (s.type) {
+            "off ramp" -> " towards $st"
+            "roundabout", "rotary" -> ", $st"
+            else -> " onto $st"
+        }
         return when (s.type) {
             "on ramp" -> " na $st"
             "off ramp" -> " w kierunku $st"
@@ -369,9 +374,12 @@ object Guidance {
         }
     }
 
+    private fun low(action: String) = Lang.tr(action).replaceFirstChar { it.lowercase() }
+    private fun inDist(m: Double) = (if (Lang.en) "In " else "Za ") + Lang.tr(distancePl(m)) + " "
+
     fun distanceShort(m: Double): String =
         if (m < 1000) "${((m / 10).roundToInt() * 10).coerceAtLeast(0)} m"
-        else String.format(Locale("pl"), "%.1f km", m / 1000)
+        else String.format(Lang.locale, "%.1f km", m / 1000)
 
     // ---------- prowadzenie ----------
 
@@ -390,7 +398,7 @@ object Guidance {
         }
         else NavVoice.say(
             "Trasa do ${r.dest.name}. ${distancePl(r.distanceM)}, przyjazd około ${
-                java.text.SimpleDateFormat("H:mm", Locale("pl")).format(java.util.Date(System.currentTimeMillis() + (r.durationS * 1000).toLong()))
+                java.text.SimpleDateFormat("H:mm", Lang.locale).format(java.util.Date(System.currentTimeMillis() + (r.durationS * 1000).toLong()))
             }",
         )
     }
@@ -446,15 +454,15 @@ object Guidance {
         val far = (v * 25).coerceIn(350.0, 1500.0)
         val near = (v * 8).coerceIn(90.0, 320.0)
         val now = (v * 3 + 15).coerceIn(25.0, 80.0)
-        val then = next?.let { ", a potem " + action(it).replaceFirstChar { c -> c.lowercase() } } ?: ""
+        val then = next?.let { (if (Lang.en) ", then " else ", a potem ") + low(action(it)) } ?: ""
         // „Zajmij prawy pas” po zapowiedzi (nie przy samym manewrze – wtedy już za późno)
-        val lane = if (lanesOn && s.type != "use lane") laneHint(s.lanes)?.let { ". $it" } ?: "" else ""
+        val lane = if (lanesOn && s.type != "use lane") laneHint(s.lanes)?.let { ". " + Lang.tr(it) } ?: "" else ""
         val key = "${r.id}:$shown"
         when {
-            dist <= now -> if (spoken.add("$key:now")) NavVoice.say(action(s) + spokenStreet(s) + then)
-            dist <= near -> if (spoken.add("$key:near")) NavVoice.say("Za ${distancePl(dist)} " + action(s).replaceFirstChar { it.lowercase() } + spokenStreet(s) + lane)
+            dist <= now -> if (spoken.add("$key:now")) NavVoice.say(Lang.tr(action(s)) + spokenStreet(s) + then)
+            dist <= near -> if (spoken.add("$key:near")) NavVoice.say(inDist(dist) + low(action(s)) + spokenStreet(s) + lane)
             dist <= far && dist > near + 150 && s.alongM - (steps.getOrNull(shown - 1)?.alongM ?: 0.0) > near + 200 ->
-                if (spoken.add("$key:far")) NavVoice.say("Za ${distancePl(dist)} " + action(s).replaceFirstChar { it.lowercase() } + spokenStreet(s) + lane)
+                if (spoken.add("$key:far")) NavVoice.say(inDist(dist) + low(action(s)) + spokenStreet(s) + lane)
         }
     }
 }
@@ -487,9 +495,10 @@ object NavVoice : TextToSpeech.OnInitListener {
             problem.value = "Syntezator mowy nie działa – zainstaluj „Usługi mowy Google” ze Sklepu Play"
             return
         }
-        val r = t.setLanguage(Locale("pl", "PL"))
+        val r = t.setLanguage(Lang.locale)
         ready = r != TextToSpeech.LANG_MISSING_DATA && r != TextToSpeech.LANG_NOT_SUPPORTED
-        problem.value = if (ready) null else "Brak polskiego głosu – Ustawienia Androida → Zamiana tekstu na mowę → zainstaluj polski"
+        problem.value = if (ready) null else if (Lang.en) "No English voice – Android settings → Text-to-speech → install English"
+            else "Brak polskiego głosu – Ustawienia Androida → Zamiana tekstu na mowę → zainstaluj polski"
         t.setAudioAttributes(attrs)
         t.setSpeechRate(1.05f)
         t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
@@ -499,6 +508,11 @@ object NavVoice : TextToSpeech.OnInitListener {
             override fun onError(utteranceId: String?) = release()
         })
         pending?.let { pending = null; say(it) }
+    }
+
+    /** Po zmianie języka aplikacji – głos w tym samym języku. */
+    fun languageChanged() {
+        if (tts != null) onInit(TextToSpeech.SUCCESS)
     }
 
     fun say(text: String, force: Boolean = false) {
@@ -514,7 +528,7 @@ object NavVoice : TextToSpeech.OnInitListener {
             focus = req
             try { am.requestAudioFocus(req) } catch (_: Exception) {}
         }
-        t.speak(text, TextToSpeech.QUEUE_FLUSH, Bundle(), "nav${System.nanoTime()}")
+        t.speak(Lang.tr(text), TextToSpeech.QUEUE_FLUSH, Bundle(), "nav${System.nanoTime()}")
     }
 
     private fun release() {

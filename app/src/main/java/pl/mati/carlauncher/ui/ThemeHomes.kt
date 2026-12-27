@@ -31,7 +31,6 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
@@ -202,8 +201,8 @@ private fun VwMediaStrip(modifier: Modifier) {
     ) {
         Text("MEDIA", fontSize = 14.sp, letterSpacing = 2.sp, color = CarColors.Muted)
         Column(Modifier.weight(1f)) {
-            Text(m.title ?: "Nic nie gra", fontSize = 19.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(m.artist ?: m.appName ?: "", fontSize = 14.sp, color = CarColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(pl.mati.carlauncher.data.Lang.raw(m.title) ?: "Nic nie gra", fontSize = 19.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(pl.mati.carlauncher.data.Lang.raw(m.artist ?: m.appName) ?: "", fontSize = 14.sp, color = CarColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         RoundIconButton(Icons.Rounded.SkipPrevious, "Poprzedni", 50.dp, { Player.previous(m) }, tint = CarColors.Text2)
         RoundIconButton(if (m.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (m.playing) "Pauza" else "Odtwórz", 50.dp, { Player.playPause(m) }, tint = accent)
@@ -321,8 +320,8 @@ private fun FloatingMedia(modifier: Modifier) {
     ) {
         AlbumArt(m.art, 46.dp, 23.dp)
         Column(Modifier.weight(1f)) {
-            Text(m.title ?: "Nic nie gra", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(m.artist ?: m.appName ?: "", fontSize = 13.sp, color = CarColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(pl.mati.carlauncher.data.Lang.raw(m.title) ?: "Nic nie gra", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(pl.mati.carlauncher.data.Lang.raw(m.artist ?: m.appName) ?: "", fontSize = 13.sp, color = CarColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         RoundIconButton(Icons.Rounded.SkipPrevious, "Poprzedni", 46.dp, { Player.previous(m) })
         RoundIconButton(if (m.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (m.playing) "Pauza" else "Odtwórz", 46.dp, { Player.playPause(m) }, filled = true)
@@ -435,8 +434,8 @@ private fun CassettePlayer(modifier: Modifier) {
                 }
             }
             Column(Modifier.fillMaxWidth().fillMaxHeight(0.36f).padding(start = 28.dp, end = 28.dp, top = 14.dp)) {
-                Text(m.title ?: "Nic nie gra", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1A0838), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(m.artist ?: m.appName ?: "", fontSize = 14.sp, color = Color(0xFF5A3A80), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(pl.mati.carlauncher.data.Lang.raw(m.title) ?: "Nic nie gra", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1A0838), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(pl.mati.carlauncher.data.Lang.raw(m.artist ?: m.appName) ?: "", fontSize = 14.sp, color = Color(0xFF5A3A80), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {

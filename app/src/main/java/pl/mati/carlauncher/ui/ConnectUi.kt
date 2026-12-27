@@ -20,7 +20,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Restore
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -62,7 +61,7 @@ fun ConnectRestoreOverlay() {
                 Column {
                     Text("Kopia ustawień z telefonu", fontSize = 26.sp, fontWeight = FontWeight.Bold)
                     Text(
-                        listOf(p.car, if (p.created > 0) "z " + SimpleDateFormat("d.MM.yyyy HH:mm", Locale("pl")).format(Date(p.created)) else "")
+                        listOf(p.car, if (p.created > 0) "z " + SimpleDateFormat("d.MM.yyyy HH:mm", PL).format(Date(p.created)) else "")
                             .filter { it.isNotBlank() }.joinToString(" · "),
                         fontSize = 17.sp, color = CarColors.Muted,
                     )

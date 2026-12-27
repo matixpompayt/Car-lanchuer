@@ -20,7 +20,6 @@ import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Flag
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -92,7 +91,7 @@ fun ShareDialog(onDismiss: () -> Unit) {
                     Image(qr, "Kod QR linku", modifier = Modifier.fillMaxSize())
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    val until = SimpleDateFormat("H:mm", Locale("pl")).format(Date(cur.until))
+                    val until = SimpleDateFormat("H:mm", PL).format(Date(cur.until))
                     Text(if (cur.toDest) "Do dojechania do celu" else "Do $until", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = accent)
                     Text("Zeskanuj aparatem telefonu i wyślij link komu chcesz (SMS, WhatsApp…).", fontSize = 18.sp, color = CarColors.Text2)
                     if (paired) Text("Link jest też w CAR OS Connect: zakładka Auto → Jazda na żywo.", fontSize = 16.sp, color = CarColors.Muted)

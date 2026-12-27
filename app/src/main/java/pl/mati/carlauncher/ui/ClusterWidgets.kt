@@ -21,7 +21,6 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -168,7 +167,7 @@ fun MiniPlayer(np: NowPlaying, editing: Boolean) {
             contentAlignment = Alignment.Center,
         ) { Icon(Icons.Rounded.MusicNote, null, tint = Color.White, modifier = Modifier.size(34.dp)) }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(np.title ?: "Mini odtwarzacz", fontSize = 19.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(pl.mati.carlauncher.data.Lang.raw(np.title) ?: "Mini odtwarzacz", fontSize = 19.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 (np.artist?.takeIf { it.isNotBlank() } ?: np.appName) ?: "Nic teraz nie gra",
                 fontSize = 15.sp, color = CarColors.Text2, maxLines = 1, overflow = TextOverflow.Ellipsis,

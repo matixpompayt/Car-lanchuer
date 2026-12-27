@@ -20,7 +20,6 @@ import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -41,7 +40,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import kotlin.math.roundToInt
 
-private val DATE = SimpleDateFormat("d.MM.yyyy", PL)
+private val DATE get() = SimpleDateFormat("d.MM.yyyy", PL)
 
 @Composable
 fun ServiceScreen() {

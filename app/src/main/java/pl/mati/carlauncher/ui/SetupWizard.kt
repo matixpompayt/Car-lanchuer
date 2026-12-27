@@ -54,7 +54,6 @@ import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material.icons.rounded.Work
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -76,6 +75,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import pl.mati.carlauncher.data.BackupManager
 import pl.mati.carlauncher.data.ObdManager
+import pl.mati.carlauncher.data.Lang
 import pl.mati.carlauncher.data.Prefs
 import pl.mati.carlauncher.data.Profile
 import pl.mati.carlauncher.data.UpdateManager
@@ -278,6 +278,7 @@ private fun StepGauge(step: Int, size: androidx.compose.ui.unit.Dp) {
 private fun WelcomeStep(first: Boolean, onStart: () -> Unit, onSkip: () -> Unit) {
     Row(Modifier.fillMaxSize().padding(start = 72.dp, end = 24.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(22.dp)) {
+            LanguageChoice()
             Text("Cześć.\nTu CAR OS.", fontSize = 68.sp, lineHeight = 74.sp, fontWeight = FontWeight.Bold)
             Lead("Sześć krótkich kroków i jedziemy. Każdy możesz pominąć i zmienić później.")
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(top = 6.dp)) {
@@ -287,6 +288,16 @@ private fun WelcomeStep(first: Boolean, onStart: () -> Unit, onSkip: () -> Unit)
             if (first) RestoreCard()
         }
         WelcomeGauge(Modifier.weight(1.05f).fillMaxHeight())
+    }
+}
+
+/** Polski | English – zmienia cały CAR OS od razu, bez restartu. */
+@Composable
+fun LanguageChoice() {
+    val ctx = LocalContext.current
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        CarChip(Lang.raw("Polski")!!, !Lang.en, { Lang.set(ctx, "pl") })
+        CarChip(Lang.raw("English")!!, Lang.en, { Lang.set(ctx, "en") })
     }
 }
 

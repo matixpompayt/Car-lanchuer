@@ -30,7 +30,6 @@ import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.Traffic
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -66,7 +65,7 @@ private fun durTxt(s: Int): String {
     return if (m >= 60) "${m / 60} h ${"%02d".format(m % 60)} min" else "$m min"
 }
 
-private fun hhmm(t: Long) = SimpleDateFormat("HH:mm", Locale("pl")).format(Date(t))
+private fun hhmm(t: Long) = SimpleDateFormat("HH:mm", PL).format(Date(t))
 
 /** Inteligentny plan w planowaniu trasy: omijanie korków, kolejność przystanków, godzina wyjazdu, tankowanie i przerwy. */
 @Composable
@@ -202,7 +201,7 @@ fun SmartPlanCar(p: RouteRepository.Plan) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Icon(if (fuelStop) Icons.Rounded.LocalGasStation else Icons.Rounded.Coffee, null, tint = if (fuelStop) CarColors.Orange else accent, modifier = Modifier.size(26.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(o.place.name, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(pl.mati.carlauncher.data.Lang.raw(o.place.name).orEmpty(), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             val head = if (fuelStop) (if (st.count { it.kind == "fuel" } > 1) "Tankowanie ${s.n}" else "Tankowanie") else "Przerwa po ok. ${s.hours} h"
                             Text("$head · ${o.atKm.roundToInt()} km · ok. ${hhmm(o.atTime)}", fontSize = 14.sp, color = CarColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             if (fuelStop) {

@@ -25,7 +25,6 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.LocalGasStation
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -49,7 +48,7 @@ import java.util.Date
 import java.util.UUID
 import kotlin.math.roundToInt
 
-private val FILL_FMT = SimpleDateFormat("d MMM yyyy, HH:mm", PL)
+private val FILL_FMT get() = SimpleDateFormat("d MMM yyyy, HH:mm", PL)
 
 fun Double.pl2(): String = String.format(PL, "%.2f", this)
 fun Double.pl1d(): String = String.format(PL, "%.1f", this)

@@ -56,7 +56,6 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -106,9 +105,9 @@ import java.util.Locale
 
 // ---------- formatowanie ----------
 
-val PL = Locale("pl", "PL")
-private val TIME_FMT = SimpleDateFormat("HH:mm", PL)
-private val DATE_FMT = SimpleDateFormat("EEE, d MMM", PL)
+val PL: Locale get() = pl.mati.carlauncher.data.Lang.locale
+private val TIME_FMT get() = SimpleDateFormat("HH:mm", PL)
+private val DATE_FMT get() = SimpleDateFormat("EEE, d MMM", PL)
 
 fun formatTime(ms: Long): String = TIME_FMT.format(Date(ms))
 fun formatDate(ms: Long): String = DATE_FMT.format(Date(ms))
@@ -263,7 +262,7 @@ fun ValueText(value: String, unit: String, size: TextUnit, modifier: Modifier = 
             }
             if (unit.isNotBlank()) {
                 withStyle(SpanStyle(fontSize = s * 0.36f, color = CarColors.Muted, fontWeight = FontWeight.Medium)) {
-                    append(" $unit")
+                    append(pl.mati.carlauncher.data.Lang.tr(" $unit"))
                 }
             }
         },
@@ -589,8 +588,8 @@ fun MiniPlayer(modifier: Modifier = Modifier) {
         ) {
             AlbumArt(m.art, 60.dp, 12.dp)
             Column(Modifier.weight(1f)) {
-                Text(m.title ?: "Nic nie gra", fontSize = 19.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(m.artist ?: m.appName ?: "", fontSize = 16.sp, color = CarColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(pl.mati.carlauncher.data.Lang.raw(m.title) ?: "Nic nie gra", fontSize = 19.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(pl.mati.carlauncher.data.Lang.raw(m.artist ?: m.appName) ?: "", fontSize = 16.sp, color = CarColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             RoundIconButton(Icons.Rounded.SkipPrevious, "Poprzedni", 56.dp, { Player.previous(m) })
             RoundIconButton(

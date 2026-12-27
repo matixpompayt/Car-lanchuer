@@ -519,7 +519,7 @@ fun GlassSwitch(on: Boolean) {
 fun GlassStylePicker() {
     val frost by Prefs.glassFrost.collectAsState()
     androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
-        androidx.compose.material3.Text("Styl szkła", fontSize = 20.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = CarColors.Text)
+        Text("Styl szkła", fontSize = 20.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = CarColors.Text)
         androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)) {
             GlassStyleTile("Gładkie szkło", "Przejrzyste, tło zagina się na krawędziach", sel = !frost, frost = false) { Prefs.setGlassFrost(false) }
             GlassStyleTile("Matowe szkło", "Rozmyte tło, lepiej czytelne", sel = frost, frost = true) { Prefs.setGlassFrost(true) }
@@ -541,8 +541,8 @@ private fun GlassStyleTile(title: String, sub: String, sel: Boolean, frost: Bool
                 .border(if (sel) 3.dp else 1.dp, if (sel) accent else CarColors.Border, shape)
                 .padding(6.dp),
         ) { drawGlassPreview(frost) }
-        androidx.compose.material3.Text(title, fontSize = 19.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = if (sel) accent else CarColors.Text)
-        androidx.compose.material3.Text(sub, fontSize = 14.sp, color = CarColors.Muted, maxLines = 1)
+        Text(title, fontSize = 19.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = if (sel) accent else CarColors.Text)
+        Text(sub, fontSize = 14.sp, color = CarColors.Muted, maxLines = 1)
     }
 }
 

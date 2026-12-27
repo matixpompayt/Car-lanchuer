@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material.icons.Icons
@@ -33,6 +32,7 @@ import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Navigation
 import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.mutableStateOf
@@ -153,6 +153,7 @@ private fun icon(id: String) = when (id) {
     "tutorial" -> Icons.Rounded.School
     "tips" -> Icons.Rounded.Lightbulb
     "setup" -> Icons.Rounded.DirectionsCar
+    "lang" -> Icons.Rounded.Translate
     "weather" -> Icons.Rounded.AcUnit
     "media" -> Icons.Rounded.MusicNote
     "widgets" -> Icons.Rounded.Widgets
@@ -172,6 +173,7 @@ private fun HighlightButton(h: Highlights.Item, modifier: Modifier = Modifier) {
             "widgets" -> { Changelog.markSeen(); ClusterLayout.editing.value = true; UiState.mapFull.value = true }
             "tutorial" -> { Changelog.markSeen(); Guide.startTutorial() }
             "setup" -> { Changelog.markSeen(); UiState.openSetup(0) }
+            "lang" -> { Changelog.markSeen(); UiState.openSetup(0) }
         }
     }
     // w kolorze akcentu – na każdym motywie odcina się od karty

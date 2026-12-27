@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material3.Text
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,7 +20,7 @@ import pl.mati.carlauncher.data.Events
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val PL_DATE = DateTimeFormatter.ofPattern("d MMMM", Locale("pl"))
+private val PL_DATE get() = DateTimeFormatter.ofPattern("d MMMM", PL)
 
 /** Opis terminu eventu: „trwa dziś”, „14 lutego · za 61 dni”, wyzwalacz… */
 fun eventWhen(d: Events.Def): String {

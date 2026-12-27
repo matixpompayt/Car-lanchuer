@@ -29,7 +29,6 @@ import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.material3.Icon
 import androidx.compose.ui.graphics.Color
@@ -142,8 +141,8 @@ fun MusicScreen() {
             }
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Caption((if (np.playing) "Teraz gra" else "Pauza") + (np.appName?.let { " · $it" } ?: ""), size = 15.sp)
-                Text(np.title ?: "Nic nie gra", fontSize = 44.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(np.artist ?: "Wybierz źródło powyżej", fontSize = 24.sp, color = CarColors.Text2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(pl.mati.carlauncher.data.Lang.raw(np.title) ?: "Nic nie gra", fontSize = 44.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(pl.mati.carlauncher.data.Lang.raw(np.artist) ?: "Wybierz źródło powyżej", fontSize = 24.sp, color = CarColors.Text2, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (!np.controllable && np.pkg != null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

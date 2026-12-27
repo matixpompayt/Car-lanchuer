@@ -2,6 +2,13 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
+## next
+Wybór języka: polski i angielski
+- Na ekranie przywitania wybierasz Polski albo English, cały CAR OS zmienia się od razu
+- Później zmienisz to w Ustawieniach → System → Język
+- Po angielsku mówi też nawigacja (radio musi mieć angielski głos)
+- Po polsku zostają komendy głosowe i ta lista zmian
+
 ## 2.0-beta.78 · 2026-12-25
 Przywitanie i nowości: poprawki wyglądu
 - Czytelne napisy na tle motywów Miami i Retro

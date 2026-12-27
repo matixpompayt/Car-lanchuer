@@ -61,7 +61,6 @@ import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -622,7 +621,7 @@ private fun AlertCountdown(dist: Int, at: Long, color: Color, size: androidx.com
         }
     }
     Text(
-        if (left >= 1000) String.format(java.util.Locale("pl"), "%.1f km", left / 1000.0) else "${(left / 10) * 10} m",
+        if (left >= 1000) String.format(PL, "%.1f km", left / 1000.0) else "${(left / 10) * 10} m",
         fontSize = size, fontWeight = FontWeight.Bold, color = color,
     )
 }

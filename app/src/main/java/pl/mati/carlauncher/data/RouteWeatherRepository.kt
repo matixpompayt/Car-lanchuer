@@ -273,7 +273,7 @@ object RouteWeatherRepository {
 
     private fun kmText(km: Double): String = when {
         km < 1 -> "${((km * 1000) / 100).roundToInt().coerceAtLeast(1) * 100} m"
-        km < 10 -> String.format(Locale("pl"), "%.1f km", km).replace(",0 km", " km")
+        km < 10 -> String.format(Lang.locale, "%.1f km", km).replace(",0 km", " km")
         else -> "${km.roundToInt()} km"
     }
 

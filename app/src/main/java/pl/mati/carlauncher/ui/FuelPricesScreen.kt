@@ -33,7 +33,6 @@ import androidx.compose.material.icons.rounded.TrendingFlat
 import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -72,9 +71,9 @@ import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
-private val DAY_LONG = DateTimeFormatter.ofPattern("EEEE d MMMM", PL)
-private val DAY_SHORT = DateTimeFormatter.ofPattern("EEE d.MM", PL)
-private val DAY_AXIS = DateTimeFormatter.ofPattern("d.MM", PL)
+private val DAY_LONG get() = DateTimeFormatter.ofPattern("EEEE d MMMM", PL)
+private val DAY_SHORT get() = DateTimeFormatter.ofPattern("EEE d.MM", PL)
+private val DAY_AXIS get() = DateTimeFormatter.ofPattern("d.MM", PL)
 
 fun zl(v: Double): String = String.format(PL, "%.2f", v)
 private fun zlSigned(v: Double): String = (if (v > 0) "+" else if (v < 0) "−" else "") + String.format(PL, "%.2f", abs(v))

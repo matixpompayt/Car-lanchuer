@@ -28,7 +28,6 @@ import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -227,10 +226,10 @@ fun MapCard(
                             val jam = rememberTrafficDelay(r.id)
                             Text(
                                 androidx.compose.ui.text.buildAnnotatedString {
-                                    append("${formatEta(remS)} przyjazd")
+                                    append(pl.mati.carlauncher.data.Lang.tr("${formatEta(remS)} przyjazd"))
                                     if (jam >= 60) {
                                         pushStyle(androidx.compose.ui.text.SpanStyle(color = trafficColor(jam)))
-                                        append("  ·  korki +${(jam / 60.0).roundToInt()} min")
+                                        append(pl.mati.carlauncher.data.Lang.tr("  ·  korki +${(jam / 60.0).roundToInt()} min"))
                                         pop()
                                     }
                                 },
@@ -287,8 +286,8 @@ private fun BarMedia(modifier: Modifier) {
     ) {
         AlbumArt(m.art, 44.dp, 10.dp)
         Column(Modifier.weight(1f)) {
-            Text(m.title ?: "Nic nie gra", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(m.artist ?: m.appName ?: "Dotknij, aby wybrać źródło", fontSize = 14.sp, color = CarColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(pl.mati.carlauncher.data.Lang.raw(m.title) ?: "Nic nie gra", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(pl.mati.carlauncher.data.Lang.raw(m.artist ?: m.appName) ?: "Dotknij, aby wybrać źródło", fontSize = 14.sp, color = CarColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         RoundIconButton(Icons.Rounded.SkipPrevious, "Poprzedni", 44.dp, { Player.previous(m) })
         RoundIconButton(

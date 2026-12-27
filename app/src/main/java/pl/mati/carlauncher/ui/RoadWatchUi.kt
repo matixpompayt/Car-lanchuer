@@ -28,7 +28,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -50,7 +49,7 @@ private val Amber = Color(0xFFFFB020)
 private val Danger = Color(0xFFE0262B)
 
 private fun meters(m: Int): String =
-    if (m < 1000) "${(m / 10) * 10} m" else String.format(Locale("pl"), "%.1f km", m / 1000.0)
+    if (m < 1000) "${(m / 10) * 10} m" else String.format(PL, "%.1f km", m / 1000.0)
 
 /** Fotoradar / odcinkowy pomiar z OpenStreetMap – u góry na każdym ekranie, z odliczaniem metrów. */
 @Composable

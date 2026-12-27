@@ -63,6 +63,21 @@ class ScreensTest {
         }
     }
 
+    private fun english(run: () -> Unit) {
+        pl.mati.carlauncher.data.Lang.load(Regex("^\"((?:[^\"\\\\]|\\\\.)*)\": \"((?:[^\"\\\\]|\\\\.)*)\"", RegexOption.MULTILINE)
+            .findAll(java.io.File("src/main/assets/en.json").readText())
+            .associate { un(it.groupValues[1]) to un(it.groupValues[2]) }, on = true)
+        try { run() } finally { pl.mati.carlauncher.data.Lang.off() }
+    }
+    private fun un(s: String) = s.replace("\\n", "\n").replace("\\\"", "\"")
+    @Test fun enWelcome() = english { step(0, "minimal") }
+    @Test fun enYou() = english { step(1, "minimal") }
+    @Test fun enAddons() = english { step(5, "vw") }
+    @Test fun enLook() = english { step(6, "minimal") }
+    @Test fun enNews() = english { news(0, "minimal") }
+    @Test fun enTutorial() = english { tutorial("map", "minimal") }
+    @Test fun enSettings() = english { shot("minimal") { pl.mati.carlauncher.ui.SettingsScreen() } }
+
     private fun step(n: Int, theme: String) { UiState.setupStep.value = n; shot(theme) { SetupWizard() } }
 
     @Test fun welcomeMinimal() = step(0, "minimal")
@@ -78,7 +93,7 @@ class ScreensTest {
         NewsScreen(Changelog.News(Highlights.ALL.drop(from), listOf(Changelog.Entry("2.0-beta.75", "2026-12-25", "Test", listOf("Punkt")))))
     }
     @Test fun newsTutorial() = news(0, "minimal")
-    @Test fun newsWeather() = news(3, "vw")
+    @Test fun newsWeather() = news(4, "vw")
 
     private fun tutorial(key: String, theme: String) = shot(theme) {
         val r = mapOf("map" to Rect(124f, 64f, 800f, 692f), "mapfull" to Rect(732f, 240f, 784f, 292f), "tiles" to Rect(816f, 400f, 1256f, 692f), "nav" to Rect(0f, 0f, 99f, 720f), "status" to Rect(100f, 0f, 1280f, 52f))

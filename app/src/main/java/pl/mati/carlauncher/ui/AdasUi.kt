@@ -24,7 +24,6 @@ import androidx.compose.material.icons.rounded.DirectionsWalk
 import androidx.compose.material.icons.rounded.Traffic
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -413,14 +412,14 @@ fun LazyListScope.adasOptionItems() {
             val nm = s.optString("nightMode", "auto")
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(horizontal = 8.dp)) {
                 Text("Tryb nocny", fontSize = 16.sp, color = CarColors.Muted)
-                CarChip("Auto", nm == "auto", { Adas.setSetting("nightMode", "auto") })
+                CarChip(pl.mati.carlauncher.data.Lang.raw("Auto")!!, nm == "auto", { Adas.setSetting("nightMode", "auto") })
                 CarChip("Zawsze", nm == "on", { Adas.setSetting("nightMode", "on") })
                 CarChip("Wyłączony", nm == "off", { Adas.setSetting("nightMode", "off") })
             }
             val md = s.optString("model", "auto")
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(horizontal = 8.dp)) {
                 Text("Wykrywanie", fontSize = 16.sp, color = CarColors.Muted)
-                CarChip("Auto", md == "auto", { Adas.setSetting("model", "auto") })
+                CarChip(pl.mati.carlauncher.data.Lang.raw("Auto")!!, md == "auto", { Adas.setSetting("model", "auto") })
                 CarChip("Szybkie", md == "fast", { Adas.setSetting("model", "fast") })
                 CarChip("Dokładne", md == "accurate", { Adas.setSetting("model", "accurate") })
             }

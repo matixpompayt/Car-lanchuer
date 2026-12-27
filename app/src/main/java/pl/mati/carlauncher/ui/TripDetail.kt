@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Route
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -64,7 +63,7 @@ fun tripFuel(distanceM: Double): Pair<Double?, Double?> {
     return liters to cost
 }
 
-private val DETAIL_FMT = SimpleDateFormat("EEEE, d MMMM yyyy", PL)
+private val DETAIL_FMT get() = SimpleDateFormat("EEEE, d MMMM yyyy", PL)
 
 /** Szczegóły jazdy (panel): mapa przejechanej trasy + statystyki. */
 @Composable

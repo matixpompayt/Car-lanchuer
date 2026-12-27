@@ -37,7 +37,6 @@ import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -211,9 +210,9 @@ private fun EmptyHelp(what: String, info: PhoneBook.Info) {
     }
 }
 
-private val HM = SimpleDateFormat("HH:mm", PL)
-private val DAY = SimpleDateFormat("EEE HH:mm", PL)
-private val DATE = SimpleDateFormat("d MMM", PL)
+private val HM get() = SimpleDateFormat("HH:mm", PL)
+private val DAY get() = SimpleDateFormat("EEE HH:mm", PL)
+private val DATE get() = SimpleDateFormat("d MMM", PL)
 
 private fun whenText(t: Long): String {
     val c = Calendar.getInstance()
@@ -364,7 +363,7 @@ private fun Dialpad(number: String, onNumber: (String) -> Unit, contacts: List<P
         }
         Box(Modifier.height(40.dp).fillMaxWidth(), contentAlignment = Alignment.Center) {
             when {
-                match != null -> Text(match.name, fontSize = 18.sp, color = LocalAccent.current, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                match != null -> Text(pl.mati.carlauncher.data.Lang.raw(match.name).orEmpty(), fontSize = 18.sp, color = LocalAccent.current, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 hits.isNotEmpty() -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     hits.forEach { (c, n) ->
                         val s = RoundedCornerShape(20.dp)
@@ -421,7 +420,7 @@ private fun NumberChooser(c: PhoneBook.Contact, onPick: (String) -> Unit, onClos
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Avatar(c.name, c.photo, 56.dp)
-                Text(c.name, fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(pl.mati.carlauncher.data.Lang.raw(c.name).orEmpty(), fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 RoundIconButton(Icons.Rounded.Close, "Zamknij", 52.dp, onClose)
             }
             c.numbers.forEach { n ->

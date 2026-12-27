@@ -44,6 +44,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         pl.mati.carlauncher.data.CrashLog.install(this)
         Prefs.init(this)
+        pl.mati.carlauncher.data.Lang.init(this)
         // dziennik błędów: zacięcia, internet (Wi-Fi / karta SIM), mapa, pamięć
         pl.mati.carlauncher.data.Diag.start(this)
         pl.mati.carlauncher.data.Changelog.init(this)

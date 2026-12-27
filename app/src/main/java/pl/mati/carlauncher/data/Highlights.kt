@@ -11,6 +11,7 @@ object Highlights {
     data class Item(val id: String, val code: Int, val title: String, val text: String, val action: String? = null)
 
     val ALL = listOf(
+        Item("lang", 100220, "Wersja angielska", "Cały CAR OS i głos nawigacji po polsku albo angielsku.", "Zmień język"),
         Item("tutorial", 100216, "Samouczek", "Pokaże na ekranie, gdzie co jest.", "Pokaż"),
         Item("tips", 100216, "Podpowiedzi", "Jedna wskazówka, gdy pierwszy raz otwierasz ekran."),
         Item("setup", 100216, "Nowa konfiguracja", "Auto 3D, motyw, telefon i dodatki w sześciu krokach.", "Otwórz"),

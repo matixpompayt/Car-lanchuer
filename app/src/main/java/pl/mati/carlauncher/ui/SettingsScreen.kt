@@ -62,7 +62,6 @@ import androidx.compose.material.icons.rounded.Brightness6
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -1175,14 +1174,14 @@ private fun LazyListScope.careSection() {
         val b by pl.mati.carlauncher.data.CarCare.battery.collectAsState()
         val v by pl.mati.carlauncher.data.CarCare.voltage.collectAsState()
         val hist by pl.mati.carlauncher.data.CarCare.batteryHistory.collectAsState()
-        val now = v?.let { "Teraz " + String.format(java.util.Locale("pl", "PL"), "%.1f V", it) } ?: "Brak odczytu napięcia – potrzebny adapter OBD albo napięcie przypisane w „Dane z radia (CAN)”"
+        val now = v?.let { "Teraz " + String.format(PL, "%.1f V", it) } ?: "Brak odczytu napięcia – potrzebny adapter OBD albo napięcie przypisane w „Dane z radia (CAN)”"
         val last = b?.let {
-            fun f(x: Float?) = x?.let { y -> String.format(java.util.Locale("pl", "PL"), "%.1f", y) } ?: "–"
+            fun f(x: Float?) = x?.let { y -> String.format(PL, "%.1f", y) } ?: "–"
             "\n" + it.msg + "\nOstatni pomiar " + java.text.SimpleDateFormat("d.MM HH:mm", java.util.Locale.ROOT).format(java.util.Date(it.time)) +
                 ": spoczynkowe ${f(it.rest)} V · rozruch ${f(it.crank)} V · ładowanie ${f(it.charge)} V"
         } ?: "\nPomiar robi się sam przy każdym uruchomieniu auta"
         val trend = hist.mapNotNull { it.rest }.take(7).reversed().takeIf { it.size >= 2 }
-            ?.joinToString(" → ") { String.format(java.util.Locale("pl", "PL"), "%.2f", it) }?.let { "\nSpoczynkowe (ostatnie): $it V" } ?: ""
+            ?.joinToString(" → ") { String.format(PL, "%.2f", it) }?.let { "\nSpoczynkowe (ostatnie): $it V" } ?: ""
         SettingRow("Akumulator", now + last + trend) {
             b?.let {
                 val col = when (it.level) { 2 -> androidx.compose.ui.graphics.Color(0xFFE0262B); 1 -> androidx.compose.ui.graphics.Color(0xFFF5A623); else -> androidx.compose.ui.graphics.Color(0xFF34C759) }
@@ -1698,6 +1697,7 @@ private fun LazyListScope.systemPage() {
         val p by Prefs.profile.collectAsState()
         SettingRow("Ulubione miejsca", listOf(p.home, p.work).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "Dom i praca" }, onClick = { UiState.openSetup(1) }) { Chevron() }
     }
+    item { SettingRow("Język / Language", "Napisy i głos nawigacji. Komendy głosowe i lista zmian zostają po polsku") { LanguageChoice() } }
     item { SettingRow("Kreator pierwszego uruchomienia", "Przejdź konfigurację od nowa", onClick = { UiState.openSetup(0) }) { Chevron() } }
     item { SettingRow("Samouczek", "Pokaże na ekranie głównym, gdzie co jest", onClick = { Guide.startTutorial() }) { Chevron() } }
     item {

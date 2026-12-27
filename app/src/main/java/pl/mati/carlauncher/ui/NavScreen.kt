@@ -33,7 +33,6 @@ import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Work
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -375,7 +374,7 @@ fun agoText(t: Long): String {
         min < 1 -> "przed chwilą"
         min < 60 -> "$min min temu"
         min < 24 * 60 -> "${min / 60} h ${min % 60} min temu"
-        else -> java.text.SimpleDateFormat("d.MM, HH:mm", java.util.Locale("pl")).format(java.util.Date(t))
+        else -> java.text.SimpleDateFormat("d.MM, HH:mm", PL).format(java.util.Date(t))
     }
 }
 

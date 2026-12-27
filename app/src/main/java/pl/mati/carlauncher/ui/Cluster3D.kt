@@ -43,7 +43,6 @@ import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -119,7 +118,7 @@ object ClusterView {
     const val ADAS = "adas"
     const val CLASSIC = "classic"
     val NAMES = listOf(AUTO to "Automatycznie", CLASSIC to "Klasyczny", ADAS to "Asystent")
-    val SHORT = listOf(AUTO to "Auto", CLASSIC to "Klasyczny", ADAS to "Asystent")
+    val SHORT = listOf(AUTO to pl.mati.carlauncher.data.Lang.raw("Auto")!!, CLASSIC to "Klasyczny", ADAS to "Asystent")
 
     /** Który widok pokazać: automatycznie – z trasą klasyczny (mapa), bez trasy asystent (gdy jest dodatek ADAS). */
     fun effective(pref: String, route: Boolean, adas: Boolean): String = when (pref) {
