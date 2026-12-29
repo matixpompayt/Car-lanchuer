@@ -43,11 +43,11 @@ jobs:
           nohup emulator -avd car -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > /tmp/emu.log 2>&1 &
           timeout 300 adb wait-for-device
           for i in $(seq 1 90); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 4; done
-          adb root; sleep 5; adb wait-for-device
-          adb shell settings put global window_animation_scale 1; adb shell settings put system screen_off_timeout 1800000
-          adb shell cmd timezone 2>/dev/null; adb shell setprop persist.sys.timezone Europe/Warsaw
+          adb root || true; sleep 5; adb wait-for-device
+          sleep 10; adb shell settings put system screen_off_timeout 1800000 || true
+          adb shell setprop persist.sys.timezone Europe/Warsaw || true
           adb shell setprop persist.sys.locale pl-PL
-          adb shell wm size; adb shell wm density; adb emu geo fix 20.99100 52.22535
+          adb shell wm size; adb shell wm density; adb emu geo fix 20.99100 52.22535 || true
       - name: Zrzuty
         run: |
           export PATH=$ANDROID_HOME/platform-tools:$PATH
