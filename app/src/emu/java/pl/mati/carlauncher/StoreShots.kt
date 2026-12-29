@@ -44,7 +44,11 @@ class StoreShots {
     private val out = File(ctx.getExternalFilesDir(null), "shots").apply { mkdirs() }
 
     @Volatile private var line: List<Pair<Double, Double>> = listOf(52.22535 to 20.99100, 52.22873 to 21.00340)
-    @Volatile private var along = 60.0
+    @Volatile private var t0 = SystemClock.elapsedRealtime()
+    @Volatile private var base = 60.0
+    private var along: Double
+        get() = base + (SystemClock.elapsedRealtime() - t0) * 0.0133
+        set(v) { base = v; t0 = SystemClock.elapsedRealtime() }
     @Volatile private var drive = true
 
     private fun ui(b: () -> Unit) = ins.runOnMainSync(b)
@@ -98,6 +102,7 @@ class StoreShots {
         if (SpeedLimitRepository.limit.value == null) { SpeedLimitRepository.limit.value = 50; SpeedLimitRepository.estimated.value = false }
         SpeedLimitRepository.over.value = false
         Changelog.whatsNew.value = null
+        MediaRepository.access.value = true
     }
 
     private fun shot(name: String, wait: Long = 5000) {
@@ -135,12 +140,13 @@ class StoreShots {
         Prefs.profile.value = Profile("Anna", "", "Moje auto", "2.0 TDI", "2018", setupDone = true)
         Prefs.bootAnim.value = false; Prefs.winter.value = "off"; Prefs.weatherFx.value = false; Prefs.iceWarn.value = false
         Prefs.themeMode.value = "dark"; Prefs.autoNight.value = false; Prefs.nightNow.value = false
-        Prefs.suggestHome.value = false; Prefs.destSuggest.value = false; Prefs.turboTimer.value = false
+        Prefs.tireSnooze.value = Long.MAX_VALUE / 2; Prefs.suggestHome.value = false; Prefs.destSuggest.value = false; Prefs.turboTimer.value = false
         Prefs.navVoice.value = false; Prefs.mapAdaptive.value = false; Prefs.clusterRes.value = 100
         Prefs.carBody.value = "kombi"; Prefs.carPaint.value = 0xFF1F4E8C.toInt()
         Prefs.homeTiles.value = "speed,coolant,boost,range"
         ctx.startActivity(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         Thread.sleep(8000)
+        ui { UiState.phase.value = Phase.MAIN }
         ui {
             ctx.getSystemService(LocationManager::class.java).removeUpdates(LocationRepository)
             Events.enabledAll.value = false; Guide.tipsOn.value = false; UiState.phase.value = Phase.MAIN
@@ -150,7 +156,7 @@ class StoreShots {
             var n = 0
             while (drive) {
                 try { ui { if (n % 4 == 0) LocationRepository.onLocationChanged(fix()); feed() } } catch (e: Throwable) { say("dane: $e") }
-                n++; along += 3.3
+                n++
                 Thread.sleep(250)
             }
         }
