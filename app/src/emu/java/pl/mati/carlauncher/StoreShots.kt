@@ -198,8 +198,10 @@ class StoreShots {
                 RouteRepository.route.value?.let { r -> val at = beforeTurn(r); line = r.points.map { it.latitude to it.longitude }; along = at }
             }
         }
+        if (parked) Thread.sleep(40_000)
         shot("$lang-$name", if (needsRoute || name == "home") 16_000 else 14_000)
         shot("$lang-$name-2", if (needsRoute || name == "home") 5000 else 100)
+        if (parked) shot("$lang-$name-3", 15_000)
         drive = false
     }
 }
