@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polityka prywatności – CAR OS Connect</title>
+<meta name="theme-color" content="#05070a">
+<style>
+  body { margin: 0; background: #05070a; color: #eef2f6; font: 17px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 22px 64px; }
+  a { color: #22d3ee; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 24px 0 6px; } h2 { font-size: 20px; margin: 34px 0 8px; }
+  .muted { color: #9aa6b5; } li { margin: 6px 0; }
+  button { background: #10151d; color: #eef2f6; border: 1px solid #1c2430; border-radius: 12px; padding: 10px 16px; font: inherit; font-size: 15px; cursor: pointer; }
+  .en { display: none; } body.e .en { display: block; } body.e .pl { display: none; }
+</style>
+</head>
+<body>
+<main>
+<button id="l" type="button">English</button>
+
+<div class="pl">
+<h1>Polityka prywatności CAR OS Connect</h1>
+<p class="muted">Aplikacja na telefon z Androidem (com.caros.connect). Obowiązuje od 29 grudnia 2026.</p>
+<p>Twórcą aplikacji i administratorem danych jest Mateusz Bogusz. Aplikacja nie ma kont, reklam ani statystyk i nie sprzedaje danych. Twórca nie ma serwera, na którym zbierałby Twoje dane.</p>
+
+<h2>Lokalizacja</h2>
+<p>Aplikacja używa dokładnej lokalizacji telefonu, <b>także w tle, gdy jest zamknięta albo nieużywana</b>. Robi to, gdy telefon łączy się przez Bluetooth z radiem w Twoim aucie i gdy się od niego rozłącza. Dzięki temu zapisuje, gdzie stoi auto, i śledzi jazdę. Lokalizacja służy też do prowadzenia pieszo do auta i pogody w okolicy.</p>
+<p>Zgodę cofniesz w ustawieniach systemu. Aplikacja będzie działać dalej, ale bez samodzielnego zapisu parkowania.</p>
+
+<h2>Co zostaje w telefonie</h2>
+<ul>
+<li>miejsca parkowania, notatki i zdjęcia miejsc,</li>
+<li>trasy, tankowania, serwis, grafik pracy, adresy domu i pracy,</li>
+<li>dane o aucie odebrane z Twojego radia, dziennik zdarzeń i ustawienia.</li>
+</ul>
+<p>Jeśli masz włączoną kopię zapasową Androida, system może zapisać dane aplikacji na Twoim koncie Google.</p>
+
+<h2>Co wychodzi z telefonu</h2>
+<ul>
+<li><b>Twoje radio z CAR OS.</b> Telefon i radio wymieniają pozycję auta, trasy, cele i ustawienia przez przekaźnik <a href="https://ntfy.sh">ntfy.sh</a>. Wiadomości są szyfrowane (AES-GCM) kluczem z kodu QR, więc przekaźnik nie zna ich treści. Usuwa je po kilkunastu godzinach.</li>
+<li><b>Jazda na żywo.</b> Gdy sam udostępnisz link, osoba z linkiem widzi pozycję auta i trasę do końca wybranego czasu. Możesz to zakończyć wcześniej.</li>
+<li><b>Mapy, trasy i adresy.</b> Współrzędne lub szukany adres trafiają do usług OpenFreeMap, OpenStreetMap (Nominatim), OSRM i Valhalla (FOSSGIS), a przy linkach z Map Google także do Google.</li>
+<li><b>Pogoda.</b> Współrzędne trafiają do Open-Meteo.</li>
+<li><b>Ceny paliw i eventy.</b> Aplikacja pobiera pliki z GitHuba, bez wysyłania danych o Tobie.</li>
+<li><b>Tylko gdy sam wpiszesz klucz lub adres:</b> TomTom (korki na trasie), Tankerkönig (ceny w okolicy) i Twoja własna baza Firebase (pozycja auta na żywo, zaszyfrowana).</li>
+</ul>
+<p>Każda z tych usług widzi przy połączeniu adres IP telefonu i ma własne zasady prywatności.</p>
+
+<h2>Inne uprawnienia</h2>
+<ul>
+<li><b>Aparat:</b> skanowanie kodu QR z radia. Obraz nie jest zapisywany ani wysyłany.</li>
+<li><b>Bluetooth:</b> rozpoznanie radia w aucie.</li>
+<li><b>Powiadomienia i alarmy:</b> parkowanie, serwis, wyjazd do pracy i alarm, gdy auto jedzie bez Ciebie.</li>
+</ul>
+
+<h2>Usuwanie danych</h2>
+<p>Usuń auto w ustawieniach aplikacji, wyczyść jej dane w ustawieniach Androida albo ją odinstaluj. Wiadomości w przekaźniku znikają same.</p>
+
+<h2>Dzieci</h2>
+<p>Aplikacja jest dla kierowców i nie jest kierowana do dzieci.</p>
+
+<h2>Twoje prawa i kontakt</h2>
+<p>Masz prawo do dostępu do danych, ich poprawienia i usunięcia oraz do skargi do Prezesa UODO. Napisz na adres e-mail podany na stronie aplikacji w Google Play albo przez <a href="https://github.com/matixpompayt/Caros-connect/issues">GitHub</a> (tam wiadomości są publiczne). O zmianach polityki poinformujemy na tej stronie.</p>
+</div>
+
+<div class="en">
+<h1>CAR OS Connect privacy policy</h1>
+<p class="muted">Android phone app (com.caros.connect). Effective 29 December 2026.</p>
+<p>The app's developer and data controller is Mateusz Bogusz. The app has no accounts, ads or analytics and does not sell data. The developer runs no server that collects your data.</p>
+
+<h2>Location</h2>
+<p>The app uses the phone's precise location, <b>also in the background, when it is closed or not in use</b>. It does so when the phone connects to or disconnects from your car's head unit over Bluetooth. This lets it save where the car is parked and track the drive. Location is also used for walking directions to the car and local weather.</p>
+<p>You can withdraw consent in system settings. The app keeps working, but it won't save the parking spot by itself.</p>
+
+<h2>What stays on the phone</h2>
+<ul>
+<li>parking spots, notes and photos of the spot,</li>
+<li>trips, refuelling, service, work shifts, home and work addresses,</li>
+<li>car data received from your head unit, the event log and settings.</li>
+</ul>
+<p>If Android backup is on, the system may store app data in your Google account.</p>
+
+<h2>What leaves the phone</h2>
+<ul>
+<li><b>Your CAR OS head unit.</b> The phone and head unit exchange the car's position, trips, destinations and settings through the <a href="https://ntfy.sh">ntfy.sh</a> relay. Messages are encrypted (AES-GCM) with the key from the QR code, so the relay can't read them. It deletes them after several hours.</li>
+<li><b>Live drive.</b> When you share a link yourself, the person with the link sees the car's position and route until the chosen time ends. You can stop it sooner.</li>
+<li><b>Maps, routes and addresses.</b> Coordinates or the address you search for go to OpenFreeMap, OpenStreetMap (Nominatim), OSRM and Valhalla (FOSSGIS), and for Google Maps links also to Google.</li>
+<li><b>Weather.</b> Coordinates go to Open-Meteo.</li>
+<li><b>Fuel prices and events.</b> The app downloads files from GitHub without sending data about you.</li>
+<li><b>Only if you enter a key or address yourself:</b> TomTom (traffic on the route), Tankerkönig (nearby prices) and your own Firebase database (live car position, encrypted).</li>
+</ul>
+<p>Each service sees the phone's IP address when connecting and has its own privacy policy.</p>
+
+<h2>Other permissions</h2>
+<ul>
+<li><b>Camera:</b> scanning the head unit's QR code. The image is not saved or sent.</li>
+<li><b>Bluetooth:</b> recognising the car's head unit.</li>
+<li><b>Notifications and alarms:</b> parking, service, leaving for work and an alarm when the car drives without you.</li>
+</ul>
+
+<h2>Deleting data</h2>
+<p>Remove the car in the app's settings, clear the app's data in Android settings or uninstall the app. Relay messages disappear by themselves.</p>
+
+<h2>Children</h2>
+<p>The app is for drivers and is not directed at children.</p>
+
+<h2>Your rights and contact</h2>
+<p>You may access, correct and delete your data and complain to your data protection authority. Write to the email address on the app's Google Play page or use <a href="https://github.com/matixpompayt/Caros-connect/issues">GitHub</a> (messages there are public). Changes to this policy will appear on this page.</p>
+</div>
+</main>
+<script>
+  var b = document.getElementById("l");
+  function set(e) { document.body.className = e ? "e" : ""; document.documentElement.lang = e ? "en" : "pl"; b.textContent = e ? "Polski" : "English"; }
+  b.onclick = function () { set(document.body.className !== "e"); };
+  if (/[?&]en/.test(location.search)) set(true);
+</script>
+</body>
+</html>
