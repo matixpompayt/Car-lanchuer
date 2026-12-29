@@ -1,5 +1,6 @@
 package pl.mati.carlauncher.data
 
+import pl.mati.carlauncher.BuildConfig
 import android.accessibilityservice.AccessibilityService
 import android.content.ComponentName
 import android.content.Context
@@ -18,7 +19,7 @@ object ShadeGuard {
     @Volatile var launcherFocused = true
 
     /** Android 12+ nie pozwala zwykłej aplikacji zamknąć zasłony – potrzebna usługa ułatwień dostępu. */
-    val needsService: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val needsService: Boolean get() = !BuildConfig.PLAY && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
     fun shouldBlock() = Prefs.blockStatusBar.value && launcherResumed && !launcherFocused
 

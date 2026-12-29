@@ -108,14 +108,14 @@ fun PhoneScreen() {
     val calls by PhoneBook.calls.collectAsState()
     val info by PhoneBook.info.collectAsState()
     val loading by PhoneBook.loading.collectAsState()
-    var tab by rememberSaveable { mutableStateOf("recent") }
+    var tab by rememberSaveable { mutableStateOf(if (PhoneBook.hasLog) "recent" else "contacts") }
     var number by rememberSaveable { mutableStateOf("") }
     var chooser by remember { mutableStateOf<PhoneBook.Contact?>(null) }
 
     val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { PhoneBook.start(ctx) }
     LaunchedEffect(Unit) {
         PhoneBook.start(ctx)
-        if (!PhoneBook.granted(ctx, Manifest.permission.READ_CONTACTS) || !PhoneBook.granted(ctx, Manifest.permission.READ_CALL_LOG)) {
+        if (!PhoneBook.granted(ctx, Manifest.permission.READ_CONTACTS) || !PhoneBook.logGranted(ctx)) {
             permLauncher.launch(PhoneBook.permissions)
         }
     }
@@ -128,7 +128,7 @@ fun PhoneScreen() {
             // ---------- lewa: historia / kontakty ----------
             Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    CarChip("Ostatnie", tab == "recent", { tab = "recent" }, Icons.Rounded.CallReceived)
+                    if (PhoneBook.hasLog) CarChip("Ostatnie", tab == "recent", { tab = "recent" }, Icons.Rounded.CallReceived)
                     CarChip("Kontakty", tab == "contacts", { tab = "contacts" }, Icons.Rounded.Phone)
                     CarChip("Ulubione", tab == "fav", { tab = "fav" }, Icons.Rounded.Star)
                     Spacer(Modifier.weight(1f))

@@ -1,5 +1,6 @@
 package pl.mati.carlauncher.ui
 
+import pl.mati.carlauncher.BuildConfig
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.pm.PackageManager
@@ -124,7 +125,8 @@ private const val LANG = 7
 private const val DONE = 8
 private const val HOME = 9
 /** Kolejność na ekranie – jak przy pierwszym włączeniu telefonu. */
-private val FLOW = listOf(HELLO, LANG, YOU, CAR, OBD, PHONE, ADDONS, LOOK, HOME, DONE)
+// dodatki (ADAS, sklep) są tylko w wersji z GitHuba
+private val FLOW = listOf(HELLO, LANG, YOU, CAR, OBD, PHONE, ADDONS, LOOK, HOME, DONE).filter { it != ADDONS || !BuildConfig.PLAY }
 private val SHOWN = FLOW.subList(1, FLOW.size - 1)
 private val YEARS = 1950..(java.util.Calendar.getInstance().get(java.util.Calendar.YEAR) + 1)
 

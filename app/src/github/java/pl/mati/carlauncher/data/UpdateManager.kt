@@ -49,6 +49,9 @@ object UpdateManager {
     val lastChecked = MutableStateFlow(0L)
 
     val currentVersion: String get() = BuildConfig.VERSION_NAME
+
+    /** Tylko w wersji z Google Play. */
+    fun openStorePage(@Suppress("UNUSED_PARAMETER") ctx: Context) {}
     private val currentCode: Int get() = BuildConfig.VERSION_CODE
 
     private var lastRelease: Release? = null

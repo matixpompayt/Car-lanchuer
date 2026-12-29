@@ -1,5 +1,6 @@
 package pl.mati.carlauncher.data
 
+import pl.mati.carlauncher.BuildConfig
 import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
@@ -62,6 +63,7 @@ object Adas {
     val recs = MutableStateFlow<Recs?>(null)
 
     fun requestRecordings() {
+        if (BuildConfig.PLAY) return
         if (!started) return
         try { app.sendBroadcast(Intent("pl.mati.caros.adas.GET_RECORDINGS").setPackage(PKG)) } catch (_: Exception) {}
     }
@@ -94,6 +96,7 @@ object Adas {
 
     /** poproś ADAS o aktualne ustawienia */
     fun requestSettings() {
+        if (BuildConfig.PLAY) return
         if (!started) return
         try { app.sendBroadcast(Intent("pl.mati.caros.adas.GET_SETTINGS").setPackage(PKG)) } catch (_: Exception) {}
     }
@@ -207,7 +210,7 @@ object Adas {
     private lateinit var app: Context
 
     fun start(ctx: Context) {
-        if (started) return
+        if (started || BuildConfig.PLAY) return // dodatek działa tylko z wersją z GitHuba
         started = true
         app = ctx.applicationContext
         refreshInstalled()
@@ -293,6 +296,7 @@ object Adas {
     }
 
     fun refreshInstalled() {
+        if (BuildConfig.PLAY) return
         installed.value = try {
             val pi = app.packageManager.getPackageInfo(PKG, 0)
             installedCode = if (Build.VERSION.SDK_INT >= 28) pi.longVersionCode else @Suppress("DEPRECATION") pi.versionCode.toLong()
@@ -372,7 +376,7 @@ object Adas {
     // ------------------------------------------------------------------ instalacja i aktualizacje
 
     fun check(silent: Boolean = false) {
-        if (upd.value is Upd.Downloading) return
+        if (BuildConfig.PLAY || upd.value is Upd.Downloading) return
         job?.cancel()
         job = scope.launch {
             if (!silent) upd.value = Upd.Checking

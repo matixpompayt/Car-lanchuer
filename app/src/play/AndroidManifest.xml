@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nakładka dla wersji z Google Play (budowanie z -Pplay): bez uprawnień, na które Play nie pozwala launcherowi -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- aktualizacje robi Google Play, sklepu i instalowania dodatków nie ma -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" tools:node="remove" />
+    <!-- historia połączeń tylko dla domyślnej aplikacji Telefon -->
+    <uses-permission android:name="android.permission.READ_CALL_LOG" tools:node="remove" />
+
+    <!-- radia zwykle nie mają modułu telefonu, mikrofonu albo GPS w opisie systemu: bez tego Play ukryłby aplikację -->
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <uses-feature android:name="android.hardware.location.network" android:required="false" />
+    <uses-feature android:name="android.hardware.screen.landscape" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <uses-feature android:name="android.hardware.wifi" android:required="false" />
+
+    <application>
+        <service android:name=".service.ShadeGuardService" tools:node="remove" />
+        <service android:name=".service.WheelKeysService" tools:node="remove" />
+    </application>
+</manifest>

@@ -1,5 +1,6 @@
 package pl.mati.carlauncher.ui
 
+import pl.mati.carlauncher.BuildConfig
 import androidx.compose.material.icons.rounded.Storefront
 import android.content.Context
 import android.content.Intent
@@ -83,7 +84,7 @@ fun AppsScreen() {
             SysTile(Icons.Rounded.LocalGasStation, "Tankowania", Modifier.weight(1f)) { UiState.go(Screen.FUEL) }
             SysTile(Icons.Rounded.ShowChart, "Ceny paliw", Modifier.weight(1f)) { UiState.go(Screen.PRICES) }
             SysTile(Icons.Rounded.WbSunny, "Pogoda", Modifier.weight(1f)) { UiState.go(Screen.WEATHER) }
-            SysTile(Icons.Rounded.Storefront, "Sklep", Modifier.weight(1f)) { UiState.go(Screen.STORE) }
+            if (!BuildConfig.PLAY) SysTile(Icons.Rounded.Storefront, "Sklep", Modifier.weight(1f)) { UiState.go(Screen.STORE) }
             SysTile(Icons.Rounded.Settings, "Ustawienia CAR OS", Modifier.weight(1f)) { UiState.openSettings("look") }
         }
         Caption("Aplikacje", size = 15.sp)

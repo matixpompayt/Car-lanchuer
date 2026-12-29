@@ -1,5 +1,6 @@
 package pl.mati.carlauncher.ui
 
+import pl.mati.carlauncher.BuildConfig
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -62,6 +63,10 @@ object SettingsNav {
     private val TEAL = Color(0xFF159A9C)
     private val GREY = Color(0xFF6B7280)
 
+    /** Strony i ustawienia, których nie ma w wersji z Google Play. */
+    private val NOT_IN_PLAY_PAGES = setOf("adas")
+    private val NOT_IN_PLAY = setOf("Sprawdź aktualizacje", "Sprawdzaj automatycznie", "Wersje testowe (beta)", "Pobieraj tylko przez Wi-Fi", "Działanie nad każdą aplikacją", "Usługa dostępności CAR OS", "Przełącznik usługi jest wyszarzony?")
+
     val GROUPS = listOf(
         Group(null, listOf(
             Cat("lang", Icons.Rounded.Translate, "Język / Language", BLUE),
@@ -95,7 +100,7 @@ object SettingsNav {
             Cat("backup", Icons.Rounded.CloudDownload, "Kopia zapasowa", GREEN),
             Cat("sys", Icons.Rounded.Info, "O systemie", GREY),
         )),
-    )
+    ).map { g -> if (BuildConfig.PLAY) g.copy(cats = g.cats.filter { it.id !in NOT_IN_PLAY_PAGES }) else g }
     private val ALL = GROUPS.flatMap { it.cats }
 
     /** Strona, przy której podświetlić pozycję na liście (podstrony i stare nazwy). */
@@ -251,6 +256,7 @@ object SettingsNav {
         Entry("Wczytaj kopię ustawień", "Przywraca wszystko z pliku – obecne ustawienia zostaną zastąpione", "backup"),
         Entry("Dziennik błędów", "Awarie: ", "sys"),
         Entry("Uruchom ponownie", "Pokaż animację startu", "sys"),
+        Entry("Polityka prywatności", "dane rodo privacy", "sys"),
         Entry("Wersja", "CAR OS ", "sys"),
         Entry("Eventy", "", "events"),
         Entry("Kolor akcentu eventu", "Na czas eventu cały interfejs w jego kolorze (np. różowy w Walentynki)", "events"),
@@ -263,7 +269,7 @@ object SettingsNav {
         Entry("W tle (niewidocznie)", "", "obd"),
         Entry("Ekran z danymi auta", "", "obd"),
         Entry("Auto na żywo w telefonie", "", "connect"),
-    )
+    ).filter { !BuildConfig.PLAY || (it.page !in NOT_IN_PLAY_PAGES && it.title !in NOT_IN_PLAY) }
 }
 
 /** Lewa strona ustawień: szukanie, profil i grupy. */

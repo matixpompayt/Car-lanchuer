@@ -1,5 +1,6 @@
 package pl.mati.carlauncher.ui
 
+import pl.mati.carlauncher.BuildConfig
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.Dp
@@ -303,8 +304,8 @@ private fun Dock(current: Screen) {
                 val live = adasState()?.live == true
                 DockButton(Icons.Rounded.Videocam, "ADAS – podgląd kamery", live, size = btn) { pl.mati.carlauncher.data.Adas.openPreview(ctx) }
             }
-            // sklep z aplikacjami – z liczbą aktualizacji
-            run {
+            // sklep z aplikacjami – z liczbą aktualizacji (nie w wersji z Google Play)
+            if (!BuildConfig.PLAY) {
                 val upd by pl.mati.carlauncher.data.Store.updates.collectAsState()
                 Box {
                     DockButton(Icons.Rounded.Storefront, "Sklep z aplikacjami", current == Screen.STORE, size = btn) { UiState.go(Screen.STORE) }

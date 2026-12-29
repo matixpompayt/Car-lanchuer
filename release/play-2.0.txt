@@ -1,0 +1,7 @@
+CAR OS 2.0
+- Ekran główny do radia samochodowego: mapa, muzyka, telefon i dane auta
+- Nawigacja z głosem, pasami ruchu i mapami offline
+- Wirtualny licznik na pełnym ekranie
+- Ograniczenia prędkości i fotoradary z OpenStreetMap
+- Adapter OBD2: temperatury, bieg i więcej
+- Język polski albo angielski

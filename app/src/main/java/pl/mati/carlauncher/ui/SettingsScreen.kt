@@ -395,7 +395,8 @@ private fun LazyListScope.wheelItems() {
             onClick = { SteeringKeys.setEnabled(!on) },
         ) { CarSwitch(on) }
     }
-    item {
+    // usługa ułatwień dostępu – tylko w wersji z GitHuba; na ekranach CAR OS przyciski działają bez niej
+    if (!BuildConfig.PLAY) item {
         val ctx = LocalContext.current
         val svc by SteeringKeys.serviceOn.collectAsState()
         var enabledInSystem by remember { mutableStateOf(SteeringKeys.serviceEnabled(ctx)) }
@@ -1384,12 +1385,15 @@ private fun LazyListScope.updateItems() {
                 CarOsLogo(72.dp)
                 Column {
                     Text("CAR OS ${UpdateManager.currentVersion}", fontSize = 28.sp, fontWeight = FontWeight.Bold)
-                    Text("Kanał stabilny · GitHub Releases", fontSize = 17.sp, color = CarColors.Muted)
+                    Text(if (BuildConfig.PLAY) "Google Play" else "Kanał stabilny · GitHub Releases", fontSize = 17.sp, color = CarColors.Muted)
                 }
             }
         }
     }
-    item {
+    if (BuildConfig.PLAY) item {
+        val ctx = LocalContext.current
+        SettingRow("Aktualizacja", "Nowe wersje instaluje Google Play", onClick = { UpdateManager.openStorePage(ctx) }) { Chevron() }
+    } else item {
         val ctx = LocalContext.current
         val st by UpdateManager.state.collectAsState()
         val accent = LocalAccent.current
@@ -1435,6 +1439,7 @@ private fun LazyListScope.updateItems() {
             }
         }
     }
+    if (!BuildConfig.PLAY) {
     item { SectionLabel("Opcje") }
     item {
         val v by Prefs.autoUpdate.collectAsState()
@@ -1453,6 +1458,7 @@ private fun LazyListScope.updateItems() {
     item {
         val v by Prefs.updateWifiOnly.collectAsState()
         SettingRow("Pobieraj tylko przez Wi-Fi", "Oszczędza transfer z karty SIM", onClick = { Prefs.setUpdateWifiOnly(!v) }) { CarSwitch(v) }
+    }
     }
     item { SectionLabel("Lista zmian") }
     item {
@@ -1497,6 +1503,8 @@ private fun LazyListScope.backupItems() {
     }
 }
 
+private const val PRIVACY_URL = "https://matixpompayt.github.io/Car-lanchuer/privacy/caros/"
+
 private fun LazyListScope.sysItems() {
     item {
         val cnt by pl.mati.carlauncher.data.Diag.counts.collectAsState()
@@ -1514,6 +1522,13 @@ private fun LazyListScope.sysItems() {
         ) { Chevron() }
     }
     item { SettingRow("Uruchom ponownie", "Pokaż animację startu", onClick = { UiState.reboot() }) { Chevron() } }
+    item {
+        val ctx = LocalContext.current
+        SettingRow("Polityka prywatności", "Jakie dane i dokąd trafiają", onClick = {
+            try { ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(PRIVACY_URL + if (Lang.en) "?en" else "")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            catch (_: Exception) { Toaster.show("Brak przeglądarki w radiu") }
+        }) { Chevron() }
+    }
     item { SettingRow("Wersja", "CAR OS ${UpdateManager.currentVersion} · Android 10") {} }
 }
 

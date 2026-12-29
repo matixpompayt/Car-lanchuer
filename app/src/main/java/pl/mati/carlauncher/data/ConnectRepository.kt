@@ -43,7 +43,7 @@ import kotlin.math.roundToInt
  */
 object ConnectRepository {
 
-    const val APP_PAGE = "https://github.com/matixpompayt/Caros-connect/releases/latest"
+    val APP_PAGE = if (BuildConfig.PLAY) "https://play.google.com/store/apps/details?id=com.caros.connect" else "https://github.com/matixpompayt/Caros-connect/releases/latest"
     private const val RELAY = "https://ntfy.sh/"
     private val KEEP_KEYS = setOf("connect_key", "connect_sent", "connect_since", "connect_paired_at", "connect_backup_at")
 
@@ -584,7 +584,7 @@ object ConnectRepository {
             // sklep: instalacja zlecona w telefonie
             "store_install" -> {
                 Store.installFromPhone(o.optString("pkg"), o.optString("src"), o.optString("name").ifBlank { null })
-                result = "Radio instaluje – potwierdź na ekranie radia"
+                result = if (BuildConfig.PLAY) "CAR OS z Google Play nie ma sklepu z aplikacjami" else "Radio instaluje – potwierdź na ekranie radia"
             }
             "fav_add" -> {
                 val p = place(o)
