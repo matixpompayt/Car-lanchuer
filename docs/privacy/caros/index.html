@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polityka prywatności – CAR OS</title>
+<meta name="theme-color" content="#05070a">
+<style>
+  body { margin: 0; background: #05070a; color: #eef2f6; font: 17px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 22px 64px; }
+  a { color: #22d3ee; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 24px 0 6px; } h2 { font-size: 20px; margin: 34px 0 8px; }
+  .muted { color: #9aa6b5; } li { margin: 6px 0; }
+  button { background: #10151d; color: #eef2f6; border: 1px solid #1c2430; border-radius: 12px; padding: 10px 16px; font: inherit; font-size: 15px; cursor: pointer; }
+  .en { display: none; } body.e .en { display: block; } body.e .pl { display: none; }
+</style>
+</head>
+<body>
+<main>
+<button id="l" type="button">English</button>
+
+<div class="pl">
+<h1>Polityka prywatności CAR OS</h1>
+<p class="muted">Aplikacja na radio samochodowe z Androidem (com.caros.launcher). Obowiązuje od 29 grudnia 2026.</p>
+<p>Twórcą aplikacji i administratorem danych jest Mateusz Bogusz. Aplikacja nie ma kont, reklam ani statystyk i nie sprzedaje danych. Twórca nie ma serwera, na którym zbierałby Twoje dane. Aplikacja na telefon ma <a href="../">osobną politykę</a>.</p>
+
+<h2>Lokalizacja</h2>
+<p>CAR OS używa dokładnej lokalizacji radia, żeby pokazać auto na mapie, prowadzić, zapisać trasę i miejsce parkowania oraz sprawdzić limity, pogodę i ceny paliw. Aplikacja nie prosi o dostęp do lokalizacji w tle. Zgodę cofniesz w ustawieniach systemu.</p>
+
+<h2>Co zostaje w radiu</h2>
+<ul>
+<li>dziennik tras, miejsca, tankowania, serwis i grafik pracy,</li>
+<li>kontakty z połączonego telefonu, używane do dzwonienia i komend głosowych,</li>
+<li>powiadomienia i dane odtwarzacza, pokazywane na ekranie,</li>
+<li>dane auta z radia i adaptera OBD2, dziennik błędów i ustawienia.</li>
+</ul>
+
+<h2>Co wychodzi z radia</h2>
+<ul>
+<li><b>Mapy, trasy i adresy.</b> Współrzędne lub szukany adres trafiają do OpenFreeMap, OpenStreetMap (mapa i Nominatim) i OSRM.</li>
+<li><b>Limity, fotoradary i stacje.</b> Współrzędne okolicy trafiają do publicznych serwerów Overpass (overpass-api.de, overpass.private.coffee, maps.mail.ru).</li>
+<li><b>Pogoda.</b> Współrzędne trafiają do Open-Meteo.</li>
+<li><b>Ceny paliw.</b> Polskie ceny są pobierane z GitHuba, a kursy walut z NBP. Za granicą współrzędne okolicy mogą trafić do serwisów z cenami w Austrii (E-Control), Francji i Włoszech. Z Hiszpanii aplikacja pobiera całą listę cen, bez wysyłania współrzędnych.</li>
+<li><b>Okładki muzyki.</b> Wykonawca i tytuł trafiają do Deezer i iTunes.</li>
+<li><b>Komendy głosowe.</b> Nagranie obsługuje usługa rozpoznawania mowy z systemu radia, zwykle Google. CAR OS go nie zapisuje.</li>
+<li><b>Twój telefon z CAR OS Connect.</b> Po połączeniu kodem QR radio wysyła pozycję, trasy i stan auta przez przekaźnik <a href="https://ntfy.sh">ntfy.sh</a>. Wiadomości są szyfrowane (AES-GCM) kluczem z kodu, więc przekaźnik nie zna ich treści.</li>
+<li><b>Jazda na żywo.</b> Gdy sam udostępnisz link, osoba z linkiem widzi pozycję auta i trasę do końca wybranego czasu.</li>
+<li><b>Tylko gdy sam wpiszesz klucz lub adres:</b> TomTom (korki), Tankerkönig (ceny w Niemczech) i Twoja własna baza Firebase (pozycja auta na żywo, zaszyfrowana).</li>
+</ul>
+<p>Każda z tych usług widzi przy połączeniu adres IP radia i ma własne zasady prywatności.</p>
+
+<h2>Usuwanie danych</h2>
+<p>Wyczyść dane aplikacji w ustawieniach Androida albo ją odinstaluj. Kopie ustawień zapisane jako plik usuń z pamięci radia lub pendrive'a.</p>
+
+<h2>Dzieci</h2>
+<p>Aplikacja jest dla kierowców i nie jest kierowana do dzieci.</p>
+
+<h2>Twoje prawa i kontakt</h2>
+<p>Masz prawo do dostępu do danych, ich poprawienia i usunięcia oraz do skargi do Prezesa UODO. Napisz na adres e-mail podany na stronie aplikacji w Google Play albo przez <a href="https://github.com/matixpompayt/Car-lanchuer/issues">GitHub</a> (tam wiadomości są publiczne). O zmianach polityki poinformujemy na tej stronie.</p>
+</div>
+
+<div class="en">
+<h1>CAR OS privacy policy</h1>
+<p class="muted">App for Android car head units (com.caros.launcher). Effective 29 December 2026.</p>
+<p>The app's developer and data controller is Mateusz Bogusz. The app has no accounts, ads or analytics and does not sell data. The developer runs no server that collects your data. The phone app has <a href="../?en">its own policy</a>.</p>
+
+<h2>Location</h2>
+<p>CAR OS uses the head unit's precise location to show the car on the map, navigate, save the trip and parking spot, and check speed limits, weather and fuel prices. The app does not ask for background location. You can withdraw consent in system settings.</p>
+
+<h2>What stays on the head unit</h2>
+<ul>
+<li>trip log, places, refuelling, service and work shifts,</li>
+<li>contacts from the connected phone, used for calls and voice commands,</li>
+<li>notifications and player data shown on the screen,</li>
+<li>car data from the head unit and OBD2 adapter, the error log and settings.</li>
+</ul>
+
+<h2>What leaves the head unit</h2>
+<ul>
+<li><b>Maps, routes and addresses.</b> Coordinates or the address you search for go to OpenFreeMap, OpenStreetMap (map and Nominatim) and OSRM.</li>
+<li><b>Speed limits, cameras and stations.</b> Coordinates of the area go to public Overpass servers (overpass-api.de, overpass.private.coffee, maps.mail.ru).</li>
+<li><b>Weather.</b> Coordinates go to Open-Meteo.</li>
+<li><b>Fuel prices.</b> Polish prices are downloaded from GitHub and exchange rates from the Polish central bank. Abroad, coordinates of the area may go to price services in Austria (E-Control), France and Italy. For Spain the app downloads the full price list and sends no coordinates.</li>
+<li><b>Album covers.</b> The artist and title go to Deezer and iTunes.</li>
+<li><b>Voice commands.</b> The recording is handled by the head unit's system speech service, usually Google. CAR OS does not save it.</li>
+<li><b>Your phone with CAR OS Connect.</b> Once paired with a QR code, the head unit sends the car's position, trips and status through the <a href="https://ntfy.sh">ntfy.sh</a> relay. Messages are encrypted (AES-GCM) with the key from the code, so the relay can't read them.</li>
+<li><b>Live drive.</b> When you share a link yourself, the person with the link sees the car's position and route until the chosen time ends.</li>
+<li><b>Only if you enter a key or address yourself:</b> TomTom (traffic), Tankerkönig (prices in Germany) and your own Firebase database (live car position, encrypted).</li>
+</ul>
+<p>Each service sees the head unit's IP address when connecting and has its own privacy policy.</p>
+
+<h2>Deleting data</h2>
+<p>Clear the app's data in Android settings or uninstall the app. Delete settings backups saved as files from the head unit's storage or USB drive.</p>
+
+<h2>Children</h2>
+<p>The app is for drivers and is not directed at children.</p>
+
+<h2>Your rights and contact</h2>
+<p>You may access, correct and delete your data and complain to your data protection authority. Write to the email address on the app's Google Play page or use <a href="https://github.com/matixpompayt/Car-lanchuer/issues">GitHub</a> (messages there are public). Changes to this policy will appear on this page.</p>
+</div>
+</main>
+<script>
+  var b = document.getElementById("l");
+  function set(e) { document.body.className = e ? "e" : ""; document.documentElement.lang = e ? "en" : "pl"; b.textContent = e ? "Polski" : "English"; }
+  b.onclick = function () { set(document.body.className !== "e"); };
+  if (/[?&]en/.test(location.search)) set(true);
+</script>
+</body>
+</html>
