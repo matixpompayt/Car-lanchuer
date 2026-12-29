@@ -1,0 +1,3 @@
+
+pl.mati.carlauncher.StoreShots:INSTRUMENTATION_RESULT: shortMsg=Process crashed.
+INSTRUMENTATION_CODE: 0
