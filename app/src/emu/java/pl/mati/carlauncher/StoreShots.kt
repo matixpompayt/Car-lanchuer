@@ -102,6 +102,7 @@ class StoreShots {
         if (SpeedLimitRepository.limit.value == null) { SpeedLimitRepository.limit.value = 50; SpeedLimitRepository.estimated.value = false }
         SpeedLimitRepository.over.value = false
         Changelog.whatsNew.value = null
+        pl.mati.carlauncher.data.ForecastRepository.routeWeather.value = null
         MediaRepository.access.value = true
     }
 
@@ -134,59 +135,76 @@ class StoreShots {
         try { FuelRepository.recompute() } catch (_: Exception) {}
     }
 
-    @Test fun all() {
+    /** Metry trasy tuż przed dużym skrętem z pasami ruchu (żeby na zrzucie był konkretny manewr). */
+    private fun beforeTurn(r: RouteRepository.Route): Double {
+        val turns = r.steps.filter { it.type == "turn" && (it.modifier == "left" || it.modifier == "right") }
+        val st = turns.firstOrNull { it.alongM > 1200 && (it.lanes?.size ?: 0) >= 2 } ?: turns.firstOrNull { it.alongM > 600 } ?: return 400.0
+        say("manewr: ${st.type} ${st.modifier} ${st.alongM} ${st.lanes?.size}")
+        return (st.alongM - 330).coerceAtLeast(60.0)
+    }
+
+    /** Jeden ekran na jedno uruchomienie: am instrument -e shot vw -e lang pl … */
+    @Test fun one() {
+        val a = InstrumentationRegistry.getArguments()
+        val name = a.getString("shot") ?: "home"; val lang = a.getString("lang") ?: "pl"; val diag = a.getString("diag") ?: ""
         Prefs.init(ctx)
-        Prefs.store?.edit()?.putInt("cl_seen_code", Int.MAX_VALUE)?.putBoolean("tips_on", false)?.putString("ev_on", "0")?.commit()
-        Prefs.profile.value = Profile("Anna", "", "Moje auto", "2.0 TDI", "2018", setupDone = true)
+        Prefs.store?.edit()?.clear()?.putInt("cl_seen_code", Int.MAX_VALUE)?.putBoolean("tips_on", false)?.putString("ev_on", "0")?.putString("lang", lang)?.commit()
+        Prefs.profile.value = Profile("Anna", "", if (lang == "en") "My car" else "Moje auto", "2.0 TDI", "2018", setupDone = true)
         Prefs.bootAnim.value = false; Prefs.winter.value = "off"; Prefs.weatherFx.value = false; Prefs.iceWarn.value = false
         Prefs.themeMode.value = "dark"; Prefs.autoNight.value = false; Prefs.nightNow.value = false
         Prefs.tireSnooze.value = Long.MAX_VALUE / 2; Prefs.suggestHome.value = false; Prefs.destSuggest.value = false; Prefs.turboTimer.value = false
-        Prefs.navVoice.value = false; Prefs.mapAdaptive.value = false; Prefs.clusterRes.value = 100
+        Prefs.navVoice.value = false; Prefs.mapAdaptive.value = false; Prefs.clusterRes.value = 100; Prefs.clusterView.value = "classic"
         Prefs.carBody.value = "kombi"; Prefs.carPaint.value = 0xFF1F4E8C.toInt()
-        Prefs.homeTiles.value = "speed,coolant,boost,range"
+        Prefs.homeTiles.value = "speed,coolant,oil,gear,weather,fuel"
+        if ("skins" in diag) Prefs.mapRealBuildings.value = false
+        if ("flat" in diag) Prefs.map3d.value = false
+        if ("signs" in diag) Prefs.mapSigns.value = false
+        val themes = listOf("fullmap", "vw", "sport", "minimal", "miami", "retro")
+        Prefs.uiTheme.value = if (name in themes) name else "classic"
+        val needsRoute = name in themes || name in listOf("nav", "plan", "cluster", "navscreen")
+        val origin = 52.22590 to 20.98580
+        line = listOf(origin, 52.22873 to 21.00340); base = 20.0
+        LocationRepository.onLocationChanged(fix())
         ctx.startActivity(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        Thread.sleep(8000)
-        ui { UiState.phase.value = Phase.MAIN }
-        ui {
-            ctx.getSystemService(LocationManager::class.java).removeUpdates(LocationRepository)
-            Events.enabledAll.value = false; Guide.tipsOn.value = false; UiState.phase.value = Phase.MAIN
-            demoData()
-        }
-        val t = Thread {
+        Thread.sleep(5000)
+        ui { UiState.phase.value = Phase.MAIN; Events.enabledAll.value = false; Guide.tipsOn.value = false }
+        ui { ctx.getSystemService(LocationManager::class.java).removeUpdates(LocationRepository); demoData() }
+        Thread {
             var n = 0
             while (drive) {
                 try { ui { if (n % 4 == 0) LocationRepository.onLocationChanged(fix()); feed() } } catch (e: Throwable) { say("dane: $e") }
-                n++
-                Thread.sleep(250)
+                n++; Thread.sleep(250)
             }
-        }
-        t.start()
-        shot("00-start", 25_000)
-
-        for (l in listOf("pl", "en")) {
-            ui { Lang.set(ctx, l) }
-            theme("classic"); go(Screen.HOME); shot("$l-home-classic", 9000)
-            along = 60.0
-            ui { RouteRepository.planTo(RouteRepository.Place("Saska Kępa", "Warszawa", 52.23420, 21.05560)) }
-            go(Screen.NAV); shot("$l-plan", 14_000)
+        }.start()
+        if (diag.isNotEmpty()) { Thread.sleep(45_000); shot("$lang-diag-$diag", 100); drive = false; return }
+        if (needsRoute) {
+            ui { RouteRepository.planTo(RouteRepository.Place("Wilanów", "Warszawa", 52.16700, 21.08950)) }
+            if (name == "plan") go(Screen.NAV)
+            var w = 0
+            while (RouteRepository.plan.value?.computing != false && w++ < 30) Thread.sleep(500)
             say("plan: " + RouteRepository.plan.value?.let { "${it.alternatives.size} ${it.error}" })
-            ui { RouteRepository.start(ctx) }
-            RouteRepository.route.value?.let { r -> line = r.points.map { it.latitude to it.longitude }; along = 40.0 }
-            shot("$l-nav", 12_000)
-            go(Screen.HOME); shot("$l-home-nav", 9000)
-            for (th in listOf("fullmap", "vw", "sport", "minimal", "miami", "retro")) { theme(th); shot("$l-home-$th", 10_000) }
-            theme("classic")
-            ui { Prefs.clusterView.value = "classic"; UiState.mapFull.value = true }; shot("$l-cluster", 12_000)
-            shot("$l-cluster2", 5000)
-            ui { UiState.mapFull.value = false }
-            for (s in listOf(Screen.VEHICLE, Screen.TRIPS, Screen.FUEL, Screen.PRICES, Screen.WEATHER, Screen.MUSIC, Screen.SERVICE, Screen.APPS)) {
-                go(s); shot("$l-${s.name.lowercase()}", 6000)
+            if (name != "plan") {
+                ui { RouteRepository.start(ctx) }
+                Thread.sleep(500)
+                RouteRepository.route.value?.let { r -> val at = beforeTurn(r); line = r.points.map { it.latitude to it.longitude }; along = at }
             }
-            ui { UiState.openSettings("look") }; shot("$l-look", 5000)
-            ui { RouteRepository.stop() }
-            line = listOf(52.22535 to 20.99100, 52.22873 to 21.00340)
         }
+        ui {
+            when (name) {
+                "cluster" -> UiState.mapFull.value = true
+                "navscreen" -> UiState.go(Screen.NAV)
+                "vehicle" -> UiState.go(Screen.VEHICLE)
+                "trips" -> UiState.go(Screen.TRIPS)
+                "fuel" -> UiState.go(Screen.FUEL)
+                "prices" -> UiState.go(Screen.PRICES)
+                "weather" -> UiState.go(Screen.WEATHER)
+                "service" -> UiState.go(Screen.SERVICE)
+                "apps" -> UiState.go(Screen.APPS)
+                "look" -> UiState.openSettings("look")
+            }
+        }
+        shot("$lang-$name", if (needsRoute || name == "home") 16_000 else 7000)
+        shot("$lang-$name-2", if (needsRoute || name == "home") 5000 else 100)
         drive = false
-        say("koniec")
     }
 }
