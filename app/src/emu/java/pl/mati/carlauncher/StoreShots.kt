@@ -138,7 +138,7 @@ class StoreShots {
     /** Metry trasy tuż przed dużym skrętem z pasami ruchu (żeby na zrzucie był konkretny manewr). */
     private fun beforeTurn(r: RouteRepository.Route): Double {
         val turns = r.steps.filter { it.type == "turn" && (it.modifier == "left" || it.modifier == "right") }
-        val st = turns.firstOrNull { it.alongM > 1200 && (it.lanes?.size ?: 0) >= 2 } ?: turns.firstOrNull { it.alongM > 600 } ?: return 400.0
+        val st = turns.firstOrNull { "Belwederska" in it.toString() } ?: turns.firstOrNull { it.alongM > 1200 && (it.lanes?.size ?: 0) >= 2 } ?: turns.firstOrNull { it.alongM > 600 } ?: return 400.0
         say("manewr: ${st.type} ${st.modifier} ${st.alongM} ${st.lanes?.size}")
         return (st.alongM - 330).coerceAtLeast(60.0)
     }
@@ -155,16 +155,23 @@ class StoreShots {
         Prefs.tireSnooze.value = Long.MAX_VALUE / 2; Prefs.suggestHome.value = false; Prefs.destSuggest.value = false; Prefs.turboTimer.value = false
         Prefs.navVoice.value = false; Prefs.mapAdaptive.value = false; Prefs.clusterRes.value = 100; Prefs.clusterView.value = "classic"
         Prefs.carBody.value = "kombi"; Prefs.carPaint.value = 0xFF1F4E8C.toInt()
-        Prefs.homeTiles.value = "speed,coolant,oil,gear,weather,fuel"
+        Prefs.homeTiles.value = "today,gear,weather,fuel"
         if ("skins" in diag) Prefs.mapRealBuildings.value = false
         if ("flat" in diag) Prefs.map3d.value = false
         if ("signs" in diag) Prefs.mapSigns.value = false
         val themes = listOf("fullmap", "vw", "sport", "minimal", "miami", "retro")
         Prefs.uiTheme.value = if (name in themes) name else "classic"
         val needsRoute = name in themes || name in listOf("nav", "plan", "cluster", "navscreen")
-        val origin = 52.22590 to 20.98580
-        line = listOf(origin, 52.22873 to 21.00340); base = 20.0
+        val origin = 52.20560 to 21.01750
+        line = listOf(origin, 52.20660 to 21.02120); base = 10.0
         LocationRepository.onLocationChanged(fix())
+        // od razu właściwy ekran, żeby mapa ekranu głównego nie była zamykana w trakcie rysowania
+        UiState.screen.value = when (name) {
+            "plan", "navscreen" -> Screen.NAV; "vehicle" -> Screen.VEHICLE; "trips" -> Screen.TRIPS; "fuel" -> Screen.FUEL
+            "prices" -> Screen.PRICES; "weather" -> Screen.WEATHER; "service" -> Screen.SERVICE; "apps" -> Screen.APPS; "look" -> Screen.SETTINGS
+            else -> Screen.HOME
+        }
+        if (name == "cluster") UiState.mapFull.value = true
         ctx.startActivity(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         Thread.sleep(5000)
         ui { UiState.phase.value = Phase.MAIN; Events.enabledAll.value = false; Guide.tipsOn.value = false }
@@ -179,7 +186,6 @@ class StoreShots {
         if (diag.isNotEmpty()) { Thread.sleep(45_000); shot("$lang-diag-$diag", 100); drive = false; return }
         if (needsRoute) {
             ui { RouteRepository.planTo(RouteRepository.Place("Wilanów", "Warszawa", 52.16700, 21.08950)) }
-            if (name == "plan") go(Screen.NAV)
             var w = 0
             while (RouteRepository.plan.value?.computing != false && w++ < 30) Thread.sleep(500)
             say("plan: " + RouteRepository.plan.value?.let { "${it.alternatives.size} ${it.error}" })
@@ -189,21 +195,7 @@ class StoreShots {
                 RouteRepository.route.value?.let { r -> val at = beforeTurn(r); line = r.points.map { it.latitude to it.longitude }; along = at }
             }
         }
-        ui {
-            when (name) {
-                "cluster" -> UiState.mapFull.value = true
-                "navscreen" -> UiState.go(Screen.NAV)
-                "vehicle" -> UiState.go(Screen.VEHICLE)
-                "trips" -> UiState.go(Screen.TRIPS)
-                "fuel" -> UiState.go(Screen.FUEL)
-                "prices" -> UiState.go(Screen.PRICES)
-                "weather" -> UiState.go(Screen.WEATHER)
-                "service" -> UiState.go(Screen.SERVICE)
-                "apps" -> UiState.go(Screen.APPS)
-                "look" -> UiState.openSettings("look")
-            }
-        }
-        shot("$lang-$name", if (needsRoute || name == "home") 16_000 else 7000)
+        shot("$lang-$name", if (needsRoute || name == "home") 16_000 else 14_000)
         shot("$lang-$name-2", if (needsRoute || name == "home") 5000 else 100)
         drive = false
     }
