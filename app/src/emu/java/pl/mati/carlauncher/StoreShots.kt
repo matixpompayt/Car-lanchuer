@@ -47,9 +47,11 @@ class StoreShots {
     @Volatile private var t0 = SystemClock.elapsedRealtime()
     @Volatile private var base = 60.0
     private var along: Double
-        get() = base + (SystemClock.elapsedRealtime() - t0) * 0.0133
+        get() = if (parked) base else base + (SystemClock.elapsedRealtime() - t0) * 0.0133
         set(v) { base = v; t0 = SystemClock.elapsedRealtime() }
     @Volatile private var drive = true
+    /** Planowanie trasy: auto stoi. */
+    @Volatile private var parked = false
 
     private fun ui(b: () -> Unit) = ins.runOnMainSync(b)
     private fun say(m: String) { Log.i("SHOTS", m) }
@@ -70,7 +72,7 @@ class StoreShots {
             val dy = b.first - a.first
             val dx = (b.second - a.second) * cos(Math.toRadians(a.first))
             bearing = ((Math.toDegrees(kotlin.math.atan2(dx, dy)) + 360) % 360).toFloat()
-            speed = 13.3f; accuracy = 4f
+            speed = if (parked) 0f else 13.3f; accuracy = 4f
             time = System.currentTimeMillis(); elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
         }
     }
@@ -91,7 +93,7 @@ class StoreShots {
 
     /** Dane, które w aucie przychodzą z radia i adaptera. */
     private fun feed() {
-        val o = ObdManager.ObdData(speed = 48, rpm = 1650, coolant = 90, load = 31, mapKpa = 136, voltage = 14.2f, oil = 94)
+        val o = ObdManager.ObdData(speed = if (parked) 0 else 48, rpm = if (parked) 830 else 1650, coolant = 90, load = 31, mapKpa = 136, voltage = 14.2f, oil = 94)
         if (ObdManager.data.value != o) ObdManager.data.value = o
         ObdManager.status.value = ObdManager.Status.CONNECTED
         val can = mapOf(CanRepository.Field.FUEL to 58.0, CanRepository.Field.RANGE to 540.0, CanRepository.Field.OUTSIDE to 6.0)
@@ -162,6 +164,7 @@ class StoreShots {
         val themes = listOf("fullmap", "vw", "sport", "minimal", "miami", "retro")
         Prefs.uiTheme.value = if (name in themes) name else "classic"
         val needsRoute = name in themes || name in listOf("nav", "plan", "cluster", "navscreen")
+        parked = name == "plan"
         val origin = 52.20560 to 21.01750
         line = listOf(origin, 52.20660 to 21.02120); base = 10.0
         LocationRepository.onLocationChanged(fix())
