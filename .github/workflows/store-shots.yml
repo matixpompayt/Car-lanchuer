@@ -1,6 +1,6 @@
 name: Zrzuty do sklepu
 
-# Prawdziwa aplikacja (wersja z Google Play) na emulatorze Androida 10 → zrzuty na gałąź „screens-store”
+# Prawdziwa aplikacja (wersja z Google Play) na emulatorze Androida 14 → zrzuty na gałąź „screens-store”
 on:
   push:
     branches: [store-shots]
@@ -35,8 +35,8 @@ jobs:
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
           export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH
           export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p $ANDROID_AVD_HOME
-          (yes || true) | sdkmanager --install emulator platform-tools "system-images;android-29;google_apis;x86_64" > /tmp/sdk.log 2>&1 || tail -20 /tmp/sdk.log
-          echo no | avdmanager create avd -n car -k "system-images;android-29;google_apis;x86_64" --force
+          (yes || true) | sdkmanager --install emulator platform-tools "system-images;android-34;google_apis;x86_64" > /tmp/sdk.log 2>&1 || tail -20 /tmp/sdk.log
+          echo no | avdmanager create avd -n car -k "system-images;android-34;google_apis;x86_64" --force
           C=$ANDROID_AVD_HOME/car.avd/config.ini
           sed -i '/^hw.lcd\|^hw.ramSize\|^hw.initialOrientation\|^hw.keyboard=/d' $C
           printf 'hw.lcd.width=1920\nhw.lcd.height=1080\nhw.lcd.density=240\nhw.ramSize=4096\nhw.initialOrientation=landscape\nhw.keyboard=yes\nhw.gps=yes\n' >> $C
