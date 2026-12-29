@@ -1,0 +1,311 @@
+448:12-29 14:21:08.034  3925  3925 I .caros.launche: Late-enabling -Xcheck:jni
+454:12-29 14:21:08.047  3925  3925 W .caros.launche: Unexpected CPU variant for X86 using defaults: x86_64
+456:12-29 14:21:08.070  3925  3925 D CompatibilityChangeReporter: Compat change id reported: 171979766; UID 10145; state: ENABLED
+458:12-29 14:21:08.076  3925  3925 W ActivityThread: Package uses different ABI(s) than its instrumentation: package[com.caros.launcher]: x86_64, null instrumentation[com.caros.launcher.test]: null, null
+462:12-29 14:21:08.089  3925  3925 W .caros.launche: ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[] | PCL[/system/framework/android.test.runner.jar*1585996318])
+463:12-29 14:21:08.090  3925  3925 W .caros.launche: ClassLoaderContext classpath size mismatch. expected=0, found=2 (PCL[] | PCL[/system/framework/android.test.runner.jar*1585996318:/system/framework/android.test.mock.jar*3278543460])
+526:12-29 14:21:08.338  3925  3925 V GraphicsEnvironment: ANGLE Developer option for 'com.caros.launcher' set to: 'default'
+527:12-29 14:21:08.338  3925  3925 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+528:12-29 14:21:08.340  3925  3925 D ApplicationLoaders: Returning zygote-cached class loader: /system/framework/android.test.base.jar
+529:12-29 14:21:08.342  3925  3925 D ApplicationLoaders: Returning zygote-cached class loader: /system/framework/android.test.base.jar
+530:12-29 14:21:08.342  3925  3925 W .caros.launche: ClassLoaderContext shared library size mismatch. Expected=0, found=2 (PCL[] | PCL[]{PCL[/system/framework/android.test.base.jar*3790657674]#PCL[/system/framework/android.test.mock.jar*3278543460]})
+531:12-29 14:21:08.344  3925  3925 W .caros.launche: ClassLoaderContext shared library size mismatch. Expected=0, found=3 (PCL[] | PCL[]{PCL[/system/framework/android.test.base.jar*3790657674]#PCL[/system/framework/android.test.mock.jar*3278543460]#PCL[/system/framework/android.test.runner.jar*1585996318]{PCL[/system/framework/android.test.base.jar*3790657674]#PCL[/system/framework/android.test.mock.jar*3278543460]}};PCL[/system/framework/android.test.runner.jar*1585996318:/system/framework/android.test.mock.jar*3278543460:/system/framework/android.test.base.jar*3790657674:/data/app/~~-sq5r_yGzCd7-SMYWn1ZYQ==/com.caros.launcher.test-EQCOt8E5-yNErqTTzRQZ2A==/base.apk*3525524205:/data/app/~~-sq5r_yGzCd7-SMYWn1ZYQ==/com.caros.launcher.test-EQCOt8E5-yNErqTTzRQZ2A==/base.apk!classes2.dex*3731617692:/data/app/~~-sq5r_yGzCd7-SMYWn1ZYQ==/com.caros.launcher.test-EQCOt8E5-yNErqTTzRQZ2A==/base.apk!classes3.dex*3840162821:/data/app/~~-sq5r_yGzCd7-SMYWn1ZYQ==/com.caros.launcher.test-EQCOt8E5-yNErqTTzRQZ2A==/base.apk!classes4.dex*2830616368:/data/app/~~p7ys0rzOKkiLdyM_F_xAwg==/com.caros.launcher-nYzOGwHl1ETwiT-M-8AD5Q==/base.apk*3874784732:/data/app/~~p7ys0rzOKkiLdyM_F_xAwg==/com.caros.launcher-nYzOGwHl1ETwiT-M-8AD5Q==/base.apk!classes2.dex*2308089825:/data/app/~~p7ys0rzOKkiLdyM_F_xAwg==/com.caros.launcher-nYzOGwHl1ETwiT-M-8AD5Q==/base.apk!classes3.dex*1710537974:/data/app/~~p7ys0rzOKkiLdyM_F_xAwg==/com.caros.launcher-nYzOGwHl1ETwiT-M-8AD5Q==/base.apk!classes4.dex*1214183377:/data/app/~~p7ys0rzOKkiLdyM_F_xAwg==/com.caros.launcher-nYzOGwHl1ETwiT-M-8AD5Q==/base.apk!classes5.dex*1365963428:/data/app/~~p7ys0rzOKkiLdyM_F_xAwg==/com.caros.launcher-nYzOGwHl1ETwiT-M-8AD5Q==/base.apk!classes6.dex*1790611932:/data/app/~~p7ys0rzOKkiLdyM_F_xAwg==/com.caros.launcher-nYzOGwHl1ETwiT-M-8AD5Q==/base.apk!classes7.dex*1251874040:/data/app/~~p7ys0rzOKkiLdyM_F_xAwg==/com.caros.launcher-nYzOGwHl1ETwiT-M-8AD5Q==/base.apk!classes8.dex*909400766])
+532:12-29 14:21:08.345  3925  3925 W .caros.launche: ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[] | PCL[/system/framework/android.test.runner.jar*1585996318]{PCL[/system/framework/android.test.base.jar*3790657674]#PCL[/system/framework/android.test.mock.jar*3278543460]#PCL[/system/framework/android.test.runner.jar*1585996318]{PCL[/system/framework/android.test.base.jar*3790657674]#PCL[/system/framework/android.test.mock.jar*3278543460]}};PCL[/system/framework/android.test.runner.jar*1585996318:/system/framework/android.test.mock.jar*3278543460:/system/framework/android.test.base.jar*3790657674:/data/app/~~-sq5r_yGzCd7-SMYWn1ZYQ==/com.caros.launcher.test-EQCOt8E5-yNErqTTzRQZ2A==/base.apk*3525524205:/data/app/~~-sq5r_yGzCd7-SMYWn1ZYQ==/com.caros.launcher.test-EQCOt8E5-yNErqTTzRQZ2A==/base.apk!classes2.dex*3731617692:/data/app/~~-sq5r_yGzCd7-SMYWn1ZYQ==/com.caros.launcher.test-EQCOt8E5-yNErqTTzRQZ2A==/base.apk!classes3.dex*3840162821:/data/app/~~-sq5r_yGzCd7-SMYWn1ZYQ==/com.caros.launcher.test-EQCOt8E5-yNErqTTzRQZ2A==/base.apk!classes4.dex*2830616368:/data/app/~~p7ys0rzOKkiLdyM_F_xAwg==/com.caros.launcher-nYzOGwHl1ETwiT-M-8AD5Q==/base.apk*3874784732:/data/app/~~p7ys0rzOKkiLdyM_F_xAwg==/com.caros.launcher-nYzOGwHl1ETwiT-M-8AD5Q==/base.apk!classes2.dex*2308089825:/data/app/~~p7ys0rzOKkiLdyM_F_xAwg==/com.caros.launcher-nYzOGwHl1ETwiT-M-8AD5Q==/base.apk!classes3.dex*1710537974:/data/app/~~p7ys0rzOKkiLdyM_F_xAwg==/com.caros.launcher-nYzOGwHl1ETwiT-M-8AD5Q==/base.apk!classes4.dex*1214183377:/data/app/~~p7ys0rzOKkiLdyM_F_xAwg==/com.caros.launcher-nYzOGwHl1ETwiT-M-8AD5Q==/base.apk!classes5.dex*1365963428:/data/app/~~p7ys0rzOKkiLdyM_F_xAwg==/com.caros.launcher-nYzOGwHl1ETwiT-M-8AD5Q==/base.apk!classes6.dex*1790611932:/data/app/~~p7ys0rzOKkiLdyM_F_xAwg==/com.caros.launcher-nYzOGwHl1ETwiT-M-8AD5Q==/base.apk!classes7.dex*1251874040:/data/app/~~p7ys0rzOKkiLdyM_F_xAwg==/com.caros.launcher-nYzOGwHl1ETwiT-M-8AD5Q==/base.apk!classes8.dex*909400766])
+533:12-29 14:21:08.346  3925  3925 W .caros.launche: ClassLoaderContext classpath size mismatch. expected=0, found=2 (PCL[] | PCL[/system/framework/android.test.runner.jar*1585996318:/system/framework/android.test.mock.jar*3278543460]{PCL[/system/framework/android.test.base.jar*3790657674]#PCL[/system/framework/android.test.mock.jar*3278543460]#PCL[/system/framework/android.test.runner.jar*1585996318]{PCL[/system/framework/android.test.base.jar*3790657674]#PCL[/system/framework/android.test.mock.jar*3278543460]}};PCL[/system/framework/android.test.runner.jar*1585996318:/system/framework/android.test.mock.jar*3278543460:/system/framework/android.test.base.jar*3790657674:/data/app/~~-sq5r_yGzCd7-SMYWn1ZYQ==/com.caros.launcher.test-EQCOt8E5-yNErqTTzRQZ2A==/base.apk*3525524205:/data/app/~~-sq5r_yGzCd7-SMYWn1ZYQ==/com.caros.launcher.test-EQCOt8E5-yNErqTTzRQZ2A==/base.apk!classes2.dex*3731617692:/data/app/~~-sq5r_yGzCd7-SMYWn1ZYQ==/com.caros.launcher.test-EQCOt8E5-yNErqTTzRQZ2A==/base.apk!classes3.dex*3840162821:/data/app/~~-sq5r_yGzCd7-SMYWn1ZYQ==/com.caros.launcher.test-EQCOt8E5-yNErqTTzRQZ2A==/base.apk!classes4.dex*2830616368:/data/app/~~p7ys0rzOKkiLdyM_F_xAwg==/com.caros.launcher-nYzOGwHl1ETwiT-M-8AD5Q==/base.apk*3874784732:/data/app/~~p7ys0rzOKkiLdyM_F_xAwg==/com.caros.launcher-nYzOGwHl1ETwiT-M-8AD5Q==/base.apk!classes2.dex*2308089825:/data/app/~~p7ys0rzOKkiLdyM_F_xAwg==/com.caros.launcher-nYzOGwHl1ETwiT-M-8AD5Q==/base.apk!classes3.dex*1710537974:/data/app/~~p7ys0rzOKkiLdyM_F_xAwg==/com.caros.launcher-nYzOGwHl1ETwiT-M-8AD5Q==/base.apk!classes4.dex*1214183377:/data/app/~~p7ys0rzOKkiLdyM_F_xAwg==/com.caros.launcher-nYzOGwHl1ETwiT-M-8AD5Q==/base.apk!classes5.dex*1365963428:/data/app/~~p7ys0rzOKkiLdyM_F_xAwg==/com.caros.launcher-nYzOGwHl1ETwiT-M-8AD5Q==/base.apk!classes6.dex*1790611932:/data/app/~~p7ys0rzOKkiLdyM_F_xAwg==/com.caros.launcher-nYzOGwHl1ETwiT-M-8AD5Q==/base.apk!classes7.dex*1251874040:/data/app/~~p7ys0rzOKkiLdyM_F_xAwg==/com.caros.launcher-nYzOGwHl1ETwiT-M-8AD5Q==/base.apk!classes8.dex*909400766])
+583:12-29 14:21:08.540  3925  3925 D NetworkSecurityConfig: No Network Security Config specified, using platform default
+584:12-29 14:21:08.541  3925  3925 D NetworkSecurityConfig: No Network Security Config specified, using platform default
+585:12-29 14:21:08.541  3925  3925 I MonitoringInstr: newApplication called!
+586:12-29 14:21:08.571  3925  3925 I MonitoringInstr: Instrumentation started!
+587:12-29 14:21:08.576  3925  3925 I AndroidJUnitRunner: onCreate Bundle[{lang=en, shot=plan, class=pl.mati.carlauncher.StoreShots#one}]
+588:12-29 14:21:08.578  3925  3925 V TestEventClient: No service name argument was given (testDiscoveryService, testRunEventService or orchestratorService)
+589:12-29 14:21:08.580  3925  3951 D AndroidJUnitRunner: onStart is called.
+590:12-29 14:21:08.582  3925  3925 I MonitoringInstr: No JSBridge.
+591:12-29 14:21:08.590  3925  3951 D TestRequestBuilder: Skipping class path scanning and directly running [pl.mati.carlauncher.StoreShots]
+592:12-29 14:21:08.598  3925  3951 D AndroidJUnitRunner: Use the raw file system for managing file I/O.
+593:12-29 14:21:08.600  3925  3951 D TestExecutor: Adding listener androidx.test.internal.runner.listener.LogRunListener
+594:12-29 14:21:08.601  3925  3951 D TestExecutor: Adding listener androidx.test.internal.runner.listener.InstrumentationResultPrinter
+595:12-29 14:21:08.601  3925  3951 D TestExecutor: Adding listener androidx.test.internal.runner.listener.ActivityFinisherRunListener
+596:12-29 14:21:08.601  3925  3951 D TestExecutor: Adding listener androidx.test.internal.runner.listener.TraceRunListener
+599:12-29 14:21:08.603  3925  3951 I TestRunner: run started: 1 tests
+600:12-29 14:21:08.604  3925  3951 I TestRunner: started: one(pl.mati.carlauncher.StoreShots)
+628:12-29 14:21:08.705  3925  3925 D LifecycleMonitor: Lifecycle status change: pl.mati.carlauncher.MainActivity@5e2ff6d in: PRE_ON_CREATE
+630:12-29 14:21:08.712  3925  3956 D libEGL  : loaded /vendor/lib64/egl/libEGL_emulation.so
+633:12-29 14:21:08.784  3925  3956 D libEGL  : loaded /vendor/lib64/egl/libGLESv1_CM_emulation.so
+634:12-29 14:21:08.785  3925  3956 D libEGL  : loaded /vendor/lib64/egl/libGLESv2_emulation.so
+647:12-29 14:21:09.355  3925  3925 I CarOsDiag: Start CAR OS 2.0 · pamięć: wolne 2610/3916 MB, CAR OS 7/192 MB
+649:12-29 14:21:09.359  3925  3925 I CarOsDiag: Sieć: Wi-Fi (internet OK)
+852:12-29 14:21:09.714  3925  3925 D BluetoothHeadsetClient: Binding service...
+853:12-29 14:21:09.714  3925  3925 E BluetoothHeadsetClient: Could not bind to Bluetooth Service with Intent { act=android.bluetooth.IBluetoothHeadsetClient }
+885:12-29 14:21:09.797  3925  3925 D LifecycleMonitor: Lifecycle status change: pl.mati.carlauncher.MainActivity@5e2ff6d in: CREATED
+886:12-29 14:21:09.799  3925  3925 D LifecycleMonitor: Lifecycle status change: pl.mati.carlauncher.MainActivity@5e2ff6d in: STARTED
+898:12-29 14:21:09.853  3925  3925 D LifecycleMonitor: Lifecycle status change: pl.mati.carlauncher.MainActivity@5e2ff6d in: RESUMED
+910:12-29 14:21:09.869  3925  3925 V Mbgl-ConnectivityReceiver: connected - true
+1020:12-29 14:21:10.223  3925  3925 W .caros.launche: Class androidx.compose.runtime.snapshots.SnapshotStateList failed lock verification and will run slower.
+1021:12-29 14:21:10.223  3925  3925 W .caros.launche: Common causes for lock verification issues are non-optimized dex code
+1022:12-29 14:21:10.223  3925  3925 W .caros.launche: and incorrect proguard optimizations.
+1079:12-29 14:21:10.263  3925  3925 W .caros.launche: Class androidx.compose.runtime.snapshots.SnapshotStateMap failed lock verification and will run slower.
+1084:12-29 14:21:10.474  3925  3925 W .caros.launche: Accessing hidden field Landroid/graphics/Typeface;->sSystemFontMap:Ljava/util/Map; (unsupported, reflection, allowed)
+1100:12-29 14:21:10.603  3925  3925 D CompatibilityChangeReporter: Compat change id reported: 171228096; UID 10145; state: ENABLED
+1375:12-29 14:21:11.118  3925  3955 D HostConnection: createUnique: call
+1376:12-29 14:21:11.118  3925  3955 D HostConnection: HostConnection::get() New Host Connection established 0x7bf620aab150, tid 3955
+1377:12-29 14:21:11.124  3925  3955 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+1380:12-29 14:21:11.191  3925  3955 W OpenGLRenderer: Failed to initialize 101010-2 format, error = EGL_SUCCESS
+1381:12-29 14:21:11.193  3925  3955 D EGL_emulation: eglCreateContext: 0x7bf620aabbd0: maj 3 min 0 rcv 3
+1382:12-29 14:21:11.201  3925  3955 D EGL_emulation: eglMakeCurrent: 0x7bf620aabbd0: ver 3 0 (tinfo 0x7bf832f68080) (first time)
+1385:12-29 14:21:11.247  3925  3955 I Gralloc4: mapper 4.x is not supported
+1386:12-29 14:21:11.249  3925  3955 D HostConnection: createUnique: call
+1387:12-29 14:21:11.250  3925  3955 D HostConnection: HostConnection::get() New Host Connection established 0x7bf620aacb90, tid 3955
+1388:12-29 14:21:11.251  3925  3955 D goldfish-address-space: allocate: Ask for block of size 0x100
+1389:12-29 14:21:11.251  3925  3955 D goldfish-address-space: allocate: ioctl allocate returned offset 0x3f3ffe000 size 0x2000
+1391:12-29 14:21:11.257  3925  3955 W Gralloc4: allocator 4.x is not supported
+1393:12-29 14:21:11.269  3925  3955 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+1396:12-29 14:21:11.329  3925  4023 D HostConnection: createUnique: call
+1397:12-29 14:21:11.333  3925  4023 D HostConnection: HostConnection::get() New Host Connection established 0x7bf620ab1990, tid 4023
+1398:12-29 14:21:11.344  3925  4023 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_null_optional_strings ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_YUV_Cache ANDROID_EMU_vulkan_ignored_handles ANDROID_EMU_has_shared_slots_host_memory_allocator ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_vulkan_queue_submit_with_commands ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_read_color_buffer_dma ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+1408:12-29 14:21:11.362  3925  4023 D vulkan  : searching for layers in '/data/app/~~p7ys0rzOKkiLdyM_F_xAwg==/com.caros.launcher-nYzOGwHl1ETwiT-M-8AD5Q==/lib/x86_64'
+1409:12-29 14:21:11.364  3925  4023 D vulkan  : searching for layers in '/data/app/~~-sq5r_yGzCd7-SMYWn1ZYQ==/com.caros.launcher.test-EQCOt8E5-yNErqTTzRQZ2A==/base.apk!/lib/x86_64'
+1410:12-29 14:21:11.364  3925  4023 D vulkan  : searching for layers in '/data/app/~~p7ys0rzOKkiLdyM_F_xAwg==/com.caros.launcher-nYzOGwHl1ETwiT-M-8AD5Q==/base.apk!/lib/x86_64'
+1414:12-29 14:21:11.377  3925  4023 D goldfish_vulkan: on_vkEnumerateDeviceExtensionProperties: host has ext semaphore? win32 0 posix 1
+1415:12-29 14:21:11.377  3925  4023 D goldfish_vulkan: on_vkEnumerateDeviceExtensionProperties: host has ext semaphore? win32 0 posix 1
+1416:12-29 14:21:11.377  3925  4023 D goldfish_vulkan: on_vkEnumerateDeviceExtensionProperties: host has ext semaphore? win32 0 posix 1
+1417:12-29 14:21:11.378  3925  4023 D goldfish_vulkan: on_vkEnumerateDeviceExtensionProperties: host has ext semaphore? win32 0 posix 1
+1425:12-29 14:21:11.386  3925  4023 D goldfish_vulkan: on_vkEnumerateDeviceExtensionProperties: host has ext semaphore? win32 0 posix 1
+1427:12-29 14:21:11.386  3925  4023 D goldfish_vulkan: on_vkEnumerateDeviceExtensionProperties: host has ext semaphore? win32 0 posix 1
+1429:12-29 14:21:11.387  3925  4023 D goldfish_vulkan: on_vkEnumerateDeviceExtensionProperties: host has ext semaphore? win32 0 posix 1
+1430:12-29 14:21:11.387  3925  4023 D goldfish_vulkan: on_vkEnumerateDeviceExtensionProperties: host has ext semaphore? win32 0 posix 1
+1431:12-29 14:21:11.388  3925  4023 D goldfish_vulkan: on_vkEnumerateDeviceExtensionProperties: host has ext semaphore? win32 0 posix 1
+1432:12-29 14:21:11.388  3925  4023 D goldfish_vulkan: on_vkEnumerateDeviceExtensionProperties: host has ext semaphore? win32 0 posix 1
+1655:12-29 14:21:12.679   548  3365 I ActivityManager: Killing 1392:com.android.cellbroadcastreceiver/u0a66 (adj 985): empty #17
+2102:12-29 14:21:13.412  3925  3925 I Choreographer: Skipped 207 frames!  The application may be doing too much work on its main thread.
+2104:12-29 14:21:13.505  3925  4044 I OpenGLRenderer: Davey! duration=3407ms; Flags=1, FrameTimelineVsyncId=1318, IntendedVsync=57613328633, Vsync=57629995299, InputEventId=0, HandleInputStart=57635188043, AnimationStart=57635191820, PerformTraversalsStart=57635194294, DrawStart=59009303511, FrameDeadline=57629995299, FrameInterval=57635164649, FrameStartTime=16666666, SyncQueued=59096960568, SyncStart=59097499410, IssueDrawCommandsStart=59098301096, SwapBuffers=60820626274, FrameCompleted=61021695498, DequeueBufferDuration=4689, QueueBufferDuration=4676964, GpuCompleted=61021583109, SwapBuffersCompleted=61021695498, DisplayPresentTime=0, 
+2105:12-29 14:21:13.571  3925  3925 D CompatibilityChangeReporter: Compat change id reported: 150939131; UID 10145; state: ENABLED
+2112:12-29 14:21:13.646  3925  4044 I OpenGLRenderer: Davey! duration=3682ms; Flags=0, FrameTimelineVsyncId=1324, IntendedVsync=57696656453, Vsync=61146656315, InputEventId=0, HandleInputStart=61150606819, AnimationStart=61150610135, PerformTraversalsStart=61267916537, DrawStart=61270005274, FrameDeadline=57729989785, FrameInterval=61150519496, FrameStartTime=16666666, SyncQueued=61301795141, SyncStart=61302930670, IssueDrawCommandsStart=61303057837, SwapBuffers=61304360297, FrameCompleted=61380723915, DequeueBufferDuration=4850, QueueBufferDuration=14305745, GpuCompleted=61367450085, SwapBuffersCompleted=61380723915, DisplayPresentTime=0, 
+2113:12-29 14:21:13.661  3925  4023 D goldfish-address-space: allocate: Ask for block of size 0x1000000
+2116:12-29 14:21:13.662  3925  4023 D goldfish-address-space: allocate: ioctl allocate returned offset 0x3f2fff000 size 0x1001000
+2187:12-29 14:21:14.278  3925  3935 I .caros.launche: Compiler allocated 6828KB to compile void pl.mati.carlauncher.ui.VectorMapKt.VectorMap(androidx.compose.ui.Modifier, boolean, boolean, float, boolean, kotlin.jvm.functions.Function0, float, androidx.compose.runtime.Composer, int, int)
+2191:12-29 14:21:14.345  3925  4082 W .caros.launche: Verification of long okio.RealBufferedSource.readLongLe() took 168.511ms (94.95 bytecodes/s) (1576B approximate peak alloc)
+2765:12-29 14:21:15.179  3925  4082 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+2775:12-29 14:21:15.186  3925  3978 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/styles/liberty). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+2987:12-29 14:21:15.464  3925  3955 D EGL_emulation: app_time_stats: avg=1090.59ms min=356.20ms max=1824.97ms count=2
+2988:12-29 14:21:15.471  3925  3925 I CarOsDiag: Mapa: wczytana w 1846 ms (próba 1, sieć: Wi-Fi (internet OK))
+2990:12-29 14:21:15.528  3925  4044 I OpenGLRenderer: Davey! duration=2025ms; Flags=0, FrameTimelineVsyncId=1357, IntendedVsync=61163322981, Vsync=61379989639, InputEventId=0, HandleInputStart=61389554269, AnimationStart=61389556353, PerformTraversalsStart=61394251952, DrawStart=61394740684, FrameDeadline=61196656313, FrameInterval=61389545473, FrameStartTime=16666666, SyncQueued=61399717006, SyncStart=61413454649, IssueDrawCommandsStart=61421839451, SwapBuffers=63031597741, FrameCompleted=63202898801, DequeueBufferDuration=4508, QueueBufferDuration=2631709, GpuCompleted=63202779058, SwapBuffersCompleted=63202898801, DisplayPresentTime=0, 
+3008:12-29 14:21:15.566  3925  4142 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+3064:12-29 14:21:15.620  3925  4082 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+3065:12-29 14:21:15.642  3925  3978 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/sprites/ofm_f384/ofm@2x.png). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+3066:12-29 14:21:15.642  3925  3978 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/planet). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+3069:12-29 14:21:15.647  3925  4141 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+3070:12-29 14:21:15.652  3925  3978 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/sprites/ofm_f384/ofm@2x.json). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+3160:12-29 14:21:16.003  3925  4161 W Mbgl    : {.caros.launcher}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+3164:12-29 14:21:16.041  3925  4161 W Mbgl    : {.caros.launcher}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+3165:12-29 14:21:16.046  3925  4161 W Mbgl    : {.caros.launcher}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+3166:12-29 14:21:16.054  3925  4161 W Mbgl    : {.caros.launcher}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+3175:12-29 14:21:16.085  3925  3925 I Choreographer: Skipped 143 frames!  The application may be doing too much work on its main thread.
+3183:12-29 14:21:16.202  3925  3936 I .caros.launche: Background concurrent copying GC freed 281610(11MB) AllocSpace objects, 101(7608KB) LOS objects, 49% free, 11MB/22MB, paused 37us,1.898ms total 227.862ms
+3187:12-29 14:21:16.253  3925  4167 D ProfileInstaller: Installing profile for com.caros.launcher
+3223:12-29 14:21:16.627  3925  3940 I OpenGLRenderer: Davey! duration=2752ms; Flags=0, FrameTimelineVsyncId=1372, IntendedVsync=61429989637, Vsync=63813322875, InputEventId=0, HandleInputStart=63824169329, AnimationStart=63824173257, PerformTraversalsStart=63865499392, DrawStart=63865660824, FrameDeadline=61463322969, FrameInterval=63823915927, FrameStartTime=16666666, SyncQueued=63879057663, SyncStart=63879141009, IssueDrawCommandsStart=63879269468, SwapBuffers=64054249831, FrameCompleted=64182476208, DequeueBufferDuration=4870, QueueBufferDuration=346686, GpuCompleted=64182476208, SwapBuffersCompleted=64172948378, DisplayPresentTime=0, 
+3237:12-29 14:21:16.696  3925  4141 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+3247:12-29 14:21:16.754  3925  3978 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/planet/20261227_080001_pt/14/9148/5396.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+3414:12-29 14:21:17.127  3925  3925 I Choreographer: Skipped 62 frames!  The application may be doing too much work on its main thread.
+3501:12-29 14:21:17.751  3925  3955 D EGL_emulation: app_time_stats: avg=756.37ms min=46.22ms max=1316.63ms count=3
+3508:12-29 14:21:17.791  3925  3940 I OpenGLRenderer: Davey! duration=1669ms; Flags=0, FrameTimelineVsyncId=1422, IntendedVsync=63829989541, Vsync=64863322833, InputEventId=0, HandleInputStart=64865783217, AnimationStart=64865786203, PerformTraversalsStart=64946840423, DrawStart=64947006333, FrameDeadline=63863322873, FrameInterval=64865684022, FrameStartTime=16666666, SyncQueued=65006688058, SyncStart=65007000072, IssueDrawCommandsStart=65007219371, SwapBuffers=65347214206, FrameCompleted=65499897292, DequeueBufferDuration=5831, QueueBufferDuration=3031815, GpuCompleted=65499897292, SwapBuffersCompleted=65489651232, DisplayPresentTime=0, 
+3524:12-29 14:21:18.354  3925  3951 I SHOTS   : plan: 2 null
+3526:12-29 14:21:18.594  3925  3936 I .caros.launche: Background concurrent copying GC freed 51378(2074KB) AllocSpace objects, 84(20MB) LOS objects, 49% free, 19MB/39MB, paused 81.414ms,38us total 1.336s
+3560:12-29 14:21:18.942  3925  4141 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+3561:12-29 14:21:19.007  3925  3955 D EGL_emulation: app_time_stats: avg=130.82ms min=65.31ms max=224.98ms count=9
+3562:12-29 14:21:19.170  3925  4082 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+3563:12-29 14:21:19.187  3925  4200 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+3564:12-29 14:21:19.187  3925  4199 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+3565:12-29 14:21:19.187  3925  4142 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+3566:12-29 14:21:19.193  3925  3978 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/fonts/Noto%20Sans%20Italic/8192-8447.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+3567:12-29 14:21:19.193  3925  3978 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/fonts/Noto%20Sans%20Italic/256-511.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+3568:12-29 14:21:19.195  3925  3978 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/fonts/Noto%20Sans%20Regular/0-255.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+3569:12-29 14:21:19.195  3925  3978 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/fonts/Noto%20Sans%20Regular/256-511.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+3570:12-29 14:21:19.233  3925  4199 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+3571:12-29 14:21:19.238  3925  3978 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/fonts/Noto%20Sans%20Italic/0-255.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+3572:12-29 14:21:19.312  3925  4200 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+3573:12-29 14:21:19.425  3925  3978 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/planet/20261227_080001_pt/8/142/84.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+3576:12-29 14:21:19.512  3925  4082 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+3577:12-29 14:21:19.515  3925  4142 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+3581:12-29 14:21:19.527  3925  3978 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/planet/20261227_080001_pt/12/2287/1349.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+3582:12-29 14:21:19.562  3925  3978 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/planet/20261227_080001_pt/12/2286/1349.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+3583:12-29 14:21:19.586  3925  3978 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/planet/20261227_080001_pt/12/2287/1348.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+3584:12-29 14:21:19.605  3925  4141 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+3599:12-29 14:21:19.894  3925  3978 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/planet/20261227_080001_pt/12/2286/1348.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+3600:12-29 14:21:19.957  3925  3955 D EGL_emulation: app_time_stats: avg=75.82ms min=51.31ms max=97.82ms count=12
+3603:12-29 14:21:20.474  3925  3936 I .caros.launche: Background young concurrent copying GC freed 56120(2880KB) AllocSpace objects, 97(22MB) LOS objects, 54% free, 17MB/39MB, paused 86us,48us total 461.291ms
+3620:12-29 14:21:20.753   548  1283 I ActivityManager: Killing 2876:com.android.externalstorage/u0a65 (adj 975): empty #17
+3663:12-29 14:21:20.975  3925  3955 D EGL_emulation: app_time_stats: avg=75.01ms min=59.34ms max=85.58ms count=13
+3666:12-29 14:21:21.010  3925  3935 I .caros.launche: JIT allocated 58KB for compiled code of void pl.mati.carlauncher.ui.NavScreenKt.PlannerPanel(androidx.compose.foundation.layout.ColumnScope, pl.mati.carlauncher.data.RouteRepository$Plan, kotlin.jvm.functions.Function0, androidx.compose.runtime.Composer, int)
+3667:12-29 14:21:21.017  3925  3935 I .caros.launche: Compiler allocated 9526KB to compile void pl.mati.carlauncher.ui.NavScreenKt.PlannerPanel(androidx.compose.foundation.layout.ColumnScope, pl.mati.carlauncher.data.RouteRepository$Plan, kotlin.jvm.functions.Function0, androidx.compose.runtime.Composer, int)
+3760:12-29 14:21:21.653  3925  3935 I .caros.launche: JIT allocated 84KB for compiled code of void pl.mati.carlauncher.ui.SmartRouteUiKt.SmartPlanCar(pl.mati.carlauncher.data.RouteRepository$Plan, androidx.compose.runtime.Composer, int)
+3761:12-29 14:21:21.653  3925  3935 I .caros.launche: JIT allocated 60KB for stack maps of void pl.mati.carlauncher.ui.SmartRouteUiKt.SmartPlanCar(pl.mati.carlauncher.data.RouteRepository$Plan, androidx.compose.runtime.Composer, int)
+3798:12-29 14:21:21.670  3925  3935 I .caros.launche: Compiler allocated 15MB to compile void pl.mati.carlauncher.ui.SmartRouteUiKt.SmartPlanCar(pl.mati.carlauncher.data.RouteRepository$Plan, androidx.compose.runtime.Composer, int)
+4741:12-29 14:21:21.988  3925  3955 D EGL_emulation: app_time_stats: avg=81.42ms min=60.22ms max=105.09ms count=12
+5390:12-29 14:21:22.254  3925  4141 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+5409:12-29 14:21:22.399  3925  4200 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+5425:12-29 14:21:22.554  3925  4082 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+5437:12-29 14:21:22.593  3925  4232 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+5442:12-29 14:21:22.600  3925  4142 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+5444:12-29 14:21:22.604  3925  3978 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/planet/20261227_080001_pt/12/2288/1348.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+5445:12-29 14:21:22.604  3925  3978 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/planet/20261227_080001_pt/12/2287/1350.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+5446:12-29 14:21:22.604  3925  3978 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/fonts/Noto%20Sans%20Bold/0-255.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+5447:12-29 14:21:22.610  3925  4199 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+5456:12-29 14:21:22.690  3925  3978 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/planet/20261227_080001_pt/12/2288/1350.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+5457:12-29 14:21:22.691  3925  3978 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/planet/20261227_080001_pt/12/2288/1349.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+5458:12-29 14:21:22.696  3925  4231 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+5468:12-29 14:21:22.766  3925  3978 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/planet/20261227_080001_pt/12/2286/1350.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+5482:12-29 14:21:22.857  3925  3978 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/planet/20261227_080001_pt/8/143/84.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+5490:12-29 14:21:22.928   548   877 I ActivityManager: Killing 3316:com.android.traceur/u0a71 (adj 975): empty #17
+5496:12-29 14:21:22.994  3925  3955 D EGL_emulation: app_time_stats: avg=80.27ms min=46.24ms max=197.93ms count=12
+5576:12-29 14:21:24.020  3925  3955 D EGL_emulation: app_time_stats: avg=66.17ms min=45.72ms max=81.67ms count=14
+5585:12-29 14:21:24.102   548  2132 I ActivityManager: Killing 3421:com.google.android.calendar/u0a116 (adj 935): empty #17
+5623:12-29 14:21:24.478   548  1024 I ActivityManager: Killing 3510:com.android.camera2/u0a117 (adj 975): empty #17
+5688:12-29 14:21:24.842  3925  4141 V Mbgl-HttpRequest: [HTTP] Request was successful (code = 200).
+5689:12-29 14:21:24.902  3925  3978 D Mbgl-HttpRequest: [HTTP] This request was cancelled (https://tiles.openfreemap.org/fonts/Noto%20Sans%20Regular/1024-1279.pbf). This is expected for tiles that were being prefetched but are no longer needed for the map to render.
+5736:12-29 14:21:25.043  3925  3955 D EGL_emulation: app_time_stats: avg=69.41ms min=53.35ms max=88.20ms count=13
+5840:12-29 14:21:25.866   548   869 I ActivityManager: Killing 3535:com.android.contacts/u0a95 (adj 985): empty #17
+5879:12-29 14:21:26.075  3925  3955 D EGL_emulation: app_time_stats: avg=82.04ms min=39.97ms max=193.52ms count=12
+5883:12-29 14:21:26.087   548   581 I ActivityManager: Killing 3564:com.android.dynsystem/1000 (adj 985): empty #17
+5956:12-29 14:21:26.288   548   617 I ActivityManager: Killing 2571:com.google.android.gm/u0a123 (adj 0): change com.google.android.gm
+5989:12-29 14:21:26.418   548   548 I ActivityManager: Killing 3611:com.android.managedprovisioning/u0a67 (adj 985): empty #17
+6083:12-29 14:21:27.134  3925  3955 D EGL_emulation: app_time_stats: avg=70.68ms min=38.37ms max=87.15ms count=14
+6414:12-29 14:21:28.141  3925  3955 D EGL_emulation: app_time_stats: avg=68.35ms min=42.81ms max=101.95ms count=14
+6462:12-29 14:21:29.166  3925  3955 D EGL_emulation: app_time_stats: avg=67.51ms min=47.06ms max=91.12ms count=14
+6479:12-29 14:21:30.179  3925  3955 D EGL_emulation: app_time_stats: avg=62.06ms min=46.10ms max=91.21ms count=15
+6582:12-29 14:21:31.217  3925  3955 D EGL_emulation: app_time_stats: avg=62.83ms min=47.44ms max=87.07ms count=15
+6706:12-29 14:21:31.759   548   939 I ActivityManager: Killing 3599:com.android.dynsystem:dynsystem/1000 (adj 975): empty #17
+6715:12-29 14:21:31.810   548  4040 I ActivityManager: Killing 1166:com.android.settings/1000 (adj 985): empty #17
+6816:12-29 14:21:32.301  3925  3955 D EGL_emulation: app_time_stats: avg=67.12ms min=49.11ms max=82.03ms count=15
+6907:12-29 14:21:32.523   548  2282 I ActivityManager: Killing 3690:com.android.shell/2000 (adj 975): empty #17
+6928:12-29 14:21:32.584   548  2960 I ActivityManager: Killing 2592:com.android.imsserviceentitlement/u0a91 (adj 985): empty #17
+7050:12-29 14:21:33.373  3925  3955 D EGL_emulation: app_time_stats: avg=85.77ms min=42.79ms max=113.53ms count=12
+7146:12-29 14:21:34.376  3925  3955 D EGL_emulation: app_time_stats: avg=123.59ms min=78.96ms max=242.22ms count=8
+7212:12-29 14:21:34.866   548  1955 I ActivityManager: Killing 3747:com.google.android.apps.maps/u0a112 (adj 985): empty #17
+7270:12-29 14:21:35.443  3925  3955 D EGL_emulation: app_time_stats: avg=92.07ms min=54.48ms max=215.21ms count=11
+7277:12-29 14:21:35.455   548   647 I ActivityManager: Killing 3201:com.google.android.apps.docs/u0a113 (adj 975): empty #17
+7368:12-29 14:21:36.120   548   877 I ActivityManager: Killing 3565:com.google.android.apps.messaging:rcs/u0a100 (adj 935): empty #17
+7418:12-29 14:21:36.247   548   869 I ActivityManager: Killing 4233:com.google.android.apps.wallpaper/u0a126 (adj 985): empty #17
+7521:12-29 14:21:36.516  3925  3955 D EGL_emulation: app_time_stats: avg=73.91ms min=55.29ms max=86.15ms count=14
+7541:12-29 14:21:36.707   548   647 I ActivityManager: Killing 3059:com.google.android.apps.messaging/u0a100 (adj 945): empty #17
+7676:12-29 14:21:37.260   548  1283 I ActivityManager: Killing 4275:com.google.android.apps.youtube.music/u0a109 (adj 945): empty #17
+7788:12-29 14:21:37.488   548   939 I ActivityManager: Killing 1374:com.google.android.cellbroadcastreceiver/u0a136 (adj 975): empty #17
+7800:12-29 14:21:37.589   548   582 I ActivityManager: Process com.google.android.apps.maps:server_recovery_process (pid 5144) has died: cch+5 CEM 
+7844:12-29 14:21:37.613  3925  3955 D EGL_emulation: app_time_stats: avg=75.43ms min=51.14ms max=103.02ms count=14
+8285:12-29 14:21:38.616  3925  3955 D EGL_emulation: app_time_stats: avg=69.68ms min=54.43ms max=87.10ms count=14
+8504:12-29 14:21:39.214   548  1283 I ActivityManager: Killing 3014:com.android.providers.calendar/u0a60 (adj 975): empty #17
+8717:12-29 14:21:39.682  3925  3955 D EGL_emulation: app_time_stats: avg=70.69ms min=57.11ms max=98.58ms count=14
+8749:12-29 14:21:39.843   548   939 I ActivityManager: Killing 4496:com.google.android.configupdater/u0a96 (adj 985): empty #17
+8815:12-29 14:21:40.739  3925  3955 D EGL_emulation: app_time_stats: avg=66.27ms min=51.45ms max=90.80ms count=15
+8859:12-29 14:21:41.101   548  1024 I ActivityManager: Killing 4669:com.android.chrome/u0a118 (adj 975): empty #17
+8952:12-29 14:21:41.739  3925  3955 D EGL_emulation: app_time_stats: avg=73.37ms min=60.20ms max=101.41ms count=13
+9197:12-29 14:21:42.793   548  2955 I ActivityManager: Killing 4756:com.google.android.onetimeinitializer/u0a89 (adj 975): empty #17
+9199:12-29 14:21:42.806  3925  3955 D EGL_emulation: app_time_stats: avg=78.99ms min=55.52ms max=121.43ms count=13
+9404:12-29 14:21:43.808  3925  3955 D EGL_emulation: app_time_stats: avg=64.90ms min=51.19ms max=83.66ms count=15
+9591:12-29 14:21:44.823  3925  3955 D EGL_emulation: app_time_stats: avg=74.22ms min=49.79ms max=92.74ms count=13
+9806:12-29 14:21:45.857  3925  3955 D EGL_emulation: app_time_stats: avg=75.07ms min=44.60ms max=94.89ms count=13
+9923:12-29 14:21:46.870  3925  3955 D EGL_emulation: app_time_stats: avg=74.98ms min=54.31ms max=98.00ms count=13
+9925:12-29 14:21:47.941  3925  3955 D EGL_emulation: app_time_stats: avg=72.84ms min=47.56ms max=99.78ms count=14
+10097:12-29 14:21:48.993  3925  3955 D EGL_emulation: app_time_stats: avg=69.15ms min=54.17ms max=98.62ms count=14
+10722:12-29 14:21:50.037  3925  3955 D EGL_emulation: app_time_stats: avg=69.79ms min=44.14ms max=88.68ms count=14
+10794:12-29 14:21:50.310  3925  3936 I .caros.launche: Background concurrent copying GC freed 203415(7665KB) AllocSpace objects, 123(20MB) LOS objects, 49% free, 10MB/21MB, paused 99us,29us total 789.604ms
+11482:12-29 14:21:51.047  3925  3955 D EGL_emulation: app_time_stats: avg=72.89ms min=57.00ms max=107.64ms count=13
+11839:12-29 14:21:52.105  3925  3955 D EGL_emulation: app_time_stats: avg=72.32ms min=49.69ms max=92.85ms count=14
+12011:12-29 14:21:53.182  3925  3955 D EGL_emulation: app_time_stats: avg=72.75ms min=55.32ms max=110.57ms count=14
+12985:12-29 14:21:54.192  3925  3955 D EGL_emulation: app_time_stats: avg=70.55ms min=50.19ms max=93.77ms count=13
+13302:12-29 14:21:54.870   191   191 I lowmemorykiller: lmkd data connection established
+13329:12-29 14:21:54.965   191   191 I lowmemorykiller: Using psi monitors for memory pressure detection
+13330:12-29 14:21:54.965   191   191 I lowmemorykiller: Properties reinitilized
+13331:12-29 14:21:54.968  5850  5850 I lowmemorykiller: lmkd updated properties successfully
+13332:12-29 14:21:54.968   191   191 I lowmemorykiller: lmkd data connection dropped
+13333:12-29 14:21:54.968   191   191 I lowmemorykiller: closing lmkd data connection
+13466:12-29 14:21:55.197  3925  3955 D EGL_emulation: app_time_stats: avg=71.46ms min=42.64ms max=91.17ms count=13
+13921:12-29 14:21:56.209  3925  3955 D EGL_emulation: app_time_stats: avg=75.92ms min=48.82ms max=110.00ms count=13
+14290:12-29 14:21:57.243  3925  3955 D EGL_emulation: app_time_stats: avg=77.03ms min=54.83ms max=93.35ms count=13
+14647:12-29 14:21:58.248  3925  3955 D EGL_emulation: app_time_stats: avg=75.60ms min=52.80ms max=104.12ms count=13
+14928:12-29 14:21:59.250  3925  3955 D EGL_emulation: app_time_stats: avg=70.03ms min=45.09ms max=97.09ms count=13
+14930:12-29 14:21:59.257   548   738 I ActivityManager: Killing 4841:com.google.android.projection.gearhead:shared/u0a99 (adj 965): empty #17
+14934:12-29 14:21:59.314   548   738 I ActivityManager: Process com.google.android.gms (pid 1300) has died: fg  BFGS
+14986:12-29 14:21:59.401   548  2955 I ActivityManager: Process com.google.android.gms.persistent (pid 1146) has died: fg  BFGS
+15068:12-29 14:21:59.862   548   648 I ActivityManager: Killing 4539:com.google.android.deskclock/u0a122 (adj 985): empty #17
+15083:12-29 14:21:59.950   548   594 I ActivityManager: Killing 1454:com.google.android.apps.wellbeing/u0a98 (adj 985): empty #17
+15134:12-29 14:22:00.260  3925  3955 D EGL_emulation: app_time_stats: avg=73.62ms min=45.42ms max=106.81ms count=13
+15144:12-29 14:22:00.356   548  1930 I ActivityManager: Process com.google.android.gm (pid 4571) has died: fg  BFGS
+15197:12-29 14:22:01.262  3925  3955 D EGL_emulation: app_time_stats: avg=81.54ms min=60.75ms max=103.95ms count=12
+15304:12-29 14:22:02.303  3925  3955 D EGL_emulation: app_time_stats: avg=66.08ms min=39.95ms max=98.07ms count=15
+15462:12-29 14:22:03.317  3925  3955 D EGL_emulation: app_time_stats: avg=76.84ms min=52.22ms max=105.43ms count=13
+15496:12-29 14:22:04.376  3925  3955 D EGL_emulation: app_time_stats: avg=76.16ms min=52.64ms max=97.25ms count=13
+15503:12-29 14:22:05.393  3925  3955 D EGL_emulation: app_time_stats: avg=67.37ms min=47.19ms max=88.34ms count=14
+15807:12-29 14:22:06.416  3925  3955 D EGL_emulation: app_time_stats: avg=75.97ms min=49.19ms max=104.23ms count=13
+15962:12-29 14:22:07.426  3925  3955 D EGL_emulation: app_time_stats: avg=67.07ms min=49.45ms max=108.22ms count=14
+15975:12-29 14:22:08.521  3925  3955 D EGL_emulation: app_time_stats: avg=73.77ms min=45.99ms max=105.96ms count=14
+15986:12-29 14:22:09.524  3925  3955 D EGL_emulation: app_time_stats: avg=73.79ms min=57.61ms max=90.47ms count=13
+15989:12-29 14:22:10.575  3925  3955 D EGL_emulation: app_time_stats: avg=66.16ms min=43.45ms max=93.73ms count=15
+15993:12-29 14:22:11.580  3925  3955 D EGL_emulation: app_time_stats: avg=71.49ms min=48.91ms max=93.60ms count=13
+16431:12-29 14:22:12.626  3925  3955 D EGL_emulation: app_time_stats: avg=70.28ms min=56.19ms max=87.71ms count=14
+16750:12-29 14:22:13.679  3925  3955 D EGL_emulation: app_time_stats: avg=76.65ms min=60.58ms max=96.98ms count=13
+16941:12-29 14:22:14.417  3925  6208 V UiAutomation: Init UiAutomation@1b7fd40[id=1, flags=0]
+16961:12-29 14:22:14.761  3925  3955 D EGL_emulation: app_time_stats: avg=80.07ms min=48.39ms max=101.26ms count=13
+17145:12-29 14:22:15.550   548   595 I ActivityManager: Killing 5810:com.google.android.apps.maps:server_recovery_process/u0a112 (adj 905): scheduleCrash for 'can't deliver broadcast' failed
+17271:12-29 14:22:15.832  3925  3955 D EGL_emulation: app_time_stats: avg=80.92ms min=49.81ms max=112.82ms count=11
+17552:12-29 14:22:16.351  3925  3951 I SHOTS   : en-plan 1920x1080
+17895:12-29 14:22:16.873  3925  3955 D EGL_emulation: app_time_stats: avg=97.28ms min=50.38ms max=221.06ms count=10
+18383:12-29 14:22:17.957  3925  3955 D EGL_emulation: app_time_stats: avg=78.13ms min=58.57ms max=102.94ms count=13
+18569:12-29 14:22:18.997  3925  3955 D EGL_emulation: app_time_stats: avg=78.27ms min=47.45ms max=119.18ms count=13
+18925:12-29 14:22:20.080  3925  3955 D EGL_emulation: app_time_stats: avg=66.89ms min=47.74ms max=87.21ms count=15
+19097:12-29 14:22:21.143  3925  3955 D EGL_emulation: app_time_stats: avg=72.56ms min=56.93ms max=92.65ms count=14
+19782:12-29 14:22:22.207  3925  3955 D EGL_emulation: app_time_stats: avg=77.25ms min=51.10ms max=126.64ms count=13
+19919:12-29 14:22:22.501  3925  3951 I SHOTS   : en-plan-2 1920x1080
+20152:12-29 14:22:23.283  3925  3955 D EGL_emulation: app_time_stats: avg=84.91ms min=59.35ms max=109.24ms count=12
+20983:12-29 14:22:24.327  3925  3955 D EGL_emulation: app_time_stats: avg=68.04ms min=48.42ms max=93.51ms count=14
+21880:12-29 14:22:25.418  3925  3955 D EGL_emulation: app_time_stats: avg=71.96ms min=50.77ms max=99.83ms count=14
+22357:12-29 14:22:26.482  3925  3955 D EGL_emulation: app_time_stats: avg=79.17ms min=59.27ms max=99.92ms count=13
+23283:12-29 14:22:27.520  3925  3955 D EGL_emulation: app_time_stats: avg=80.44ms min=64.05ms max=102.62ms count=12
+23728:12-29 14:22:28.567  3925  3955 D EGL_emulation: app_time_stats: avg=83.19ms min=52.86ms max=131.03ms count=12
+24094:12-29 14:22:29.623  3925  3955 D EGL_emulation: app_time_stats: avg=71.78ms min=40.31ms max=90.17ms count=14
+24495:12-29 14:22:30.649  3925  3955 D EGL_emulation: app_time_stats: avg=76.21ms min=48.56ms max=101.17ms count=13
+25554:12-29 14:22:31.682  3925  3955 D EGL_emulation: app_time_stats: avg=64.01ms min=41.84ms max=88.01ms count=15
+26397:12-29 14:22:32.735  3925  3955 D EGL_emulation: app_time_stats: avg=83.79ms min=47.16ms max=119.33ms count=12
+26703:12-29 14:22:33.777  3925  3955 D EGL_emulation: app_time_stats: avg=101.78ms min=79.90ms max=134.22ms count=10
+27027:12-29 14:22:34.829  3925  3955 D EGL_emulation: app_time_stats: avg=90.96ms min=74.39ms max=134.30ms count=11
+27264:12-29 14:22:35.879  3925  3955 D EGL_emulation: app_time_stats: avg=83.71ms min=58.09ms max=112.82ms count=12
+27909:12-29 14:22:36.889  3925  3955 D EGL_emulation: app_time_stats: avg=76.92ms min=52.78ms max=96.18ms count=12
+28343:12-29 14:22:37.903  3925  3955 D EGL_emulation: app_time_stats: avg=82.54ms min=55.51ms max=110.71ms count=12
+28881:12-29 14:22:38.939  3925  3955 D EGL_emulation: app_time_stats: avg=91.10ms min=73.09ms max=125.07ms count=11
+28882:12-29 14:22:38.958  3925  3951 I SHOTS   : en-plan-3 1920x1080
+28883:12-29 14:22:38.958  3925  3951 I TestRunner: finished: one(pl.mati.carlauncher.StoreShots)
+28892:12-29 14:22:39.029  3925  3925 I MonitoringInstr: Finishing activity: pl.mati.carlauncher.MainActivity@5e2ff6d
+29154:12-29 14:22:39.289  3925  3951 I MonitoringInstr: Unstopped activity count: 1
+29194:12-29 14:22:39.335  3925  3925 D LifecycleMonitor: Lifecycle status change: pl.mati.carlauncher.MainActivity@5e2ff6d in: PAUSED
+29197:12-29 14:22:39.341  3925  3951 I MonitoringInstr: Unstopped activity count: 1
+29206:12-29 14:22:39.392  3925  3951 I MonitoringInstr: Unstopped activity count: 1
+29240:12-29 14:22:39.443  3925  3951 I MonitoringInstr: Unstopped activity count: 1
+29248:12-29 14:22:39.496  3925  3951 I MonitoringInstr: Unstopped activity count: 1
+29260:12-29 14:22:39.548  3925  3951 I MonitoringInstr: Unstopped activity count: 1
+29267:12-29 14:22:39.598  3925  3951 I MonitoringInstr: Unstopped activity count: 1
+29299:12-29 14:22:39.661  3925  3951 I MonitoringInstr: Unstopped activity count: 1
+29308:12-29 14:22:39.711  3925  3951 I MonitoringInstr: Unstopped activity count: 1
+29318:12-29 14:22:39.763  3925  3951 I MonitoringInstr: Unstopped activity count: 1
+29324:12-29 14:22:39.825  3925  3951 I MonitoringInstr: Unstopped activity count: 1
+29335:12-29 14:22:39.876  3925  3951 I MonitoringInstr: Unstopped activity count: 1
+29340:12-29 14:22:39.929  3925  3951 I MonitoringInstr: Unstopped activity count: 1
+29351:12-29 14:22:39.984  3925  3951 I MonitoringInstr: Unstopped activity count: 1
+29360:12-29 14:22:40.037  3925  3951 I MonitoringInstr: Unstopped activity count: 1
+29371:12-29 14:22:40.074  3925  3955 D EGL_emulation: app_time_stats: avg=123.46ms min=63.94ms max=318.50ms count=8
+29372:12-29 14:22:40.089  3925  3951 I MonitoringInstr: Unstopped activity count: 1
+29378:12-29 14:22:40.166  3925  3951 I MonitoringInstr: Unstopped activity count: 1
+29380:12-29 14:22:40.216  3925  3951 I MonitoringInstr: Unstopped activity count: 1
+29429:12-29 14:22:40.266  3925  3951 I MonitoringInstr: Unstopped activity count: 1
+29444:12-29 14:22:40.321  3925  3951 I MonitoringInstr: Unstopped activity count: 1
+29465:12-29 14:22:40.372  3925  3951 I MonitoringInstr: Unstopped activity count: 1
+29498:12-29 14:22:40.427  3925  3951 I MonitoringInstr: Unstopped activity count: 1
+29568:12-29 14:22:40.479  3925  3951 I MonitoringInstr: Unstopped activity count: 1
+29628:12-29 14:22:40.535  3925  3951 I MonitoringInstr: Unstopped activity count: 1
+29657:12-29 14:22:40.588  3925  3951 I MonitoringInstr: Unstopped activity count: 1
+29660:12-29 14:22:40.658  3925  3951 I MonitoringInstr: Unstopped activity count: 1
+29664:12-29 14:22:40.712  3925  3951 I MonitoringInstr: Unstopped activity count: 1
+29732:12-29 14:22:40.762  3925  3951 I MonitoringInstr: Unstopped activity count: 1
+29734:12-29 14:22:40.769  3925  3925 D LifecycleMonitor: Lifecycle status change: pl.mati.carlauncher.MainActivity@5e2ff6d in: STOPPED
+29781:12-29 14:22:40.813  3925  3951 I TestRunner: run finished: 1 tests, 0 failed, 0 ignored
+29809:12-29 14:22:40.910   548  1024 I ActivityManager: Killing 3925:com.caros.launcher/u0a145 (adj 0): stop com.caros.launcher due to finished inst
+29823:12-29 14:22:40.942   548   597 I libprocessgroup: Successfully killed process cgroup uid 10145 pid 3925 in 28ms
+29976:12-29 14:22:41.178   347   347 I Zygote  : Process 3925 exited due to signal 9 (Killed)

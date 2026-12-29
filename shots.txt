@@ -1,0 +1,12 @@
+12-29 14:21:18.354  3925  3951 I SHOTS   : plan: 2 null
+12-29 14:22:16.351  3925  3951 I SHOTS   : en-plan 1920x1080
+12-29 14:22:22.501  3925  3951 I SHOTS   : en-plan-2 1920x1080
+12-29 14:22:38.958  3925  3951 I SHOTS   : en-plan-3 1920x1080
+
+pl.mati.carlauncher.StoreShots:.
+
+Time: 92.21
+
+OK (1 test)
+
+
