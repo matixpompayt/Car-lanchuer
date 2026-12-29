@@ -1,0 +1,24 @@
+12-29 13:42:13.332  6858  6881 I SHOTS   : pl-diag-signs 1920x1080
+
+pl.mati.carlauncher.StoreShots:INSTRUMENTATION_RESULT: shortMsg=Process crashed.
+INSTRUMENTATION_CODE: 0
+
+pl.mati.carlauncher.StoreShots:INSTRUMENTATION_RESULT: shortMsg=Process crashed.
+INSTRUMENTATION_CODE: 0
+
+pl.mati.carlauncher.StoreShots:INSTRUMENTATION_RESULT: shortMsg=Process crashed.
+INSTRUMENTATION_CODE: 0
+
+pl.mati.carlauncher.StoreShots:.
+
+Time: 54.371
+
+OK (1 test)
+
+
+
+pl.mati.carlauncher.StoreShots:INSTRUMENTATION_RESULT: shortMsg=Process crashed.
+INSTRUMENTATION_CODE: 0
+
+pl.mati.carlauncher.StoreShots:INSTRUMENTATION_RESULT: shortMsg=Process crashed.
+INSTRUMENTATION_CODE: 0
