@@ -1,0 +1,186 @@
+package pl.mati.carlauncher
+
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RadialGradient
+import android.graphics.Shader
+import android.location.Location
+import android.location.LocationManager
+import android.os.SystemClock
+import android.util.Log
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Test
+import pl.mati.carlauncher.data.CanRepository
+import pl.mati.carlauncher.data.Changelog
+import pl.mati.carlauncher.data.Events
+import pl.mati.carlauncher.data.FuelRepository
+import pl.mati.carlauncher.data.Gear
+import pl.mati.carlauncher.data.Lang
+import pl.mati.carlauncher.data.LocationRepository
+import pl.mati.carlauncher.data.MediaRepository
+import pl.mati.carlauncher.data.ObdManager
+import pl.mati.carlauncher.data.Prefs
+import pl.mati.carlauncher.data.Profile
+import pl.mati.carlauncher.data.RouteRepository
+import pl.mati.carlauncher.data.ServiceRepository
+import pl.mati.carlauncher.data.SpeedLimitRepository
+import pl.mati.carlauncher.data.TripRepository
+import pl.mati.carlauncher.data.Vehicle
+import pl.mati.carlauncher.ui.Guide
+import pl.mati.carlauncher.ui.Phase
+import pl.mati.carlauncher.ui.Screen
+import pl.mati.carlauncher.ui.UiState
+import java.io.File
+import kotlin.math.cos
+
+/** Zrzuty do Google Play: prawdziwa aplikacja na emulatorze, z mapą i zmyślonymi danymi auta (jazda po Warszawie). */
+class StoreShots {
+    private val ins = InstrumentationRegistry.getInstrumentation()
+    private val ctx = ins.targetContext
+    private val out = File(ctx.getExternalFilesDir(null), "shots").apply { mkdirs() }
+
+    @Volatile private var line: List<Pair<Double, Double>> = listOf(52.22535 to 20.99100, 52.22873 to 21.00340)
+    @Volatile private var along = 60.0
+    @Volatile private var drive = true
+
+    private fun ui(b: () -> Unit) = ins.runOnMainSync(b)
+    private fun say(m: String) { Log.i("SHOTS", m) }
+
+    private fun d(a: Pair<Double, Double>, b: Pair<Double, Double>): Double {
+        val r = FloatArray(1); Location.distanceBetween(a.first, a.second, b.first, b.second, r); return r[0].toDouble()
+    }
+
+    private fun fix(): Location {
+        var left = along
+        var i = 0
+        while (i < line.size - 2 && left > d(line[i], line[i + 1])) { left -= d(line[i], line[i + 1]); i++ }
+        val a = line[i]; val b = line[i + 1]
+        val f = (left / d(a, b).coerceAtLeast(0.1)).coerceIn(0.0, 1.0)
+        return Location(LocationManager.GPS_PROVIDER).apply {
+            latitude = a.first + (b.first - a.first) * f
+            longitude = a.second + (b.second - a.second) * f
+            val dy = b.first - a.first
+            val dx = (b.second - a.second) * cos(Math.toRadians(a.first))
+            bearing = ((Math.toDegrees(kotlin.math.atan2(dx, dy)) + 360) % 360).toFloat()
+            speed = 13.3f; accuracy = 4f
+            time = System.currentTimeMillis(); elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
+        }
+    }
+
+    private fun cover(): Bitmap {
+        val b = Bitmap.createBitmap(640, 640, Bitmap.Config.ARGB_8888); val c = Canvas(b); val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        p.shader = LinearGradient(0f, 0f, 0f, 640f, intArrayOf(0xFF1B1140.toInt(), 0xFF6A2A7A.toInt(), 0xFFF2745F.toInt()), floatArrayOf(0f, .45f, .72f), Shader.TileMode.CLAMP); c.drawRect(0f, 0f, 640f, 640f, p)
+        p.shader = RadialGradient(320f, 400f, 150f, 0xFFFFD08A.toInt(), 0xFFFF8A5C.toInt(), Shader.TileMode.CLAMP); c.drawCircle(320f, 400f, 120f, p)
+        p.shader = LinearGradient(0f, 420f, 0f, 640f, 0xFF241242.toInt(), 0xFF0B0718.toInt(), Shader.TileMode.CLAMP); c.drawRect(0f, 420f, 640f, 640f, p)
+        p.shader = null; p.color = 0xFF3A2160.toInt()
+        c.drawPath(Path().apply { moveTo(306f, 420f); lineTo(334f, 420f); lineTo(520f, 640f); lineTo(120f, 640f); close() }, p)
+        p.color = 0xFFFFD08A.toInt()
+        for (k in 0..3) { val y = 440f + k * k * 18f + k * 12f; c.drawRect(318f - k * 2f, y, 322f + k * 2f, y + 14f + k * 10f, p) }
+        return b
+    }
+
+    private val art by lazy { cover() }
+
+    /** Dane, które w aucie przychodzą z radia i adaptera. */
+    private fun feed() {
+        val o = ObdManager.ObdData(speed = 48, rpm = 1650, coolant = 90, load = 31, mapKpa = 136, voltage = 14.2f, oil = 94)
+        if (ObdManager.data.value != o) ObdManager.data.value = o
+        ObdManager.status.value = ObdManager.Status.CONNECTED
+        val can = mapOf(CanRepository.Field.FUEL to 58.0, CanRepository.Field.RANGE to 540.0, CanRepository.Field.OUTSIDE to 6.0)
+        if (CanRepository.values.value != can) CanRepository.values.value = can
+        Gear.state.value = Gear.State("4", 0, 4, false)
+        val m = MediaRepository.MediaState("Nocna trasa", "Twoja muzyka", art, true, 214_000L, "com.example.muzyka", "Muzyka")
+        if (MediaRepository.state.value != m) MediaRepository.state.value = m
+        if (SpeedLimitRepository.limit.value == null) { SpeedLimitRepository.limit.value = 50; SpeedLimitRepository.estimated.value = false }
+        SpeedLimitRepository.over.value = false
+        Changelog.whatsNew.value = null
+    }
+
+    private fun shot(name: String, wait: Long = 5000) {
+        Thread.sleep(wait)
+        val b = ins.uiAutomation.takeScreenshot()
+        if (b == null) { say("brak obrazu $name"); return }
+        File(out, "$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        say("$name ${b.width}x${b.height}")
+    }
+
+    private fun theme(t: String) = ui { Prefs.uiTheme.value = t }
+    private fun go(s: Screen) = ui { UiState.go(s) }
+
+    private fun demoData() {
+        val day = 86_400_000L; val now = System.currentTimeMillis()
+        fun trip(ago: Double, km: Double, min: Int, max: Int, a: Int, b: Int): TripRepository.Trip {
+            val s = now - (ago * day).toLong()
+            return TripRepository.Trip(s, s + min * 60_000L, km * 1000, min * 60L - 90, max, 90, a, b)
+        }
+        TripRepository.trips.value = listOf(
+            trip(0.12, 18.4, 27, 92, 0, 1), trip(0.45, 6.2, 14, 63, 0, 0), trip(1.1, 41.7, 38, 121, 1, 0), trip(1.4, 42.1, 41, 118, 0, 1),
+            trip(2.2, 9.8, 19, 71, 0, 0), trip(3.1, 126.0, 84, 140, 1, 1), trip(4.3, 12.5, 22, 78, 0, 0), trip(6.2, 33.9, 35, 104, 0, 0),
+        )
+        ServiceRepository.odometerKm.value = 214_380.0; ServiceRepository.odometerSet.value = true
+        FuelRepository.fills.value = listOf(
+            FuelRepository.Fill("a", now - 3 * day, 214_120, 47.2, 311.0, true), FuelRepository.Fill("b", now - 16 * day, 213_350, 48.9, 322.7, true),
+            FuelRepository.Fill("c", now - 30 * day, 212_560, 46.1, 302.4, true), FuelRepository.Fill("d", now - 45 * day, 211_800, 49.5, 327.0, true),
+        )
+        try { FuelRepository.recompute() } catch (_: Exception) {}
+    }
+
+    @Test fun all() {
+        Prefs.init(ctx)
+        Prefs.store?.edit()?.putInt("cl_seen_code", Int.MAX_VALUE)?.putBoolean("tips_on", false)?.putString("ev_on", "0")?.commit()
+        Prefs.profile.value = Profile("Anna", "", "Moje auto", "2.0 TDI", "2018", setupDone = true)
+        Prefs.bootAnim.value = false; Prefs.winter.value = "off"; Prefs.weatherFx.value = false; Prefs.iceWarn.value = false
+        Prefs.themeMode.value = "dark"; Prefs.autoNight.value = false; Prefs.nightNow.value = false
+        Prefs.suggestHome.value = false; Prefs.destSuggest.value = false; Prefs.turboTimer.value = false
+        Prefs.navVoice.value = false; Prefs.mapAdaptive.value = false; Prefs.clusterRes.value = 100
+        Prefs.carBody.value = "kombi"; Prefs.carPaint.value = 0xFF1F4E8C.toInt()
+        Prefs.homeTiles.value = "speed,coolant,boost,range"
+        ctx.startActivity(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        Thread.sleep(8000)
+        ui {
+            ctx.getSystemService(LocationManager::class.java).removeUpdates(LocationRepository)
+            Events.enabledAll.value = false; Guide.tipsOn.value = false; UiState.phase.value = Phase.MAIN
+            demoData()
+        }
+        val t = Thread {
+            var n = 0
+            while (drive) {
+                try { ui { if (n % 4 == 0) LocationRepository.onLocationChanged(fix()); feed() } } catch (e: Throwable) { say("dane: $e") }
+                n++; along += 3.3
+                Thread.sleep(250)
+            }
+        }
+        t.start()
+        shot("00-start", 25_000)
+
+        for (l in listOf("pl", "en")) {
+            ui { Lang.set(ctx, l) }
+            theme("classic"); go(Screen.HOME); shot("$l-home-classic", 9000)
+            along = 60.0
+            ui { RouteRepository.planTo(RouteRepository.Place("Saska Kępa", "Warszawa", 52.23420, 21.05560)) }
+            go(Screen.NAV); shot("$l-plan", 14_000)
+            say("plan: " + RouteRepository.plan.value?.let { "${it.alternatives.size} ${it.error}" })
+            ui { RouteRepository.start(ctx) }
+            RouteRepository.route.value?.let { r -> line = r.points.map { it.latitude to it.longitude }; along = 40.0 }
+            shot("$l-nav", 12_000)
+            go(Screen.HOME); shot("$l-home-nav", 9000)
+            for (th in listOf("fullmap", "vw", "sport", "minimal", "miami", "retro")) { theme(th); shot("$l-home-$th", 10_000) }
+            theme("classic")
+            ui { Prefs.clusterView.value = "classic"; UiState.mapFull.value = true }; shot("$l-cluster", 12_000)
+            shot("$l-cluster2", 5000)
+            ui { UiState.mapFull.value = false }
+            for (s in listOf(Screen.VEHICLE, Screen.TRIPS, Screen.FUEL, Screen.PRICES, Screen.WEATHER, Screen.MUSIC, Screen.SERVICE, Screen.APPS)) {
+                go(s); shot("$l-${s.name.lowercase()}", 6000)
+            }
+            ui { UiState.openSettings("look") }; shot("$l-look", 5000)
+            ui { RouteRepository.stop() }
+            line = listOf(52.22535 to 20.99100, 52.22873 to 21.00340)
+        }
+        drive = false
+        say("koniec")
+    }
+}

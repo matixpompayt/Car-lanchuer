@@ -15,6 +15,8 @@ val betaVersion = (project.findProperty("betaVersion") as String?) ?: stableVers
 
 // Wersja do Google Play: ./gradlew bundleRelease -Pplay (workflow „Google Play”)
 val play = project.hasProperty("play")
+// zrzuty do sklepu z emulatora: ./gradlew assembleDebug assembleDebugAndroidTest -Pplay -Pemu
+val emu = project.hasProperty("emu")
 
 android {
     namespace = "pl.mati.carlauncher"
@@ -29,7 +31,8 @@ android {
         versionCode = (if (play) 200_000 else 100_000) + buildNumber
         versionName = if (beta) "$betaVersion-beta.${buildNumber - betaBase}" else stableVersion
         // tylko ARM (radio i telefony) – mniejszy plik aktualizacji
-        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+        ndk { abiFilters += if (emu) listOf("x86_64") else listOf("arm64-v8a", "armeabi-v7a") }
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "UPDATE_REPO", "\"matixpompayt/Car-lanchuer\"")
         buildConfigField("boolean", "BETA", beta.toString())
         buildConfigField("boolean", "PLAY", play.toString())
@@ -58,7 +61,7 @@ android {
 
     // aktualizator i sklep z aplikacjami są tylko w wersji z GitHuba
     sourceSets.getByName("main").java.srcDir(if (play) "src/play/java" else "src/github/java")
-    if (play) sourceSets.getByName("release").manifest.srcFile("src/play/AndroidManifest.xml")
+    if (play) sourceSets.getByName(if (emu) "debug" else "release").manifest.srcFile("src/play/AndroidManifest.xml")
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -111,4 +114,12 @@ if (project.hasProperty("screens")) {
     apply(plugin = "app.cash.paparazzi")
     android.sourceSets.getByName("test").java.srcDir("src/screens/java")
     dependencies { add("testImplementation", "junit:junit:4.13.2") }
+}
+
+if (emu) {
+    android.sourceSets.getByName("androidTest").java.srcDir("src/emu/java")
+    dependencies {
+        add("androidTestImplementation", "androidx.test:runner:1.5.2")
+        add("androidTestImplementation", "junit:junit:4.13.2")
+    }
 }
