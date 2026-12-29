@@ -53,12 +53,15 @@ jobs:
           export PATH=$ANDROID_HOME/platform-tools:$PATH
           adb install -g -r $(find app/build/outputs/apk/debug -name "*.apk")
           adb install -g -r $(find app/build/outputs/apk/androidTest -name "*.apk")
-          adb logcat -c; adb logcat -G 16M
+          adb logcat -G 16M; adb logcat -c
           timeout 1500 adb shell am instrument -w com.caros.launcher.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/ins.txt || true
           mkdir -p /tmp/shots; adb logcat -d > /tmp/log.txt
           grep -E "SHOTS|FATAL|AndroidRuntime" /tmp/log.txt | tail -120
           grep -A40 "FATAL EXCEPTION" /tmp/log.txt | head -80 > /tmp/shots/crash.txt || true
           grep "SHOTS" /tmp/log.txt > /tmp/shots/shots.txt || true; cat /tmp/ins.txt >> /tmp/shots/shots.txt
+          P=$(grep -m1 -oE "Start proc [0-9]+:com.caros.launcher" /tmp/log.txt | grep -oE "[0-9]+" | head -1)
+          grep -nE " $P |Fatal signal|DEBUG  *:|lowmemory|has died|Killing" /tmp/log.txt | tail -900 > /tmp/shots/app.txt || true
+          adb shell cat /data/data/com.caros.launcher/files/last_crash.txt > /tmp/shots/last_crash.txt 2>/dev/null || true
           adb pull /sdcard/Android/data/com.caros.launcher/files/shots/. /tmp/shots/ || true
           ls -la /tmp/shots
       - name: Na gałąź screens-store
