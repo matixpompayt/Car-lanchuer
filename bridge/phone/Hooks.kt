@@ -41,7 +41,7 @@ object Hooks {
 
     /** Ta sama ścieżka, co po zeskanowaniu kodu QR aparatem. */
     fun pair(ctx: Context, text: String) {
-        val a = Screens.mine().filterIsInstance<MainActivity>().firstOrNull()
+        val a = Screens.main as? MainActivity
         try {
             MainActivity::class.java.getDeclaredMethod("onScanned", String::class.java).apply { isAccessible = true }.invoke(a!!, text)
         } catch (_: Exception) {

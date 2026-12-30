@@ -40,6 +40,7 @@ static class Program
             Console.WriteLine(e.Run(e.EmuExe, "-version", 60));
             Console.WriteLine(e.Run(e.EmuExe, "-list-avds", 60));
             Console.WriteLine("ACCEL: " + e.Run(e.EmuExe, "-accel-check", 60));
+            if (File.Exists(Path.Combine(e.Apps, "wersja.txt"))) { e.Gpu = "swiftshader_indirect"; e.Start(); Console.WriteLine("URUCHOMIONY"); Thread.Sleep(100000); e.Shot("out\\pc-emulator.png"); e.Stop(); }
             return 0;
         }
         catch (Exception x) { Console.WriteLine("BŁĄD " + x); return 1; }
@@ -59,6 +60,7 @@ class Core
     string Adb { get { return Path.Combine(Sdk, "platform-tools", "adb.exe"); } }
     string Image { get { return Path.Combine(Sdk, "system-images", "android-31", "google_apis", "x86_64"); } }
     public Process Emu;
+    public string Gpu = "host";
 
     public Core(Action<string, int> say)
     {
@@ -282,7 +284,7 @@ class Core
         say("Uruchamiam Androida (pierwszy raz trwa kilka minut)", -1);
         Run(Adb, "start-server", 30);
         var log = new StreamWriter(Path.Combine(Dir, "emulator.log"), false) { AutoFlush = true };
-        Emu = new Process { StartInfo = Info(EmuExe, "-avd caros -port " + Port + " -gpu host -no-boot-anim -no-metrics"), EnableRaisingEvents = true };
+        Emu = new Process { StartInfo = Info(EmuExe, "-avd caros -port " + Port + " -gpu " + Gpu + " -no-boot-anim -no-metrics"), EnableRaisingEvents = true };
         DataReceivedEventHandler h = delegate(object s, DataReceivedEventArgs e) { if (e.Data != null) lock (log) { try { log.WriteLine(e.Data); } catch { } } };
         Emu.OutputDataReceived += h; Emu.ErrorDataReceived += h;
         Emu.Start(); Emu.BeginOutputReadLine(); Emu.BeginErrorReadLine();
@@ -312,8 +314,15 @@ class Core
 
     public void Open()
     {
-        A("shell am start -n pl.mati.caros.emulator/.MainActivity --ez pc true");
+        A("shell am start -n pl.mati.caros.emulator/.MainActivity --ez pc true" + (Gpu == "host" ? "" : " --ez auto true"));
         say("Działa. Emulator jest w osobnym oknie", 100);
+    }
+
+    // zrzut całego ekranu Androida (próba na GitHubie)
+    public void Shot(string file)
+    {
+        A("shell screencap -p /data/local/tmp/s.png"); Console.WriteLine(A("pull /data/local/tmp/s.png \"" + Path.GetFullPath(file) + "\""));
+        Console.WriteLine(A("shell pidof pl.mati.carlauncher.emu pl.mati.carosconnect.emu pl.mati.caros.emulator"));
     }
 
     public void Stop()

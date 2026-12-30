@@ -64,10 +64,13 @@ jobs:
         with: { name: "apk-${{ matrix.abi }}", path: out }
 
   pc:
+    needs: apk
     runs-on: windows-latest
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apk-x86_64, path: apk }
       - name: Program na Windows
         shell: pwsh
         run: |
@@ -82,12 +85,21 @@ jobs:
           $s = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $b = New-Object System.Drawing.Bitmap $s.Width, $s.Height
           [System.Drawing.Graphics]::FromImage($b).CopyFromScreen(0, 0, 0, 0, $b.Size); $b.Save("$pwd\out\okno.png")
           Stop-Process $p -ErrorAction SilentlyContinue
+          Copy-Item apk\wersje.txt out
+          $a = "$env:LOCALAPPDATA\CarOsEmulator\apps"; mkdir -Force $a | Out-Null; Copy-Item apk\apps\*.apk $a; Set-Content "$a\wersja.txt" "99999"
           # prawdziwe pobranie silnika i systemu, rozpakowanie i konfiguracja
           .\test.exe --test | Tee-Object out\proba-pc.txt
           if ($LASTEXITCODE) { exit 1 }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: pc, path: out }
+      - name: Zrzuty na gałąź
+        if: always()
+        shell: bash
+        run: |
+          mkdir o; cd o; git init -q; git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          cp ../out/*.png ../out/*.txt . || true; cp "$LOCALAPPDATA/CarOsEmulator/emulator.log" . || true; git add -A; git commit -qm "PC ${GITHUB_SHA::7}" --allow-empty
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:emulator-app-proba-pc
 
   proba:
     needs: apk

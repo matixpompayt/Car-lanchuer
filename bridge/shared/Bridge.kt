@@ -1,7 +1,6 @@
 package pl.mati.emu
 
 import android.app.Activity
-import android.app.ActivityOptions
 import android.app.Application
 import android.app.Service
 import android.content.ContentProvider
@@ -55,17 +54,73 @@ class EmuInit : ContentProvider() {
     override fun update(u: Uri, v: ContentValues?, s: String?, a: Array<String>?) = 0
 }
 
+/**
+ * Ekran emulatora. Android nie pozwala zwykłej aplikacji otworzyć ekranu (Activity) na własnym wyświetlaczu wirtualnym,
+ * więc MainActivity działa jako osadzona (ActivityGroup), a jej okno jest dodane wprost do tego wyświetlacza.
+ */
+@Suppress("DEPRECATION")
 object Screens : Application.ActivityLifecycleCallbacks {
-    val all = ArrayList<Activity>()
     @Volatile var display: VirtualDisplay? = null
+    var group: StartActivity? = null
+    var main: Activity? = null
+    private var root: View? = null
     val displayId: Int get() = display?.display?.displayId ?: -1
+    val running get() = main != null && root != null
 
-    @Suppress("DEPRECATION")
-    fun idOf(a: Activity): Int = a.windowManager.defaultDisplay.displayId
-    fun mine() = all.filter { idOf(it) == displayId }
+    /** Kontekst wyświetlacza emulatora: rozmiar i gęstość radia albo telefonu, nie prawdziwego ekranu. */
+    @JvmStatic fun wrap(base: Context): Context {
+        val d = display?.display ?: return base
+        val m = android.util.DisplayMetrics().also { d.getRealMetrics(it) }
+        val c = android.content.res.Configuration(base.resources.configuration)
+        c.densityDpi = m.densityDpi
+        c.screenWidthDp = (m.widthPixels / m.density).toInt(); c.screenHeightDp = (m.heightPixels / m.density).toInt()
+        c.smallestScreenWidthDp = minOf(c.screenWidthDp, c.screenHeightDp)
+        c.orientation = if (m.widthPixels > m.heightPixels) 2 else 1
+        c.screenLayout = 0; c.fontScale = 1f
+        return base.createDisplayContext(d).createConfigurationContext(c)
+    }
 
-    override fun onActivityCreated(a: Activity, b: Bundle?) { if (a !is StartActivity) all += a }
-    override fun onActivityDestroyed(a: Activity) { all -= a }
+    private fun wm(ctx: Context): WindowManager? = display?.display?.let { ctx.applicationContext.createDisplayContext(it).getSystemService(WindowManager::class.java) }
+    @JvmStatic fun service(ctx: Context, name: String): Any? = if (name == Context.WINDOW_SERVICE) wm(ctx) else null
+
+    /** Okna dialogowe (Compose) też trafiają na wyświetlacz emulatora. Wywołanie dokłada budowanie. */
+    @JvmStatic fun dialog(d: android.app.Dialog) { if (display != null) d.window?.setType(TYPE_PRIVATE_PRESENTATION) }
+    const val TYPE_PRIVATE_PRESENTATION = 2030
+
+    fun open(g: StartActivity) {
+        close()
+        group = g
+        val w = g.localActivityManager.startActivity("main", Intent(g, Hooks.main).setAction(Intent.ACTION_MAIN))
+        val a = g.localActivityManager.getActivity("main") ?: throw IllegalStateException("Aplikacja się nie otworzyła")
+        main = a
+        val v = w.decorView
+        val p = WindowManager.LayoutParams()
+        p.copyFrom(w.attributes)
+        p.type = TYPE_PRIVATE_PRESENTATION; p.token = null
+        p.width = WindowManager.LayoutParams.MATCH_PARENT; p.height = WindowManager.LayoutParams.MATCH_PARENT
+        p.flags = p.flags or WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS
+        v.visibility = View.VISIBLE
+        wm(g)!!.addView(v, p)
+        root = v
+    }
+
+    fun close() {
+        val v = root; val g = group
+        root = null; main = null; group = null
+        try { g?.localActivityManager?.destroyActivity("main", true) } catch (_: Exception) {}
+        if (v != null) try { wm(v.context)?.removeViewImmediate(v) } catch (_: Exception) {}
+        try { g?.finishAndRemoveTask() } catch (_: Exception) {}
+    }
+
+    /** Powrót do emulatora z innego ekranu (zgoda, aparat, ustawienia): aplikacja odświeża się jak zwykle. */
+    fun resume() {
+        val m = group?.localActivityManager ?: return
+        try { m.dispatchPause(false); m.dispatchResume() } catch (_: Exception) {}
+    }
+
+    override fun onActivityCreated(a: Activity, b: Bundle?) {}
+    override fun onActivityDestroyed(a: Activity) { if (a === main) { main = null } }
     override fun onActivityStarted(a: Activity) {}
     override fun onActivityResumed(a: Activity) {}
     override fun onActivityPaused(a: Activity) {}
@@ -73,45 +128,53 @@ object Screens : Application.ActivityLifecycleCallbacks {
     override fun onActivitySaveInstanceState(a: Activity, b: Bundle) {}
 }
 
-/** Pyta o zgody na ekranie telefonu, a potem otwiera aplikację na ekranie emulatora. */
-class StartActivity : Activity() {
+/** Pyta o zgody na ekranie telefonu, otwiera aplikację na ekranie emulatora i chowa się pod nim. */
+@Suppress("DEPRECATION")
+class StartActivity : android.app.ActivityGroup(true) {
+    private val h = Handler(Looper.getMainLooper())
+
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
+        // po odtworzeniu przez system emulator sam uruchomi aplikację od nowa
+        if (b != null) { finish(); return }
         val miss = Hooks.permissions().filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
-        if (miss.isEmpty() || b != null) go() else requestPermissions(miss.toTypedArray(), 1)
+        if (miss.isEmpty()) h.post { go() } else requestPermissions(miss.toTypedArray(), 1)
     }
 
-    override fun onRequestPermissionsResult(c: Int, p: Array<out String>, r: IntArray) = go()
+    override fun onRequestPermissionsResult(c: Int, p: Array<out String>, r: IntArray) { h.post { go() } }
 
     private var gone = false
     private fun go() {
-        if (gone) return
+        if (gone || isFinishing) return
         gone = true
-        val id = Screens.displayId
-        if (id > 0) {
+        if (Screens.displayId > 0) {
             try {
-                startActivity(
-                    Intent(this, Hooks.main).setAction(Intent.ACTION_MAIN).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                    ActivityOptions.makeBasic().setLaunchDisplayId(id).toBundle(),
-                )
-            } catch (e: Exception) {
+                Screens.open(this)
+                BridgeService.startError = null
+            } catch (e: Throwable) {
                 BridgeService.startError = e.toString()
                 android.util.Log.e("EMU", "start", e)
+                Screens.close(); return
             }
-        } else BridgeService.startError = "Brak ekranu emulatora"
-        finish()
+            moveTaskToBack(true)
+        } else { BridgeService.startError = "Brak ekranu emulatora"; finish() }
     }
+
+    // ta aktywność jest schowana, ale aplikacja w środku ma działać dalej
+    override fun onPause() { super.onPause(); awake() }
+    override fun onStop() { super.onStop(); awake() }
+    private fun awake() { h.post { if (Screens.group === this) try { localActivityManager.dispatchResume() } catch (_: Exception) {} } }
+    override fun onDestroy() { if (Screens.group === this) Screens.close(); super.onDestroy() }
 }
 
 class BridgeService : Service() {
     companion object {
         const val ATTACH = 1; const val DETACH = 2; const val TOUCH = 3; const val KEY = 4; const val TEXT = 5
-        const val STATE = 6; const val STOP = 7; const val WIPE = 8; const val PAIR = 9; const val PAYLOAD = 10; const val ROUTE = 11; const val POWER = 12
+        const val STATE = 6; const val STOP = 7; const val WIPE = 8; const val PAIR = 9; const val PAYLOAD = 10; const val ROUTE = 11; const val POWER = 12; const val RESUME = 13
         const val INFO = 100; const val READY = 101
         var startError: String? = null
     }
 
-    private val main = Handler(Looper.getMainLooper())
     private val messenger = Messenger(object : Handler(Looper.getMainLooper()) {
         override fun handleMessage(m: Message) {
             try { handle(m) } catch (e: Exception) { android.util.Log.e("EMU", "msg ${m.what}", e) }
@@ -123,10 +186,8 @@ class BridgeService : Service() {
     override fun onUnbind(i: Intent?): Boolean { shutdown(); return false }
 
     private fun shutdown() {
-        Screens.all.toList().forEach { try { it.finishAndRemoveTask() } catch (_: Exception) {} }
-        val d = Screens.display
-        // najpierw zamknięcie ekranów, żeby system nie przeniósł aplikacji na ekran telefonu
-        main.postDelayed({ if (Screens.display === d) { d?.release(); Screens.display = null } }, 700)
+        Screens.close()
+        Screens.display?.release(); Screens.display = null
     }
 
     private fun reply(m: Message, what: Int, b: Bundle) {
@@ -146,11 +207,14 @@ class BridgeService : Service() {
                     startError = null
                     Screens.display = getSystemService(DisplayManager::class.java).createVirtualDisplay("caros-emu", w, h, dpi, s, 0)
                 } else {
-                    d.surface = null
-                    d.resize(w, h, dpi)
+                    val m = android.util.DisplayMetrics().also { d.display.getRealMetrics(it) }
+                    if (m.widthPixels != w || m.heightPixels != h || m.densityDpi != dpi) {
+                        // inna rozdzielczość: aplikacja startuje na niej od nowa
+                        Screens.close(); d.surface = null; d.resize(w, h, dpi)
+                    }
                     d.surface = s
                 }
-                reply(m, READY, Bundle().apply { putBoolean("running", Screens.mine().isNotEmpty()) })
+                reply(m, READY, Bundle().apply { putBoolean("running", Screens.running) })
             }
             DETACH -> Screens.display?.surface = null
             TOUCH -> touch(b)
@@ -169,6 +233,7 @@ class BridgeService : Service() {
             PAIR -> Hooks.pair(this, b.getString("text").orEmpty())
             PAYLOAD -> reply(m, PAYLOAD, Bundle().apply { putString("text", Hooks.payload()) })
             ROUTE -> reply(m, ROUTE, Bundle().apply { putDoubleArray("pts", Hooks.route()) })
+            RESUME -> Screens.resume()
             POWER -> Hooks.power(this, b.getBoolean("on"))
         }
     }
@@ -183,14 +248,13 @@ class BridgeService : Service() {
                 time = System.currentTimeMillis(); elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
             })
         }
-        if (Screens.mine().isNotEmpty()) Hooks.apply(this, b)
+        if (Screens.running) Hooks.apply(this, b)
     }
 
     private fun info() = Bundle().apply {
         val pi = packageManager.getPackageInfo(packageName, 0)
         putString("version", pi.versionName)
-        putBoolean("running", Screens.mine().isNotEmpty())
-        putBoolean("elsewhere", Screens.all.any { Screens.idOf(it) != Screens.displayId })
+        putBoolean("running", Screens.running)
         putString("status", Hooks.status())
         startError?.let { putString("error", it) }
         val f = File(filesDir, "emu_crash.txt")
@@ -201,7 +265,7 @@ class BridgeService : Service() {
 
     private fun roots(): List<View> {
         val id = Screens.displayId
-        if (Build.VERSION.SDK_INT < 29) return Screens.mine().map { it.window.decorView }
+        if (Build.VERSION.SDK_INT < 29) return emptyList()
         return WindowInspector.getGlobalWindowViews().filter { it.isAttachedToWindow && it.visibility == View.VISIBLE && it.display?.displayId == id }
     }
 

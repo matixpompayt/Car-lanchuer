@@ -31,6 +31,57 @@ sub("app/build.gradle.kts", [
      'if (System.getenv("EMU_ABI") == "x86_64") "org.maplibre.gl:android-sdk-vulkan:" + project.property("maplibrePlay") else "org.maplibre.gl:android-sdk:11.5.2"', 1),
 ])
 
+# okna dialogowe Compose na wyświetlaczu emulatora: DialogWrapper dostaje własne show()
+g = repo / "app/build.gradle.kts"
+t = g.read_text()
+g.write_text("""import com.android.build.api.instrumentation.AsmClassVisitorFactory
+import com.android.build.api.instrumentation.ClassContext
+import com.android.build.api.instrumentation.ClassData
+import com.android.build.api.instrumentation.FramesComputationMode
+import com.android.build.api.instrumentation.InstrumentationParameters
+import com.android.build.api.instrumentation.InstrumentationScope
+import org.objectweb.asm.ClassVisitor
+import org.objectweb.asm.Opcodes
+
+""" + t + """
+
+abstract class EmuDialogs : AsmClassVisitorFactory<InstrumentationParameters.None> {
+    override fun isInstrumentable(c: ClassData) = c.className in listOf("androidx.compose.ui.window.DialogWrapper", "androidx.compose.material3.ModalBottomSheetDialogWrapper")
+    override fun createClassVisitor(c: ClassContext, next: ClassVisitor): ClassVisitor = object : ClassVisitor(Opcodes.ASM9, next) {
+        private var sup = "androidx/activity/ComponentDialog"
+        override fun visit(v: Int, a: Int, n: String, s: String?, p: String, i: Array<out String>?) { sup = p; super.visit(v, a, n, s, p, i) }
+        override fun visitEnd() {
+            val m = super.visitMethod(Opcodes.ACC_PUBLIC, "show", "()V", null, null)
+            m.visitCode()
+            m.visitVarInsn(Opcodes.ALOAD, 0)
+            m.visitMethodInsn(Opcodes.INVOKESTATIC, "pl/mati/emu/Screens", "dialog", "(Landroid/app/Dialog;)V", false)
+            m.visitVarInsn(Opcodes.ALOAD, 0)
+            m.visitMethodInsn(Opcodes.INVOKESPECIAL, sup, "show", "()V", false)
+            m.visitInsn(Opcodes.RETURN)
+            m.visitMaxs(1, 1)
+            m.visitEnd()
+            super.visitEnd()
+        }
+    }
+}
+
+androidComponents {
+    onVariants { v ->
+        v.instrumentation.transformClassesWith(EmuDialogs::class.java, InstrumentationScope.ALL) {}
+        v.instrumentation.setAsmFramesComputationMode(FramesComputationMode.COPY_FRAMES)
+    }
+}
+""")
+
+# MainActivity: rozmiar i okna z wyświetlacza emulatora
+ma = repo / src / "MainActivity.kt"
+t = ma.read_text()
+h = re.search(r"\nclass MainActivity : ComponentActivity\(\)[^{]*\{\n", t)
+if not h: sys.exit("::error::MainActivity")
+ma.write_text(t[:h.end()] + """    override fun attachBaseContext(b: android.content.Context) = super.attachBaseContext(pl.mati.emu.Screens.wrap(b))
+    override fun getSystemService(name: String): Any? = pl.mati.emu.Screens.service(applicationContext ?: this, name) ?: super.getSystemService(name)
+""" + t[h.end():])
+
 parts = """
         <activity
             android:name="pl.mati.emu.StartActivity"

@@ -144,7 +144,7 @@ class MainActivity : ComponentActivity() {
 
     fun share(text: String) = startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Wyślij opis awarii"))
 
-    override fun onResume() { super.onResume(); Setup.tick++ }
+    override fun onResume() { super.onResume(); Setup.tick++; listOf(radio, phone).forEach { if (it.running) it.send(13) } }
 
     override fun onDestroy() { radio.stop(); phone.stop(); super.onDestroy() }
 

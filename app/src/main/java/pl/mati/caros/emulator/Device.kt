@@ -53,7 +53,7 @@ class Device(private val act: Activity, val title: String, val pkg: String, w0: 
                     if (running && !r) status = "aplikacja zamknięta"
                     running = r
                     val err = b.getString("error")
-                    if (r) status = b.getString("status").orEmpty() else if (err != null) status = err else if (b.getBoolean("elsewhere")) status = "otwarta poza emulatorem"
+                    if (r) status = b.getString("status").orEmpty() else if (err != null) status = err
                 }
                 10 -> onPayload?.invoke(b.getString("text").orEmpty())
                 11 -> onRoute?.invoke(b.getDoubleArray("pts") ?: DoubleArray(0))
