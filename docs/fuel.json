@@ -468,7 +468,7 @@
    "pb95": 5.92,
    "pb98": 6.55,
    "on": 6.91,
-   "eli": "gov:maksymalna-cena-detaliczna-paliw-obowiazujaca-30-grudnia-2026-r",
+   "eli": "MP/2026/1265",
    "published": "2026-12-29",
    "from": "2026-12-30"
   }
@@ -723,9 +723,14 @@
    "date": "2026-12-29",
    "price": 3.92,
    "src": "www.autocentrum.pl"
+  },
+  {
+   "date": "2026-12-30",
+   "price": 3.92,
+   "src": "www.autocentrum.pl"
   }
  ],
  "source": "Ceny maksymalne: obwieszczenia Ministra Energii (Monitor Polski). LPG: średnia detaliczna z serwisów cenowych.",
- "updated": "2026-12-29T14:54:48+00:00",
+ "updated": "2026-12-30T14:08:40+00:00",
  "v": 2
 }
