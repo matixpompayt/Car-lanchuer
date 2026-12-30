@@ -1,0 +1,56 @@
+package pl.mati.emu
+
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.os.Bundle
+import pl.mati.carlauncher.MainActivity
+import pl.mati.carlauncher.data.AutostartManager
+import pl.mati.carlauncher.data.CanRepository
+import pl.mati.carlauncher.data.ConnectRepository
+import pl.mati.carlauncher.data.ObdManager
+import pl.mati.carlauncher.data.Prefs
+import pl.mati.carlauncher.data.RouteRepository
+
+/** CAR OS (radio): OBD przez TCP do emulatora, dane z CAN, kod parowania. */
+object Hooks {
+    val main = MainActivity::class.java
+    private const val ELM = "tcp:127.0.0.1:35000"
+
+    fun permissions(): List<String> = listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION) +
+        if (Build.VERSION.SDK_INT >= 31) listOf(Manifest.permission.BLUETOOTH_CONNECT) else emptyList()
+
+    @Suppress("UNUSED_PARAMETER")
+    fun apply(ctx: Context, b: Bundle) {
+        if (Prefs.store == null) return
+        val on = b.getBoolean("obd")
+        if (on) {
+            if (Prefs.obdMac.value != ELM) Prefs.setObdMac(ELM)
+            if (ObdManager.status.value == ObdManager.Status.OFF) ObdManager.start(ELM)
+        } else if (ObdManager.status.value != ObdManager.Status.OFF) ObdManager.stop()
+        CanRepository.values.value = CanRepository.values.value +
+            mapOf(CanRepository.Field.FUEL to b.getDouble("fuel"), CanRepository.Field.OUTSIDE to b.getDouble("outside"))
+    }
+
+    /** Zapłon: to samo, co radio dostaje przy włączeniu i zgaszeniu ekranu. */
+    fun power(ctx: Context, on: Boolean) =
+        AutostartManager.screenReceiver.onReceive(ctx, Intent(if (on) Intent.ACTION_SCREEN_ON else Intent.ACTION_SCREEN_OFF))
+
+    fun payload(): String = ConnectRepository.payload()
+    @Suppress("UNUSED_PARAMETER") fun pair(ctx: Context, text: String) {}
+
+    fun route(): DoubleArray {
+        val p = RouteRepository.route.value?.points ?: return DoubleArray(0)
+        val step = maxOf(1, p.size / 6000)
+        val q = p.filterIndexed { i, _ -> i % step == 0 || i == p.lastIndex }
+        return DoubleArray(q.size * 2) { if (it % 2 == 0) q[it / 2].latitude else q[it / 2].longitude }
+    }
+
+    fun status(): String = when (ObdManager.status.value) {
+        ObdManager.Status.CONNECTED -> "OBD połączone"
+        ObdManager.Status.CONNECTING -> "OBD: łączenie"
+        ObdManager.Status.ERROR -> "OBD: " + (ObdManager.message.value ?: "błąd")
+        else -> "OBD wyłączone"
+    }
+}

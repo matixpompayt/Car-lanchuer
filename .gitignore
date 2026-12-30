@@ -1,0 +1,8 @@
+.gradle/
+build/
+local.properties
+/car/
+/connect/
+/out/
+app/src/main/assets/
+*.jks
