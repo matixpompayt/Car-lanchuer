@@ -82,6 +82,7 @@ class MainActivity : ComponentActivity() {
                 if (driving && !engine.driving) { driving = false; say("Koniec trasy") }
                 fuel = engine.fuel.toFloat()
                 line = "%d km/h   %d obr   bieg %s   %d °C   olej %d °C   %.1f V".format(engine.speed.toInt(), engine.rpm.toInt(), if (engine.gear == 0) "N" else engine.gear, engine.coolant.toInt(), engine.oil.toInt(), engine.volt)
+                radio.fixSize(); phone.fixSize()
                 delay(1000)
             }
         }

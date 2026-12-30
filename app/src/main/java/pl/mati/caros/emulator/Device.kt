@@ -35,11 +35,11 @@ class Device(private val act: Activity, val title: String, val pkg: String, w0: 
     var onPayload: ((String) -> Unit)? = null
     var onRoute: ((DoubleArray) -> Unit)? = null
 
+    private val main = Handler(Looper.getMainLooper())
     private var srv: Messenger? = null
     private var bound = false
     private var surface: Surface? = null
     private var launched = 0L
-    private val main = Handler(Looper.getMainLooper())
 
     private val inbox = Messenger(object : Handler(Looper.getMainLooper()) {
         override fun handleMessage(m: Message) {
@@ -72,7 +72,7 @@ class Device(private val act: Activity, val title: String, val pkg: String, w0: 
 
     val view: TextureView = object : TextureView(act), TextureView.SurfaceTextureListener {
         init { surfaceTextureListener = this; isOpaque = true; isClickable = true }
-        override fun onSurfaceTextureAvailable(t: SurfaceTexture, x: Int, y: Int) { t.setDefaultBufferSize(this@Device.w, this@Device.h); surface = Surface(t); attach() }
+        override fun onSurfaceTextureAvailable(t: SurfaceTexture, x: Int, y: Int) { t.setDefaultBufferSize(this@Device.w, this@Device.h); surface = Surface(t); attach(); main.postDelayed({ fixSize() }, 60); main.postDelayed({ fixSize() }, 400) }
         override fun onSurfaceTextureSizeChanged(t: SurfaceTexture, x: Int, y: Int) { t.setDefaultBufferSize(this@Device.w, this@Device.h) }
         override fun onSurfaceTextureDestroyed(t: SurfaceTexture): Boolean { surface = null; send(2); return true }
         override fun onSurfaceTextureUpdated(t: SurfaceTexture) {}
@@ -90,6 +90,9 @@ class Device(private val act: Activity, val title: String, val pkg: String, w0: 
             return true
         }
     }
+
+    /** TextureView po powrocie z tła sam przestawia bufor na rozmiar widoku, a obraz ma mieć rozmiar ekranu radia / telefonu. */
+    fun fixSize() { view.surfaceTexture?.setDefaultBufferSize(w, h) }
 
     private fun attach() {
         val s = surface ?: return

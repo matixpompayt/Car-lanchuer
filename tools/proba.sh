@@ -27,18 +27,19 @@ sleep 28; cap 01-start
 t 540 800; t 1313 1000 4; cap 02-dotyk
 sleep 38; cap 03-po-parowaniu
 sleep 30; cap 04-jazda
-t 100 30; cap 05-radio-duze
-t 173 30 5; cap 06-telefon-duzy
-t 36 30 4
-# telefon: zakładki (dolny pasek), radio: dolny/boczny pasek
-t 1240 1035 5; cap 07-telefon-zakladka
-t 1465 1035 5; cap 08-telefon-ustawienia
-t 45 600 6; cap 09-radio-menu
-t 45 480 6; cap 10-radio-menu2
-adb shell input swipe 1730 900 1730 300 400; sleep 2; cap 11-sterowanie
-adb shell input swipe 1730 900 1730 200 400; sleep 2; cap 12-sterowanie2
-adb shell input keyevent KEYCODE_HOME; sleep 5; cap 13-pulpit
-adb shell am start -n pl.mati.caros.emulator/.MainActivity; sleep 6; cap 14-powrot
+# telefon: przywitanie do końca, potem zakładki
+for i in 1 2 3 4 5 6 7; do t 1306 1017 3; done; cap 05-telefon-start
+t 1250 1030 5; cap 06-telefon-auto
+t 1360 1030 5; cap 07-telefon-trasy
+t 1470 1030 5; cap 08-telefon-ustawienia
+# radio: ekrany z bocznego paska (za każdym razem znika i wraca mapa)
+k=9; for y in 369 432 494 557 686 812 307; do t 48 $y 6; cap $(printf %02d $k)-radio-$y; k=$((k+1)); done
+for i in 1 2 3 4 5; do t 48 432 2; t 48 307 3; done; cap 16-po-przelaczaniu
+t 300 795 5; cap 17-radio-szukaj
+adb shell input text Krakow; sleep 6; cap 18-radio-tekst
+adb shell input keyevent KEYCODE_HOME; sleep 5
+adb shell am start -n pl.mati.caros.emulator/.MainActivity; sleep 6; cap 19-powrot
+t 100 24 5; cap 20-radio-duze
 adb shell dumpsys activity activities | grep -E "Display #|\* Hist|mResumed" > $S/ekrany.txt
 adb logcat -d > /tmp/log.txt
 grep -A45 "FATAL EXCEPTION" /tmp/log.txt | head -250 > $S/crash.txt

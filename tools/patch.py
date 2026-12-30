@@ -28,7 +28,7 @@ sub("app/build.gradle.kts", [
     ('listOf("arm64-v8a", "armeabi-v7a")', 'listOf(System.getenv("EMU_ABI"))', 1),
     # na komputerze mapa przez Vulkan: sterownik OpenGL emulatora wysypuje się przy rysowaniu mapy
     ('(if (emu) "org.maplibre.gl:android-sdk-vulkan:" else "org.maplibre.gl:android-sdk:") + if (play) project.property("maplibrePlay") else "11.5.2"',
-     'if (System.getenv("EMU_ABI") == "x86_64") "org.maplibre.gl:android-sdk-vulkan:" + project.property("maplibrePlay") else "org.maplibre.gl:android-sdk:11.5.2"', 1),
+     'if (System.getenv("EMU_ABI") == "x86_64") "org.maplibre.gl:android-sdk-vulkan:11.13.5" else "org.maplibre.gl:android-sdk:11.5.2"', 1),
 ])
 
 # okna dialogowe Compose na wyświetlaczu emulatora: DialogWrapper dostaje własne show()

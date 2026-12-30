@@ -44,9 +44,30 @@ class EmuInit : ContentProvider() {
             try { file.writeText("Wątek: ${t.name}\n" + android.util.Log.getStackTraceString(e)) } catch (_: Throwable) {}
             prev?.uncaughtException(t, e)
         }
+        if (Build.VERSION.SDK_INT >= 30) Thread { nativeCrash(ctx, file) }.start()
         (ctx.applicationContext as? Application)?.registerActivityLifecycleCallbacks(Screens)
         return true
     }
+    /** Awaria w bibliotece natywnej (np. mapa) albo zawieszenie: opis od systemu, bo zwykły dziennik ich nie łapie. */
+    @androidx.annotation.RequiresApi(30)
+    private fun nativeCrash(ctx: Context, file: File) {
+        try {
+            val e = ctx.getSystemService(android.app.ActivityManager::class.java).getHistoricalProcessExitReasons(ctx.packageName, 0, 1).firstOrNull() ?: return
+            val seen = File(ctx.filesDir, "emu_exit.txt")
+            if (seen.exists() && seen.readText() == e.timestamp.toString()) return
+            seen.writeText(e.timestamp.toString())
+            val what = when (e.reason) {
+                android.app.ApplicationExitInfo.REASON_CRASH_NATIVE -> "Awaria w bibliotece natywnej"
+                android.app.ApplicationExitInfo.REASON_ANR -> "Aplikacja się zawiesiła"
+                android.app.ApplicationExitInfo.REASON_LOW_MEMORY -> "Zabrakło pamięci, system zamknął aplikację"
+                else -> return
+            }
+            val trace = if (e.reason == android.app.ApplicationExitInfo.REASON_ANR) e.traceInputStream?.bufferedReader()?.use { it.readText().substringAfter("\"main\"").take(6000) }.orEmpty() else ""
+            if (!file.exists()) file.writeText("$what\n${e.description.orEmpty()}\n$trace")
+        } catch (_: Exception) {
+        }
+    }
+
     override fun query(u: Uri, p: Array<String>?, s: String?, a: Array<String>?, o: String?): Cursor? = null
     override fun getType(u: Uri): String? = null
     override fun insert(u: Uri, v: ContentValues?): Uri? = null
