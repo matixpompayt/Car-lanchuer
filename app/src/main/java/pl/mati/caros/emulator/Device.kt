@@ -70,7 +70,7 @@ class Device(private val act: Activity, val title: String, val pkg: String, w0: 
         override fun onBindingDied(n: ComponentName?) { onServiceDisconnected(n); if (on) { unbind(); main.postDelayed({ if (on) bind() }, 1500) } }
     }
 
-    val view = object : TextureView(act), TextureView.SurfaceTextureListener {
+    val view: TextureView = object : TextureView(act), TextureView.SurfaceTextureListener {
         init { surfaceTextureListener = this; isOpaque = true; isClickable = true }
         override fun onSurfaceTextureAvailable(t: SurfaceTexture, x: Int, y: Int) { t.setDefaultBufferSize(this@Device.w, this@Device.h); surface = Surface(t); attach() }
         override fun onSurfaceTextureSizeChanged(t: SurfaceTexture, x: Int, y: Int) { t.setDefaultBufferSize(this@Device.w, this@Device.h) }
