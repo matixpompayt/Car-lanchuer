@@ -62,8 +62,8 @@ fun Ui(a: MainActivity) {
                     val room = w - cw - (if (panel) g else 0.dp)
                     cs = Slot(w - cw, 0.dp, cw, h)
                     when (tab) {
-                        Tab.BOTH -> { val pw = min(h * pa, room * .34f); ps = fit(room - pw, 0.dp, pw, h, pa); rs = fit(0.dp, 0.dp, room - pw - g, h, ra) }
-                        Tab.RADIO -> rs = fit(0.dp, 0.dp, room, h, ra)
+                        Tab.BOTH -> { val pw = min(h * pa, room * .34f); ps = fit(room - pw, 0.dp, pw, h, pa); rs = fit(0.dp, 0.dp, room - pw - g, h, ra).mid(h) }
+                        Tab.RADIO -> rs = fit(0.dp, 0.dp, room, h, ra).mid(h)
                         Tab.PHONE -> ps = fit(0.dp, 0.dp, room, h, pa)
                     }
                 } else {
@@ -95,7 +95,7 @@ fun Ui(a: MainActivity) {
     }
 }
 
-private class Slot(val x: Dp, val y: Dp, val w: Dp, val h: Dp)
+private class Slot(val x: Dp, val y: Dp, val w: Dp, val h: Dp) { fun mid(all: Dp) = Slot(x, (all - h) / 2, w, h) }
 
 private fun fit(x: Dp, y: Dp, w: Dp, h: Dp, aspect: Float): Slot {
     val fw = min(w, h * aspect); val fh = fw / aspect

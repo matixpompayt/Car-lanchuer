@@ -30,4 +30,7 @@ adb logcat -d > /tmp/log.txt
 grep -A45 "FATAL EXCEPTION" /tmp/log.txt | head -250 > $S/crash.txt
 grep -E " EMU |EMU  |Fatal signal|SecurityException|has died" /tmp/log.txt | grep -vE "gms|AiAi|WifiService" | tail -120 > $S/bad.txt
 for p in pl.mati.carlauncher.emu pl.mati.carosconnect.emu; do adb shell cat /data/data/$p/files/emu_crash.txt 2>/dev/null; done >> $S/crash.txt
+PIDS=$(for p in pl.mati.carlauncher.emu pl.mati.carosconnect.emu; do adb shell pidof $p; done | tr -d "\r" | tr "\n" "|" | sed "s/|$//")
+grep -E " ($PIDS) " /tmp/log.txt | grep -E " [WEF] |EMU" | cut -c1-260 | head -400 > $S/aplikacje.txt
+grep -E "ActivityTaskManager|WindowManager" /tmp/log.txt | grep -E "emu|emulator" | cut -c1-260 | head -120 > $S/system.txt
 cat $S/proba.txt; head -60 $S/crash.txt

@@ -85,7 +85,8 @@ ma.write_text(t[:h.end()] + """    override fun attachBaseContext(b: android.con
 parts = """
         <activity
             android:name="pl.mati.emu.StartActivity"
-            android:excludeFromRecents="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale"
+            android:label="Ekran emulatora"
             android:exported="true"
             android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
