@@ -122,8 +122,12 @@ if kind == "car":
          "                    ElmIo(s.inputStream, s.outputStream)\n"
          "                }", 1),
     ])
-    # znalezione emulatorem: zapytanie o drogi po zamknięciu mapy wywraca aplikację (do przeniesienia do CAR OS)
-    sub(f"{src}/ui/VectorMap.kt", [("commit: Boolean = true): Pair<LatLng, Float?>? {\n", "commit: Boolean = true): Pair<LatLng, Float?>? {\n        if (released) return null\n", 1)])
+    # znalezione emulatorem: zapytanie o drogi, zanim mapa narysuje pierwszą klatkę, wywraca aplikację (do przeniesienia do CAR OS)
+    sub(f"{src}/ui/VectorMap.kt", [
+        ("commit: Boolean = true): Pair<LatLng, Float?>? {\n", "commit: Boolean = true): Pair<LatLng, Float?>? {\n        if (released || !frameSeen || !view.isAttachedToWindow) return null\n", 1),
+        ("    private var released = false\n", "    private var released = false\n    @Volatile private var frameSeen = false\n", 1),
+        ("        view.onCreate(null)\n", "        view.onCreate(null)\n        view.addOnWillStartRenderingFrameListener { frameSeen = true }\n", 1),
+    ])
     sub(f"{src}/data/LocationRepository.kt", [
         ("lm.requestLocationUpdates(p, ", "pl.mati.emu.Sim.req(lm, p, ", 2),
         ("lm.removeUpdates(this)", "pl.mati.emu.Sim.stop(lm, this)", 1),

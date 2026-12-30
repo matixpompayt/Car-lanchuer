@@ -53,6 +53,7 @@ for p in pl.mati.carlauncher.emu pl.mati.carosconnect.emu; do adb shell cat /dat
 PIDS=$(for p in pl.mati.carlauncher.emu pl.mati.carosconnect.emu; do adb shell pidof $p; done | tr -d "\r" | tr "\n" "|" | sed "s/|$//")
 grep -E " ($PIDS) " /tmp/log.txt | grep -E " [WEF] |EMU" | cut -c1-260 | head -400 > $S/aplikacje.txt
 grep -E "ActivityTaskManager|WindowManager" /tmp/log.txt | grep -E "emu|emulator" | cut -c1-260 | head -120 > $S/system.txt
+tail -40 /tmp/emu.log | cut -c1-250 > $S/emulator.txt
 cat $S/proba.txt; head -60 $S/crash.txt
 
 # wynik: obie aplikacje mają przeżyć całą próbę bez ponownego startu
