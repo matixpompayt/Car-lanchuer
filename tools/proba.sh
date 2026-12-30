@@ -21,10 +21,24 @@ for f in caros connect emulator; do adb install -r -g out/apps/$f.apk; done
 adb logcat -G 16M; adb logcat -c
 cap() { adb exec-out screencap -p > $S/$1.png; { echo "== $1"; for p in pl.mati.carlauncher.emu pl.mati.carosconnect.emu pl.mati.caros.emulator; do echo "$p: $(adb shell pidof $p)"; done; } >> $S/proba.txt; }
 adb shell am start -W -n pl.mati.caros.emulator/.MainActivity --ez pc true --ez auto true
+t() { adb shell input tap $1 $2; sleep ${3:-3}; }
 sleep 28; cap 01-start
-sleep 25; cap 02-parowanie
-sleep 25; cap 03-jazda
-sleep 40; cap 04-jazda
+# prawdziwy dotyk: „Zaczynamy” na radiu i telefonie
+t 540 800; t 1313 1000 4; cap 02-dotyk
+sleep 38; cap 03-po-parowaniu
+sleep 30; cap 04-jazda
+t 100 30; cap 05-radio-duze
+t 173 30 5; cap 06-telefon-duzy
+t 36 30 4
+# telefon: zakładki (dolny pasek), radio: dolny/boczny pasek
+t 1240 1035 5; cap 07-telefon-zakladka
+t 1465 1035 5; cap 08-telefon-ustawienia
+t 45 600 6; cap 09-radio-menu
+t 45 480 6; cap 10-radio-menu2
+adb shell input swipe 1730 900 1730 300 400; sleep 2; cap 11-sterowanie
+adb shell input swipe 1730 900 1730 200 400; sleep 2; cap 12-sterowanie2
+adb shell input keyevent KEYCODE_HOME; sleep 5; cap 13-pulpit
+adb shell am start -n pl.mati.caros.emulator/.MainActivity; sleep 6; cap 14-powrot
 adb shell dumpsys activity activities | grep -E "Display #|\* Hist|mResumed" > $S/ekrany.txt
 adb logcat -d > /tmp/log.txt
 grep -A45 "FATAL EXCEPTION" /tmp/log.txt | head -250 > $S/crash.txt

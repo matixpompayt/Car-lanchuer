@@ -36,6 +36,7 @@ object Hooks {
     }
 
     @Suppress("UNUSED_PARAMETER") fun power(ctx: Context, on: Boolean) {}
+    @Suppress("UNUSED_PARAMETER") fun skip(ctx: Context) {}
     fun payload(): String = ""
     fun route() = DoubleArray(0)
 

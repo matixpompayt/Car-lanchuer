@@ -11,7 +11,10 @@ import pl.mati.carlauncher.data.CanRepository
 import pl.mati.carlauncher.data.ConnectRepository
 import pl.mati.carlauncher.data.ObdManager
 import pl.mati.carlauncher.data.Prefs
+import pl.mati.carlauncher.data.Profile
 import pl.mati.carlauncher.data.RouteRepository
+import pl.mati.carlauncher.ui.Phase
+import pl.mati.carlauncher.ui.UiState
 
 /** CAR OS (radio): OBD przez TCP do emulatora, dane z CAN, kod parowania. */
 object Hooks {
@@ -36,6 +39,14 @@ object Hooks {
     /** Zapłon: to samo, co radio dostaje przy włączeniu i zgaszeniu ekranu. */
     fun power(ctx: Context, on: Boolean) =
         AutostartManager.screenReceiver.onReceive(ctx, Intent(if (on) Intent.ACTION_SCREEN_ON else Intent.ACTION_SCREEN_OFF))
+
+    /** Pomija przywitanie i ustawia przykładowe auto. */
+    @Suppress("UNUSED_PARAMETER")
+    fun skip(ctx: Context) {
+        if (Prefs.store == null) return
+        if (!Prefs.profile.value.setupDone) Prefs.setProfile(Profile("Test", "Volkswagen", "Touran", "2.0 TDI", "2005", setupDone = true))
+        UiState.phase.value = Phase.MAIN
+    }
 
     fun payload(): String = ConnectRepository.payload()
     @Suppress("UNUSED_PARAMETER") fun pair(ctx: Context, text: String) {}

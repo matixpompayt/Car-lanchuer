@@ -141,6 +141,12 @@ else:
         ("lm?.requestLocationUpdates(", "pl.mati.emu.Sim.req(lm, ", 2),
         ("lm?.removeUpdates(l)", "pl.mati.emu.Sim.stop(lm, l)", 1),
     ])
+# dymki na prawdziwym ekranie: na prywatnym wyświetlaczu wywracają interfejs systemu
+for f in (repo / "app/src").rglob("*.kt"):
+    if "/mati/emu/" in str(f): continue
+    t = f.read_text(); n = re.sub(r"(?<![\w.])(?:android\.widget\.)?Toast\.makeText\(", "pl.mati.emu.Screens.toast(", t)
+    if n != t: f.write_text(n)
+
 left = [str(p) for p in (repo / src).rglob("*.kt") if re.search(r"\.requestLocationUpdates\(", p.read_text())]
 if left: print("::warning::prawdziwy GPS nadal używany w: " + ", ".join(left))
 print("ok", kind)

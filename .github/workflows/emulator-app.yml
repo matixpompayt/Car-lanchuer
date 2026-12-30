@@ -121,3 +121,25 @@ jobs:
           mkdir -p /tmp/shots /tmp/o; cd /tmp/o; git init -q; git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
           cp /tmp/shots/* . 2>/dev/null || true; git add -A; git commit -qm "Próba ${GITHUB_SHA::7}" --allow-empty
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:emulator-app-proba-${{ matrix.api }}
+
+  wydanie:
+    if: contains(github.event.head_commit.message, '[wydaj]')
+    needs: [apk, pc, proba]
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: a }
+      - name: Wydanie
+        run: |
+          mkdir w
+          cp a/apk-arm64-v8a/apps/emulator.apk w/CarOS-Emulator-telefon.apk
+          cp a/pc/CarOS-Emulator-komputer.exe w/
+          (cd a/apk-x86_64 && zip -qr0 "$GITHUB_WORKSPACE/w/CarOS-Emulator-komputer-aplikacje.zip" apps)
+          V=$(grep "^emuVersion=" gradle.properties | cut -d= -f2)
+          { echo "W środku: $(cat a/apk-arm64-v8a/wersje.txt)"; echo; cat zmiany.txt; } > notes.md
+          ls -la w
+          # wydanie wstępne, tag bez „beta”: CAR OS i Connect nie zobaczą go jako swojej aktualizacji
+          gh release create "emulator-$EMU_RUN" w/* --target "$GITHUB_SHA" --prerelease --latest=false --title "CAR OS Emulator $V.$EMU_RUN" --notes-file notes.md

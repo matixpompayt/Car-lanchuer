@@ -1,0 +1,4 @@
+Pierwsza wersja emulatora.
+
+Telefon (Android 10 lub nowszy): CarOS-Emulator-telefon.apk
+Windows 10/11: CarOS-Emulator-komputer.exe (resztę pobiera sam)

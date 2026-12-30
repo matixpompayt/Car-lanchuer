@@ -52,6 +52,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(b)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         pc = intent.getBooleanExtra("pc", false)
+        if (pc) androidx.core.view.WindowInsetsControllerCompat(window, window.decorView).apply {
+            systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+        }
         radio = Device(this, "Radio", "pl.mati.carlauncher.emu", 1280, 720, 160)
         phone = Device(this, "Telefon", "pl.mati.carosconnect.emu", 1080, 2340, 420)
         radio.onPayload = { t ->
@@ -167,7 +171,8 @@ class MainActivity : ComponentActivity() {
     /** Próba automatyczna (GitHub Actions): oba ekrany, parowanie, jazda. */
     private fun auto() = lifecycleScope.launch {
         delay(1500); radio.start(); phone.start()
-        delay(35_000); pair()
-        delay(12_000); choose("Miasto") { try { Engine.plan("Miasto", Engine.PRESETS[0].second) } catch (_: Exception) { Engine.offline() } }
+        delay(45_000); pair()
+        delay(5_000); radio.send(14)
+        delay(3_000); choose("Miasto") { try { Engine.plan("Miasto", Engine.PRESETS[0].second) } catch (_: Exception) { Engine.offline() } }
     }
 }

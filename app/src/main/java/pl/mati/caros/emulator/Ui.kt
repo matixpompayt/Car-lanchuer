@@ -178,6 +178,7 @@ private fun DeviceBox(a: MainActivity, d: Device) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (!d.on) Chip("Włącz", false) { d.start() } else {
             Chip("Wstecz", false) { d.back() }
+            if (d === a.radio) Chip("Pomiń przywitanie", false) { d.send(14) }
             Chip("Zrzut", false) { a.shot(d) }
             Chip("Uruchom od nowa", false) { d.restart() }
             Chip(if (wipe) "Na pewno wyczyścić?" else "Wyczyść dane", wipe) { if (wipe) d.wipe(); wipe = !wipe }

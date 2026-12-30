@@ -87,6 +87,8 @@ object Screens : Application.ActivityLifecycleCallbacks {
     @JvmStatic fun dialog(d: android.app.Dialog) { if (display != null) d.window?.setType(TYPE_PRIVATE_PRESENTATION) }
     const val TYPE_PRIVATE_PRESENTATION = 2030
 
+    @JvmStatic fun toast(c: Context, t: CharSequence?, len: Int): android.widget.Toast = android.widget.Toast.makeText(c.applicationContext, t, len)
+
     fun open(g: StartActivity) {
         close()
         group = g
@@ -170,7 +172,7 @@ class StartActivity : android.app.ActivityGroup(true) {
 class BridgeService : Service() {
     companion object {
         const val ATTACH = 1; const val DETACH = 2; const val TOUCH = 3; const val KEY = 4; const val TEXT = 5
-        const val STATE = 6; const val STOP = 7; const val WIPE = 8; const val PAIR = 9; const val PAYLOAD = 10; const val ROUTE = 11; const val POWER = 12; const val RESUME = 13
+        const val STATE = 6; const val STOP = 7; const val WIPE = 8; const val PAIR = 9; const val PAYLOAD = 10; const val ROUTE = 11; const val POWER = 12; const val RESUME = 13; const val SKIP = 14
         const val INFO = 100; const val READY = 101
         var startError: String? = null
     }
@@ -234,6 +236,7 @@ class BridgeService : Service() {
             PAYLOAD -> reply(m, PAYLOAD, Bundle().apply { putString("text", Hooks.payload()) })
             ROUTE -> reply(m, ROUTE, Bundle().apply { putDoubleArray("pts", Hooks.route()) })
             RESUME -> Screens.resume()
+            SKIP -> Hooks.skip(this)
             POWER -> Hooks.power(this, b.getBoolean("on"))
         }
     }
