@@ -251,7 +251,7 @@ object SettingsNav {
         Entry("Sprawdzaj automatycznie", "Po każdym uruchomieniu radia", "update"),
         Entry("Wersje testowe (beta)", "", "update"),
         Entry("Pobieraj tylko przez Wi-Fi", "Oszczędza transfer z karty SIM", "update"),
-        Entry("Lista zmian", "", "update"),
+        Entry("Co nowego", "lista zmian nowości wersje historia", "update"),
         Entry("Zapisz kopię ustawień", "Profil, wygląd, serwis, dziennik tras → plik (np. na pendrive)", "backup"),
         Entry("Wczytaj kopię ustawień", "Przywraca wszystko z pliku – obecne ustawienia zostaną zastąpione", "backup"),
         Entry("Dziennik błędów", "Awarie: ", "sys"),

@@ -3,7 +3,7 @@
 APP=com.caros.launcher
 I=$APP.test/androidx.test.runner.AndroidJUnitRunner
 S=/tmp/shots
-seed() { adb shell am instrument -w -e class pl.mati.carlauncher.StoreShots#seed -e engine $1 -e lang $2 $I | grep -E "OK|FAIL|crash"; adb shell am force-stop $APP; }
+seed() { adb shell am instrument -w -e class pl.mati.carlauncher.StoreShots#seed -e engine $1 -e lang $2 ${3:+-e seen $3} $I | grep -E "OK|FAIL|crash"; adb shell am force-stop $APP; }
 rel() { adb install -g -r "$(find app/build/outputs/apk/release -name '*.apk')"; }
 dbg() { adb install -g -r "$(find app/build/outputs/apk/debug -name '*.apk')"; }
 start() { adb shell am start -W -n $APP/pl.mati.carlauncher.MainActivity | grep -E "Status|TotalTime"; }
@@ -12,6 +12,18 @@ tap() { adb shell input tap $1 $2; sleep ${3:-4}; }
 
 # 1) pierwsze uruchomienie (przywitanie) – czyste dane
 adb shell pm clear $APP; rel; start; sleep 14; cap r-01-przywitanie
+seen() { adb shell "grep -rh cl_seen /data/data/$APP/shared_prefs" | tr -s ' ' | tr '\n' ' '; echo; }
+echo "pierwsza instalacja, zapamiętana wersja: $(seen)" | tee -a $S/smoke.txt
+
+# 1b) aktualizacja z 2.0: „Co nowego”, pełna lista, a po zamknięciu już się nie pokazuje
+for l in pl en; do
+  dbg; seed osm $l 2.0; rel; start; sleep 14; cap r-50-$l-nowosci
+  tap 960 988 4; cap r-51-$l-lista
+  adb shell input swipe 960 850 960 250 300; sleep 3; cap r-52-$l-lista
+done
+for k in 1 2 3 4 5 6 7 8 9 10 11 12; do adb shell input swipe 960 850 960 150 120; done; sleep 4; cap r-53-koniec-listy
+tap 1700 95 4; cap r-54-po-zamknieciu; echo "po zamknięciu: $(seen)" | tee -a $S/smoke.txt
+adb shell am force-stop $APP; start; sleep 12; cap r-55-drugi-start
 
 # 2) wszystkie ekrany z menu
 dbg; seed osm pl; rel; start; sleep 14; cap r-02-start

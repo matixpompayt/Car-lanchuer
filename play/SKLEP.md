@@ -71,4 +71,4 @@ Speed limit and camera data may be incomplete. Always follow road signs and set 
 
 Sekrety repo takie same jak w Caros-connect: `UPLOAD_KEYSTORE`, `UPLOAD_PASSWORD`, `PLAY_SERVICE_ACCOUNT`.
 Potem Actions → „Google Play” → Run workflow → `internal`, `alpha` albo `production`.
-Opis nowości: `release/play-<wersja>.txt` i `.en.txt`, najwyżej 500 znaków.
+Opis nowości: pierwszy wpis w `app/src/play/assets/changelog.txt` (polski ¦ angielski, najwyżej 500 znaków); `python3 play/notes.py` wypisuje go w formacie Play Console. Numer wersji: `playVersion` w `gradle.properties`.

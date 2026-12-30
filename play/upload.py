@@ -1,9 +1,11 @@
 """Wysyła paczkę .aab do Google Play (Android Publisher API v3).
 Użycie: upload.py <pakiet> <plik.aab> <internal|alpha|production> <wersja>; konto usługi w zmiennej PLAY_SERVICE_ACCOUNT."""
-import json, os, pathlib, sys
+import json, os, sys
 
 from google.auth.transport.requests import AuthorizedSession
 from google.oauth2 import service_account
+
+import notes as release_notes
 
 pkg, aab, track, ver = sys.argv[1:5]
 raw = os.environ.get("PLAY_SERVICE_ACCOUNT", "")
@@ -21,14 +23,7 @@ def ok(r):
     return r.json() if r.content else {}
 
 
-notes = []
-for lang, name in (("pl-PL", f"release/play-{ver}.txt"), ("en-US", f"release/play-{ver}.en.txt")):
-    p = pathlib.Path(name)
-    if p.exists():
-        text = p.read_text(encoding="utf8").strip()
-        if len(text) > 500:
-            sys.exit(f"::error::{name}: {len(text)} znaków, Play przyjmuje 500")
-        notes.append({"language": lang, "text": text})
+notes = [{"language": lang, "text": text} for lang, text in release_notes.notes(ver)]
 
 edit = ok(http.post(API, json={}))["id"]
 with open(aab, "rb") as f:

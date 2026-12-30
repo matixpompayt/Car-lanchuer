@@ -2,6 +2,11 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
+## next
+„Co nowego”: pełna historia
+- „Drobne zmiany i poprawki” pokazują wszystkie wersje, a na górze to, co doszło od ostatniej aktualizacji
+- Otworzysz to też sam: Ustawienia → Aktualizacje → Co nowego
+
 ## 2.0-beta.90 · 2026-12-30
 Porządek na ekranach
 - Pełna mapa: kafle nie zasłaniają ograniczenia prędkości

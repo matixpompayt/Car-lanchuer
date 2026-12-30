@@ -19,20 +19,27 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AcUnit
+import androidx.compose.material.icons.rounded.CarRepair
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.DirectionsCar
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Navigation
+import androidx.compose.material.icons.rounded.Podcasts
+import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.Icon
@@ -49,6 +56,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
@@ -62,8 +70,8 @@ import pl.mati.carlauncher.data.Changelog
 fun ChangelogPoints(e: Changelog.Entry, size: TextUnit = 18.sp) {
     val accent = LocalAccent.current
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        e.title?.let { Text(it, fontSize = size * 1.15f, fontWeight = FontWeight.SemiBold, color = CarColors.Text) }
-        e.points.forEach { p ->
+        e.shownTitle?.let { Text(it, fontSize = size * 1.15f, fontWeight = FontWeight.SemiBold, color = CarColors.Text) }
+        e.shownPoints.forEach { p ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("•", fontSize = size, color = accent, fontWeight = FontWeight.Bold)
                 Text(p, fontSize = size, color = CarColors.Text2)
@@ -74,12 +82,12 @@ fun ChangelogPoints(e: Changelog.Entry, size: TextUnit = 18.sp) {
 
 /** Karta wersji na liście zmian. */
 @Composable
-fun ChangelogCard(e: Changelog.Entry, badge: String? = null) {
+fun ChangelogCard(e: Changelog.Entry, badge: String? = null, fresh: Boolean = false) {
     val accent = LocalAccent.current
     val current = e.version == BuildConfig.VERSION_NAME
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).carSurface(RoundedCornerShape(20.dp), CarColors.Card)
-            .then(if (current) Modifier.border(1.5.dp, accent.copy(alpha = 0.6f), RoundedCornerShape(20.dp)) else Modifier)
+            .then(if (current || fresh) Modifier.border(1.5.dp, accent.copy(alpha = 0.6f), RoundedCornerShape(20.dp)) else Modifier)
             .padding(horizontal = 22.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -107,7 +115,8 @@ fun WhatsNewOverlay() {
     val tutorial by Guide.current.collectAsState()
     val news = e ?: return
     val parked = rememberParked()
-    AnimatedVisibility(parked && tutorial == null, enter = fadeIn() + scaleIn(initialScale = 0.97f), exit = fadeOut()) { NewsScreen(news) }
+    // otwarte ręcznie z Ustawień pokazuje się od razu
+    AnimatedVisibility((parked || news.browse) && tutorial == null, enter = fadeIn() + scaleIn(initialScale = 0.97f), exit = fadeOut()) { NewsScreen(news) }
 }
 
 @Composable
@@ -130,19 +139,16 @@ internal fun NewsScreen(news: Changelog.News) {
                 Column(Modifier.weight(1f)) {
                     Text("Co nowego", fontSize = 44.sp, lineHeight = 50.sp, fontWeight = FontWeight.Bold)
                     Text(
-                        "CAR OS ${BuildConfig.VERSION_NAME}" + if (news.entries.size > 1) ", zmiany z ${news.entries.size} wersji" else "",
+                        "CAR OS ${BuildConfig.VERSION_NAME}" + if (news.fresh > 1) ", zmiany z ${news.fresh} wersji" else "",
                         fontSize = 19.sp, color = CarColors.Text2,
                     )
                 }
                 PrimaryButton("Jedziemy", { Changelog.markSeen() })
             }
-            if (list) Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                news.highlights.drop(3).forEach { h -> SettingRow(h.title, h.text) { HighlightButton(h) } }
-                news.entries.forEach { ChangelogCard(it) }
-            } else Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                BigHighlight(cards[0], Modifier.weight(1.5f).fillMaxHeight())
+            if (list) NewsList(news, Modifier.weight(1f)) else Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                BigHighlight(cards[0], Modifier.weight(1.5f).fillMaxHeight()) { list = true }
                 if (cards.size > 1) Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                    cards.drop(1).forEach { SmallHighlight(it, Modifier.weight(1f).fillMaxWidth()) }
+                    cards.drop(1).forEach { SmallHighlight(it, Modifier.weight(1f).fillMaxWidth()) { list = true } }
                 }
             }
             if (cards.isNotEmpty()) SecondaryButton(if (list) "Wróć do nowości" else "Drobne zmiany i poprawki", { list = !list }, Modifier.fillMaxWidth(), height = 58.dp)
@@ -150,7 +156,25 @@ internal fun NewsScreen(news: Changelog.News) {
     }
 }
 
+/** Wszystkie wersje: na górze to, co doszło od ostatniej aktualizacji. */
+@Composable
+private fun NewsList(news: Changelog.News, modifier: Modifier) {
+    val fresh = news.fresh.coerceIn(0, news.entries.size)
+    LazyColumn(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        if (!news.browse) items(news.highlights.drop(3)) { h -> SettingRow(h.title, h.text) { HighlightButton(h) {} } }
+        if (fresh > 0) {
+            item { SectionLabel("Nowe w tej aktualizacji") }
+            items(news.entries.take(fresh)) { ChangelogCard(it, fresh = true) }
+            if (fresh < news.entries.size) item { SectionLabel("Wcześniejsze wersje") }
+        }
+        items(news.entries.drop(fresh)) { ChangelogCard(it) }
+    }
+}
+
 private fun icon(id: String) = when (id) {
+    "store" -> Icons.Rounded.Storefront
+    "history" -> Icons.Rounded.History
+    "screens" -> Icons.Rounded.Dashboard
     "tutorial" -> Icons.Rounded.School
     "tips" -> Icons.Rounded.Lightbulb
     "setup", "welcome" -> Icons.Rounded.DirectionsCar
@@ -164,7 +188,7 @@ private fun icon(id: String) = when (id) {
 
 /** Przycisk karty: dodaje widżet na licznik albo otwiera funkcję. */
 @Composable
-private fun HighlightButton(h: Highlights.Item, modifier: Modifier = Modifier) {
+private fun HighlightButton(h: Highlights.Item, modifier: Modifier = Modifier, onList: () -> Unit) {
     val label = h.action ?: return
     remember { ClusterLayout.load(); 0 }
     val widget = h.id == "weather" || h.id == "media"
@@ -172,6 +196,8 @@ private fun HighlightButton(h: Highlights.Item, modifier: Modifier = Modifier) {
     fun act() {
         when (h.id) {
             "weather", "media" -> if (!done) { ClusterLayout.add(h.id); Toaster.show("${h.title}: dodane na licznik (widok klasyczny)") }
+            "store" -> { Changelog.markSeen(); UiState.go(Screen.STORE) }
+            "history" -> onList()
             "widgets" -> { Changelog.markSeen(); ClusterLayout.editing.value = true; UiState.mapFull.value = true }
             "tutorial" -> { Changelog.markSeen(); Guide.startTutorial() }
             "setup", "welcome" -> { Changelog.markSeen(); UiState.openSetup(0) }
@@ -193,11 +219,11 @@ private fun HighlightButton(h: Highlights.Item, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun BigHighlight(h: Highlights.Item, modifier: Modifier) {
+private fun BigHighlight(h: Highlights.Item, modifier: Modifier, onList: () -> Unit) {
     val shape = RoundedCornerShape(CarColors.theme.radius(30.dp))
     Column(modifier.clip(shape).carSurface(shape, CarColors.Card)) {
         Box(Modifier.weight(1f).fillMaxWidth().background(CarColors.MapBg), contentAlignment = Alignment.Center) {
-            if (h.id == "weather") WeatherArt() else if (h.id == "tutorial") TutorialArt()
+            if (h.id == "weather") WeatherArt() else if (h.id == "tutorial") TutorialArt() else if (h.id == "store") StoreArt()
             else Icon(icon(h.id), null, tint = LocalAccent.current, modifier = Modifier.size(130.dp))
         }
         Row(Modifier.padding(horizontal = 28.dp, vertical = 22.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -205,13 +231,13 @@ private fun BigHighlight(h: Highlights.Item, modifier: Modifier) {
                 Text(h.title, fontSize = 27.sp, fontWeight = FontWeight.Bold)
                 Text(h.text, fontSize = 19.sp, lineHeight = 26.sp, color = CarColors.Text2)
             }
-            HighlightButton(h)
+            HighlightButton(h, onList = onList)
         }
     }
 }
 
 @Composable
-private fun SmallHighlight(h: Highlights.Item, modifier: Modifier) {
+private fun SmallHighlight(h: Highlights.Item, modifier: Modifier, onList: () -> Unit) {
     val shape = RoundedCornerShape(CarColors.theme.radius(30.dp))
     Column(modifier.clip(shape).carSurface(shape, CarColors.Card).padding(22.dp), verticalArrangement = Arrangement.SpaceBetween) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -221,7 +247,30 @@ private fun SmallHighlight(h: Highlights.Item, modifier: Modifier) {
                 Text(h.text, fontSize = 18.sp, lineHeight = 24.sp, color = CarColors.Text2)
             }
         }
-        HighlightButton(h, Modifier.fillMaxWidth())
+        HighlightButton(h, Modifier.fillMaxWidth(), onList)
+    }
+}
+
+/** Półka z aplikacjami do auta: muzyka, radio, podcasty, nawigacja, mapy i diagnostyka. */
+@Composable
+private fun StoreArt() {
+    val apps = listOf(
+        Triple(Icons.Rounded.MusicNote, Color(0xFF2FBF71), Color(0xFF13804A)), Triple(Icons.Rounded.Navigation, Color(0xFF4DA3FF), Color(0xFF1E5FD0)),
+        Triple(Icons.Rounded.Radio, Color(0xFFFFA94D), Color(0xFFE0661A)), Triple(Icons.Rounded.Podcasts, Color(0xFFB07BFF), Color(0xFF6A36D9)),
+        Triple(Icons.Rounded.Map, Color(0xFF3CC8C8), Color(0xFF15807F)), Triple(Icons.Rounded.CarRepair, Color(0xFFFF7B7B), Color(0xFFC9343B)),
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(26.dp)) {
+        apps.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(26.dp)) {
+                row.forEach { (ic, a, b) ->
+                    Box(
+                        Modifier.size(104.dp).clip(RoundedCornerShape(28.dp)).background(Brush.linearGradient(listOf(a, b)))
+                            .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(28.dp)),
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(ic, null, tint = Color.White, modifier = Modifier.size(56.dp)) }
+                }
+            }
+        }
     }
 }
 

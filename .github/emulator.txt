@@ -1,9 +1,2 @@
 pl store
 en store
-pl fullmap
-pl cluster
-pl retro
-pl apps
-en apps
-pl trips
-en prices

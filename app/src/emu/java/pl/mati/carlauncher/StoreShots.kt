@@ -155,7 +155,9 @@ class StoreShots {
         val a = InstrumentationRegistry.getArguments()
         Prefs.init(ctx)
         ui {
-            Prefs.store?.edit()?.clear()?.putInt("cl_seen_code", Int.MAX_VALUE)?.putBoolean("tips_on", false)?.putString("ev_on", "0")
+            // seen=2.0 – jak po aktualizacji z tej wersji, wtedy powinno się pokazać „Co nowego”
+            Prefs.store?.edit()?.clear()?.putInt("cl_seen_code", Int.MAX_VALUE)?.putString("cl_seen_ver", a.getString("seen") ?: BuildConfig.VERSION_NAME)
+                ?.putBoolean("tips_on", false)?.putString("ev_on", "0")
                 ?.putString("lang", a.getString("lang") ?: "pl")?.commit()
             Prefs.setProfile(Profile("Anna", "Auto", "Moje auto", "2.0 TDI", "2018", setupDone = true))
             Prefs.setBootAnim(false); Prefs.setWinter("off"); Prefs.setWeatherFx(false); Prefs.setAutoNight(false); Prefs.setThemeMode("dark")
@@ -169,7 +171,7 @@ class StoreShots {
         val a = InstrumentationRegistry.getArguments()
         val name = a.getString("shot") ?: "home"; val lang = a.getString("lang") ?: "pl"; val diag = a.getString("diag") ?: ""
         Prefs.init(ctx)
-        Prefs.store?.edit()?.clear()?.putInt("cl_seen_code", Int.MAX_VALUE)?.putBoolean("tips_on", false)?.putString("ev_on", "0")?.putString("lang", lang)?.commit()
+        Prefs.store?.edit()?.clear()?.putInt("cl_seen_code", Int.MAX_VALUE)?.putString("cl_seen_ver", BuildConfig.VERSION_NAME)?.putBoolean("tips_on", false)?.putString("ev_on", "0")?.putString("lang", lang)?.commit()
         Prefs.profile.value = Profile("Anna", "", if (lang == "en") "My car" else "Moje auto", "2.0 TDI", "2018", setupDone = true)
         Prefs.bootAnim.value = false; Prefs.winter.value = "off"; Prefs.weatherFx.value = false; Prefs.iceWarn.value = false
         Prefs.themeMode.value = "dark"; Prefs.autoNight.value = false; Prefs.nightNow.value = false

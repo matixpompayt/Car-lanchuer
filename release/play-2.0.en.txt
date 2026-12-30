@@ -1,7 +1,0 @@
-CAR OS 2.0
-- Home screen for your car head unit: map, music, phone and car data
-- Navigation with voice, lanes and offline maps
-- Full screen virtual cluster
-- Speed limits and speed cameras from OpenStreetMap
-- OBD2 adapter: temperatures, gear and more
-- Polish or English

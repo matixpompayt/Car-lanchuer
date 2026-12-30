@@ -1,12 +1,12 @@
 name: Google Play
 
-# Wersja do Google Play (.aab). Zmiana opisu w release/play-*.txt = próbne budowanie bez wysyłania.
+# Wersja do Google Play (.aab). Zmiana w app/src/play/** (np. historia zmian) = próbne budowanie bez wysyłania.
 # Ręcznie: build = tylko paczka, internal = test wewnętrzny, alpha = test zamknięty, production = dla wszystkich.
 # Sekrety repo: PLAY_SERVICE_ACCOUNT (JSON konta usługi), UPLOAD_KEYSTORE (base64), UPLOAD_PASSWORD.
 on:
   push:
     branches: [beta]
-    paths: ["release/play-*.txt", ".github/workflows/play.yml", "app/src/play/**"]
+    paths: [".github/workflows/play.yml", "app/src/play/**"]
   workflow_dispatch:
     inputs:
       track:
@@ -35,13 +35,13 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
 
-      # w aplikacji z Play lista zmian zaczyna się od pierwszej wersji w Play
-      - name: Changelog
+      # numer z playVersion musi być na górze historii; z pierwszego wpisu powstają „Informacje o wersji”
+      - name: Wersja i opis
         run: |
-          VER=$(grep "^stableVersion=" gradle.properties | cut -d= -f2)
+          VER=$(grep "^playVersion=" gradle.properties | cut -d= -f2)
           echo "VER=$VER" >> "$GITHUB_ENV"
           echo "CODE=$((200000 + BUILD_NUMBER))" >> "$GITHUB_ENV"
-          { echo "## $VER · $(date +%F)"; cat "release/play-$VER.txt"; } > app/src/main/assets/changelog.txt
+          python3 play/notes.py "$VER" | tee "$RUNNER_TEMP/notes.txt"
           # lista sklepu z aplikacjami nie trafia do wersji z Play
           mv app/src/main/assets/store.json "$RUNNER_TEMP/"
 
@@ -58,6 +58,7 @@ jobs:
       - name: Sprawdzenie zasad Play
         run: |
           mkdir x && unzip -q out/*.aab -d x
+          H=$(find x -name changelog.txt); cmp "$H" app/src/play/assets/changelog.txt || { echo "::error::W paczce nie ma historii dla Google Play"; exit 1; }
           M=$(find app/build/intermediates -path '*release*' -name AndroidManifest.xml | grep -E "merged_manifest" | head -1)
           echo "manifest: $M"; grep -oE 'permission\.[A-Z_]+' "$M" | sort -u
           grep -E "targetSdkVersion|versionCode|uses-feature|required=" "$M"
@@ -95,8 +96,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          { echo "Plik dla Play Console. Na telefonie się nie zainstaluje, pobierz CarOS-*.apk z innego wydania."; echo; echo "Informacje o wersji:"; echo '```'; cat "$RUNNER_TEMP/notes.txt"; echo '```'; } > "$RUNNER_TEMP/body.md"
           gh release create "play-$CODE" out/*.aab --title "Paczka do Google Play $VER ($CODE)" \
-            --notes "Plik dla Play Console. Na telefonie się nie zainstaluje, pobierz CarOS-*.apk z innego wydania." \
+            --notes-file "$RUNNER_TEMP/body.md" \
             --target "$GITHUB_SHA" --prerelease --latest=false
 
       - name: Wysłanie do Google Play

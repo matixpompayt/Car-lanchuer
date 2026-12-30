@@ -1,0 +1,495 @@
+# Historia CAR OS dla wersji z Google Play – najnowsze na górze. Każda linia: polski ¦ angielski.
+# Nowa wersja: dopisz na górze „## numer · data”, tytuł i punkty „- …”, ustaw playVersion w gradle.properties
+# i kartę w data/Highlights.kt. Z pierwszego wpisu powstają też „Informacje o wersji” w Google Play (do 500 znaków).
+# Nie wpisuj rzeczy, których w tej wersji nie ma (sklep, aktualizacje z GitHuba, ADAS).
+
+## 2.0.5 · 2026-12-30
+Polecane aplikacje i pełna lista zmian ¦ Recommended apps and the full change list
+- Nowy ekran „Polecane”: aplikacje do auta z Google Play ¦ New Recommended screen: car apps from Google Play
+- „Co nowego” po każdej aktualizacji, z historią od pierwszej wersji ¦ What's new after every update, with the history since version one
+- Pełna mapa: kafle nie zasłaniają ograniczenia prędkości ¦ Full map: tiles no longer cover the speed limit
+- Licznik: bieg nie nachodzi na prędkość ¦ Cluster: the gear no longer overlaps the speed
+- Pogoda na trasie nie zasłania przycisków mapy ¦ Route weather no longer covers the map buttons
+- Retro 80s i Minimal: widać cały tytuł utworu ¦ Retro 80s and Minimal: the whole track title is visible
+- Mniejszy plik aplikacji ¦ Smaller app size
+
+## 2.0 · 2026-12-29
+Nowy wygląd, licznik, nawigacja i zima ¦ New look, cluster, navigation and winter
+- Nowe przywitanie: konfiguracja krok po kroku z animacjami i Twoim autem 3D ¦ New welcome: step-by-step setup with animations and your 3D car
+- Język polski albo angielski, razem z głosem nawigacji ¦ Polish or English, including the navigation voice
+- Ustawienia w grupach, z wyszukiwarką, która podświetla znaleziony wiersz ¦ Settings in groups, with a search that highlights the row it finds
+- Samouczek na prawdziwym ekranie i podpowiedzi przy pierwszym wejściu ¦ Tutorial on the real screen and tips the first time you open something
+- Własna czcionka z równymi polskimi literami ¦ Own font with even Polish letters
+- Realistyczne modele 3D aut dla każdego nadwozia: lakier z odbiciami, szyby, felgi ¦ Realistic 3D cars for every body type: reflective paint, glass and wheels
+- Glass: gładkie albo matowe szkło ¦ Glass: clear or frosted
+- Nowe panele od dołu z dużymi przyciskami: tankowanie, zasięg, jazda na żywo, wybór kafla ¦ New bottom panels with big buttons: refuelling, range, live drive, tile picker
+- Pasy ruchu przed skrzyżowaniem i zjazdem, także w komunikatach głosowych ¦ Lanes before junctions and exits, also in voice prompts
+- Kamera adaptacyjna: oddala się przed skrętem i na dużych skrzyżowaniach, na postoju się przybliża ¦ Adaptive camera: zooms out before turns and at big junctions, zooms in when you stop
+- Do 100 przystanków na trasie ¦ Up to 100 stops on a route
+- Plan trasy z cenami paliw w Polsce, Niemczech, Francji, Austrii, Włoszech i Hiszpanii ¦ Trip plan with fuel prices in Poland, Germany, France, Austria, Italy and Spain
+- Jazda na żywo: link, dzięki któremu bliscy widzą auto i godzinę przyjazdu w przeglądarce ¦ Live drive: a link that shows your car and arrival time in a browser
+- Ostatnia mila: po zaparkowaniu telefon prowadzi dalej pieszo ¦ Last mile: after you park, the phone guides you on foot
+- Licznik: każdy element można przesunąć, powiększyć albo ukryć ¦ Cluster: move, resize or hide every element
+- Widżety licznika: pogoda u celu i na trasie, mini odtwarzacz ¦ Cluster widgets: weather at your destination and on the way, mini player
+- Płynniejszy pełny ekran i wybór rozdzielczości mapy na liczniku ¦ Smoother full screen and a choice of cluster map resolution
+- Bez numerów domów na mapie pełnoekranowej ¦ No house numbers on the full-screen map
+- Wrzucony bieg z podpowiedzią zmiany; przełożeń Twojej skrzyni uczy się sam ¦ Current gear with a shift hint; it learns your gearbox ratios by itself
+- Temperatura oleju z adaptera OBD ¦ Oil temperature from the OBD adapter
+- Podgląd adaptera OBD: wszystkie wartości silnika, bloki VAG, konsola, odczyt i kasowanie błędów ¦ OBD adapter view: all engine values, VAG blocks, console, reading and clearing fault codes
+- Adapter OBD nie rozłącza się już w trasie, a odczyty są płynniejsze ¦ The OBD adapter no longer drops out on the road and readings are smoother
+- Napięcie, temperatury i zasięg z radia TopWay odświeżane w tle ¦ Voltage, temperatures and range from TopWay head units refreshed in the background
+- Poziom paliwa z czujnika auta i korekta zasięgu według licznika ¦ Fuel level from the car's sensor and range correction to match your dashboard
+- Zima: śnieg według pogody, biała mapa i auto, czapy śniegu, szron od 0 °C, lampki i sanie Mikołaja ¦ Winter: snow that follows the weather, a white map and car, snow caps, frost from 0 °C, lights and Santa's sleigh
+- Noworoczny pokaz petard i fajerwerków oraz odliczanie do świąt ¦ New Year firecrackers and fireworks, and a holiday countdown
+- „Uwaga, ślisko!”, gdy na dworze jest 4 °C albo mniej ¦ “Careful, slippery!” when it is 4 °C or colder outside
+- Pogoda na ekranie: krople deszczu, burza, mgła, słońce i gwiazdy ¦ Weather on screen: raindrops, storms, fog, sun and stars
+- 39 świąt i eventów w ciągu roku oraz Twoje własne daty ¦ 39 holidays and events a year, plus your own dates
+- CAR OS Connect: potwierdzenia wykonanych komend i ten sam wygląd w telefonie i w radiu ¦ CAR OS Connect: confirmation of completed commands and the same look on the phone and the head unit
+- Mapa wczytuje się sama, gdy wróci internet ¦ The map loads by itself when the internet is back
+- Dziennik błędów, który możesz wysłać do telefonu ¦ Error log you can send to your phone
+- Naprawione wyłączanie się aplikacji przy szybkiej zmianie ekranów, w ustawieniach i przy efektach pogody ¦ Fixed crashes when switching screens quickly, in settings and with weather effects
+
+## 1.140 · 2026-11-22
+Pojemność baku z telefonu ¦ Tank size from the phone
+- Pojemność baku ustawiona w CAR OS Connect zapisuje się w aucie ¦ The tank size set in CAR OS Connect is saved in the car
+- Telefon widzi, ile litrów zostało w baku ¦ The phone sees how many litres are left
+
+## 1.139 · 2026-11-22
+Długie trasy ¦ Long trips
+- Plan długiej trasy proponuje tyle tankowań, ile trzeba, i przerwy co ok. 2 h ¦ The plan for a long trip suggests as many fuel stops as needed and a break about every 2 h
+- Do 8 przystanków na trasie, wcześniej 3 ¦ Up to 8 stops on a route instead of 3
+
+## 1.137 · 2026-11-22
+Minimalny zasięg paliwa ¦ Minimum fuel range
+- Ustawiasz, przy jakim zasięgu chcesz tankować (20–300 km) ¦ Choose the range at which you want to refuel (20–300 km)
+- Zasięg poniżej minimum jest zaznaczony na pomarańczowo ¦ Range below the minimum is marked in orange
+
+## 1.136 · 2026-11-22
+Szybsze szukanie stacji i przerw ¦ Faster search for fuel and rest stops
+- Pytanie idzie do kilku serwerów naraz, wygrywa najszybszy ¦ Several servers are asked at once and the fastest wins
+
+## 1.135 · 2026-11-21
+Okna budynków w stałej skali ¦ Building windows at a constant scale
+- Okna nie rosną już po oddaleniu mapy ¦ Windows no longer grow when you zoom out
+
+## 1.134 · 2026-11-21
+Gęstsze okna na budynkach ¦ Denser windows on buildings
+- Okna takie same przy każdym przybliżeniu ¦ The same windows at every zoom level
+- Ostrzejsze elewacje z bliska ¦ Sharper walls up close
+
+## 1.133 · 2026-11-21
+Prawdziwa liczba pięter ¦ The real number of floors
+- Blok pięciopiętrowy ma pięć rzędów okien ¦ A five-storey block has five rows of windows
+
+## 1.132 · 2026-11-21
+Lepsze budynki 3D ¦ Better 3D buildings
+- Domy z dwuspadowymi i czterospadowymi dachami, okapem i kominem ¦ Houses with gable and hip roofs, eaves and chimneys
+- Bloki, biurowce i wieżowce z nadbudówkami na dachu ¦ Blocks, offices and towers with rooftop structures
+
+## 1.131 · 2026-11-21
+Poprawka: stacje i przerwy przy trasie ¦ Fix: fuel and rest stops along the route
+- Naprawione „Nie znalazłem stacji…” ¦ Fixed “No fuel stations found…”
+- Szuka wzdłuż całej drogi, także przy autostradzie ¦ Searches along the whole road, motorways included
+- „Dodaj” wstawia postój we właściwe miejsce trasy ¦ “Add” puts the stop in the right place on the route
+
+## 1.129 · 2026-11-21
+Inteligentny plan trasy ¦ Smart trip plan
+- Omija korki i zamknięte drogi ¦ Avoids traffic jams and closed roads
+- W czasie jazdy proponuje szybszą trasę, gdy zrobi się korek ¦ Suggests a faster route while driving when a jam builds up
+- Układa przystanki w najlepszej kolejności ¦ Puts your stops in the best order
+- „Kiedy najlepiej wyjechać?”: czas przejazdu co 15 minut na 3 godziny do przodu ¦ “When is it best to leave?”: travel time every 15 minutes, 3 hours ahead
+- Proponuje tankowanie i przerwy ¦ Suggests fuel stops and breaks
+
+## 1.128 · 2026-11-21
+Droga wybrana w telefonie ¦ The road you chose on the phone
+- Radio jedzie dokładnie tą drogą, którą wybrano w telefonie, także po zjechaniu z trasy ¦ The head unit follows exactly the road chosen on the phone, even after leaving the route
+
+## 1.127 · 2026-11-21
+Ta sama trasa co w telefonie ¦ The same route as on the phone
+- Radio wybiera ten sam wariant trasy ¦ The head unit picks the same route option
+
+## 1.126 · 2026-11-21
+Trasa z telefonu przez punkty ¦ Route from the phone with stops
+- Trasa wysłana z telefonu prowadzi przez punkty po drodze ¦ A route sent from the phone goes through your stops
+
+## 1.125 · 2026-11-19
+Białe linie na drogach ¦ White road lines
+- Przerywane linie w stylu Miami są teraz białe ¦ Dashed lines in the Miami style are now white
+
+## 1.124 · 2026-11-19
+Motyw Miami i różnorodne budynki ¦ Miami theme and varied buildings
+- Nowy motyw „Miami”: zachód słońca nad oceanem, palmy, wieczorem neon ¦ New Miami theme: sunset over the ocean, palm trees, neon in the evening
+- 8 rodzajów domów, kamienice, hale, biurowce, bloki i wieżowce ¦ 8 kinds of houses, tenements, halls, offices, blocks and towers
+- Sklepy na parterze i dachy w 6 kolorach ¦ Shops on the ground floor and roofs in 6 colours
+
+## 1.123 · 2026-11-19
+Realistyczne budynki 3D ¦ Realistic 3D buildings
+- Zamiast brył domy, bloki z balkonami, hale i wieżowce ¦ Houses, blocks with balconies, halls and towers instead of plain boxes
+- Wieczorem świeci się część okien ¦ Some windows light up in the evening
+
+## 1.121 · 2026-11-19
+Miami: palmy i zachód słońca ¦ Miami: palm trees and sunset
+- Palmy wzdłuż ulic i poświata zachodu słońca nad horyzontem ¦ Palm trees along the streets and a sunset glow on the horizon
+- Budynki w ciepłym świetle, wieczorem z neonowym obrysem ¦ Buildings in warm light, with neon outlines in the evening
+
+## 1.120 · 2026-11-19
+Styl mapy Miami ¦ Miami map style
+- W dzień piasek, turkus i pastele, w nocy neonowe drogi ¦ Sand, turquoise and pastels by day, neon roads by night
+
+## 1.118 · 2026-11-15
+Zasięg w telefonie ¦ Range on the phone
+- Zasięg auta zawsze dociera do CAR OS Connect ¦ The car's range always reaches CAR OS Connect
+
+## 1.117 · 2026-11-15
+Muzyka z kierownicy ¦ Music from the steering wheel
+- Przyciski na kierownicy przewijają i zatrzymują muzykę w CAR OS ¦ Steering wheel buttons skip and pause music in CAR OS
+- Nauka przycisków: naciśnij i wybierz akcję ¦ Button learning: press one and choose what it does
+
+## 1.115 · 2026-11-15
+Numery domów w 3D ¦ House numbers in 3D
+- Budynki nie zasłaniają już numerów domów ¦ Buildings no longer hide house numbers
+
+## 1.114 · 2026-11-15
+Numery domów i kształty budynków ¦ House numbers and building shapes
+- Numery domów po mocnym przybliżeniu mapy ¦ House numbers when you zoom in close
+- W widoku 2D wyraźne kształty domów ¦ Clear building shapes in the 2D view
+
+## 1.113 · 2026-11-15
+Pogoda na trasie od nowa ¦ Route weather rebuilt
+- „Deszcz za 12 km, przez 8 km”, przeliczane co kilometr jazdy ¦ “Rain in 12 km, for 8 km”, recalculated every kilometre
+- Prognoza na godzinę, o której tam dojedziesz, z korkami ¦ Forecast for the time you will get there, traffic included
+- Też śnieg, gołoledź, burza, mgła, silny wiatr i mróz ¦ Also snow, black ice, storms, fog, strong wind and frost
+
+## 1.112 · 2026-11-14
+Parkowanie w CAR OS Connect ¦ Parking in CAR OS Connect
+- Ostatni postój auta trafia do telefonu jako zapas ¦ The car's last stop goes to the phone as a backup
+
+## 1.111 · 2026-11-14
+Drugi ekran ¦ Second screen
+- Sprawdzenie, czy licznik podłączony przez HDMI jest osobnym ekranem ¦ Check whether a cluster connected over HDMI is a separate screen
+
+## 1.110 · 2026-11-12
+Auto na żywo w telefonie, szybciej ¦ Live car on the phone, faster
+- Pozycja auta co 30 s, 10 s, 5 s albo na bieżąco ¦ Car position every 30 s, 10 s, 5 s or continuously
+- Dane szyfrowane kluczem z parowania ¦ Data encrypted with the pairing key
+
+## 1.109 · 2026-11-12
+Korki na mapie ¦ Traffic on the map
+- Korki w kolorach na mapie i na samej trasie ¦ Traffic in colour on the map and on your route
+- Czas przyjazdu z korkami, także przy wyborze trasy ¦ Arrival time with traffic, also when choosing a route
+- Komunikat głosowy o większym korku przed Tobą ¦ Voice prompt about a bigger jam ahead
+- Potrzebny darmowy klucz TomTom ¦ Needs a free TomTom key
+
+## 1.107 · 2026-11-10
+Tylko prawdziwe parkowanie ¦ Only real parking
+- Postoje w trakcie jazdy nie zmieniają miejsca parkowania w telefonie ¦ Stops along the way no longer change the parking spot on the phone
+
+## 1.105 · 2026-11-10
+Ekran rozmowy, fotoradary, podpowiedzi celu i opony ¦ Call screen, speed cameras, destination hints and tyres
+- Własny ekran rozmowy ze zdjęciem z kontaktów, zwija się do pigułki ¦ Own call screen with the contact photo, folds into a pill
+- Fotoradary z OpenStreetMap: odliczanie metrów, sygnał i głos ¦ Speed cameras from OpenStreetMap: metre countdown, sound and voice
+- Odcinkowy pomiar: średnia prędkość i ile zostało do końca ¦ Average speed zones: your average and the distance left
+- W Niemczech ostrzeżenia wyłączają się same, bo są tam zabronione ¦ In Germany warnings switch off by themselves because they are not allowed there
+- „Jedziesz do: Praca?”: podpowiedź celu z dziennika tras ¦ “Going to work?”: destination hint from the trip log
+- Przypomnienie o oponach zimowych i letnich ¦ Reminder about winter and summer tyres
+
+## 1.104 · 2026-11-10
+Animację kropli można wyłączyć ¦ The droplet animation can be turned off
+- Wygląd Glass zostaje, znika tylko przelewanie w menu ¦ The Glass look stays, only the flowing menu animation goes
+
+## 1.103 · 2026-11-09
+Dziennik tras zapisuje się za każdym razem ¦ The trip log is saved every time
+- Jazdy nie doklejają się już do siebie po uśpieniu radia ¦ Drives no longer merge after the head unit sleeps
+- Zapis od razu na dysk, w dwóch miejscach ¦ Saved to storage straight away, in two places
+- Widać, co robi rejestrator, i można zakończyć jazdę ręcznie ¦ You can see what the recorder is doing and end a drive by hand
+
+## 1.102 · 2026-11-09
+Kontakty prosto z telefonu ¦ Contacts straight from the phone
+- Te same kontakty i ulubione co w aplikacji telefonu radia ¦ The same contacts and favourites as in the head unit's phone app
+- Numer wybiera się od razu przez Bluetooth, też głosem ¦ Numbers are dialled over Bluetooth straight away, also by voice
+
+## 1.101 · 2026-11-09
+Telefon ¦ Phone
+- Kontakty z telefonu połączonego przez Bluetooth, z wyszukiwarką i ulubionymi ¦ Contacts from the phone connected over Bluetooth, with search and favourites
+- Klawiatura podpowiada kontakty pasujące do cyfr ¦ The keypad suggests contacts that match the digits
+
+## 1.99 · 2026-11-09
+Interfejs Glass ¦ Glass interface
+- Karty, menu i przyciski z mrożonego szkła, w każdym motywie ¦ Frosted glass cards, menus and buttons in every theme
+- Zaznaczenie w menu przepływa jak kropla wody ¦ The menu selection flows like a drop of water
+
+## 1.98 · 2026-11-08
+Ceny paliw ¦ Fuel prices
+- Ceny ON, Pb95, Pb98 i LPG, ceny na jutro i wykres historii ¦ Diesel, 95, 98 and LPG prices, tomorrow's prices and a history chart
+- Kafel „Cena paliwa” i komenda głosowa ¦ Fuel price tile and a voice command
+- Większy pasek menu w motywie „Pełna mapa” ¦ Bigger menu bar in the Full map theme
+
+## 1.94 · 2026-11-08
+Szersze drogi i strzałki na rondach ¦ Wider roads and roundabout arrows
+- Drogi na mapie wyraźnie szersze ¦ Roads on the map are clearly wider
+- Rondo pokazuje kierunek i numer zjazdu ¦ Roundabouts show the direction and number of the exit
+
+## 1.93 · 2026-11-07
+Bez „zamrożonych” danych z auta ¦ No more “frozen” car data
+- Obroty, napięcie i temperatury znikają, gdy przestają być aktualne ¦ Revs, voltage and temperatures disappear when they are out of date
+
+## 1.92 · 2026-11-07
+Pełne dane z CAN ¦ Full CAN data
+- Obroty, napięcie, przebieg, zasięg, temperatury, drzwi, światła i pasy z radia TopWay ¦ Revs, voltage, mileage, range, temperatures, doors, lights and belts from TopWay head units
+
+## 1.90 · 2026-11-07
+Spokojniejsza prędkość ¦ Calmer speed reading
+- Bez skoków i migotania, błędne odczyty są pomijane ¦ No jumps or flicker, wrong readings are skipped
+
+## 1.89 · 2026-11-06
+Dane auta z radia TopWay ¦ Car data from TopWay head units
+- Przebieg, paliwo w baku, prędkość, kierunkowskazy i hamulec ręczny ¦ Mileage, fuel level, speed, indicators and handbrake
+
+## 1.88 · 2026-11-06
+Muzyka w czasie nawigacji ¦ Music during navigation
+- „Pełna mapa”: odtwarzacz na dolnym pasku z godziną przyjazdu ¦ Full map: the player sits on the bottom bar with the arrival time
+
+## 1.87 · 2026-11-05
+Poprawka motywu „Pełna mapa” ¦ Full map theme fix
+- Kafel prędkości nie zasłania znaku ograniczenia ¦ The speed tile no longer covers the speed limit
+
+## 1.86 · 2026-11-05
+Nowe motywy systemu ¦ New system themes
+- VW Nocny: niebieskie podświetlenie, czerwone wskazówki ¦ VW Night: blue backlight and red needles
+- Sport: karbon, żółć i pasek obrotów ¦ Sport: carbon, yellow and a rev bar
+- Pełna mapa: mapa na cały ekran, reszta w okienkach ¦ Full map: the map fills the screen, the rest floats
+- Retro 80s: neonowa siatka i kaseta zamiast odtwarzacza ¦ Retro 80s: a neon grid and a cassette instead of the player
+
+## 1.84 · 2026-11-05
+Motywy systemu ¦ System themes
+- Wybór motywu z podglądem: Klasyczny albo Minimal ¦ Theme picker with preview: Classic or Minimal
+
+## 1.83 · 2026-11-05
+Nowy wygląd całego systemu ¦ New look for the whole system
+- Pasek aplikacji na dole, czysta czerń w nocy i biel w dzień ¦ App bar at the bottom, pure black at night and white by day
+
+## 1.82 · 2026-11-05
+Minimalistyczny ekran główny ¦ Minimalist home screen
+- Duża prędkość z ograniczeniem i nazwą drogi, mapa prawie na cały ekran ¦ Big speed with the limit and road name, the map almost fills the screen
+
+## 1.81 · 2026-11-05
+Własny ekran główny ¦ Your own home screen
+- Zmiana szerokości mapy, przenoszenie i ukrywanie kart ¦ Change the map width, move and hide cards
+- Do 8 kafli w dwóch rzędach ¦ Up to 8 tiles in two rows
+
+## 1.80 · 2026-11-05
+Własny układ kafli ¦ Your own tile layout
+- Przytrzymaj kafel, żeby go zmienić, przesunąć albo usunąć ¦ Hold a tile to change, move or remove it
+- Nowe kafle: tydzień i miesiąc, temperatura, akumulator, najbliższa zmiana ¦ New tiles: week and month, temperature, battery, next shift
+
+## 1.79 · 2026-11-05
+Bez radaru opadów ¦ No rain radar
+- Radar opadów usunięty z mapy ¦ The rain radar was removed from the map
+
+## 1.78 · 2026-11-04
+Poprawka radaru opadów ¦ Rain radar fix
+- Podpis radaru nie chowa się pod znakiem ograniczenia ¦ The radar label no longer hides under the speed limit
+
+## 1.77 · 2026-11-04
+Raport danych z radia ¦ Head unit data report
+- Raport trafia do CAR OS Connect, skąd łatwo go udostępnić ¦ The report goes to CAR OS Connect, where it is easy to share
+
+## 1.76 · 2026-11-04
+Radar opadów, turbo i akumulator ¦ Rain radar, turbo and battery
+- Radar opadów na mapie ¦ Rain radar on the map
+- Timer schłodzenia turbo po mocnej jeździe ¦ Turbo cool-down timer after hard driving
+- Kontrola akumulatora przy każdym uruchomieniu ¦ Battery check at every start
+- Dziennik tras: jazda na mapie, z paliwem i kosztem ¦ Trip log: each drive on the map, with fuel and cost
+
+## 1.74 · 2026-11-03
+Ograniczenia prędkości bez internetu ¦ Speed limits without internet
+- Plik z limitami dla zachodniej Polski, Brandenburgii i Berlina, odświeżany co tydzień ¦ A file with limits for western Poland, Brandenburg and Berlin, refreshed weekly
+
+## 1.73 · 2026-11-02
+Pewniejsze ograniczenia prędkości ¦ More reliable speed limits
+- Chwilowy brak internetu nie kasuje limitu ¦ A short loss of internet no longer clears the limit
+
+## 1.72 · 2026-11-02
+Własny układ na liczniku ¦ Your own cluster layout
+- Każdy element mapy pełnoekranowej przesuniesz i powiększysz osobno ¦ Move and resize every element of the full-screen map
+
+## 1.71 · 2026-11-02
+Znaki na mapie ¦ Signs on the map
+- Światła, STOP, ustąp pierwszeństwa, przejścia, przejazdy i fotoradary ¦ Traffic lights, stop and give way signs, crossings, level crossings and cameras
+- Gdy droga nie ma znaku, limit liczony jest z przepisów ¦ When a road has no sign, the limit comes from traffic rules
+
+## 1.70 · 2026-11-02
+Bluetooth od razu na muzyce ¦ Bluetooth opens on music
+- Przycisk Bluetooth otwiera od razu zakładkę z muzyką ¦ The Bluetooth button opens the music tab straight away
+
+## 1.66 · 2026-11-02
+Poprawki pełnego ekranu ¦ Full screen fixes
+- Manewr i pasek przyjazdu na właściwych miejscach ¦ The manoeuvre and arrival bar are in the right places
+- Przyciski widoczne także na ciemnej mapie ¦ Buttons are visible on the dark map too
+
+## 1.65 · 2026-11-02
+Pełny ekran pod licznik ¦ Full screen for the cluster
+- Układ dopasowany do wirtualnego licznika, większe napisy i przyciski ¦ Layout fitted to a virtual cluster, bigger text and buttons
+- Kamera bliżej auta ¦ Camera closer to the car
+
+## 1.64 · 2026-11-02
+Mapa na pełny ekran ¦ Full-screen map
+- Sama mapa z nawigacją na całym ekranie ¦ Just the map and navigation on the whole screen
+- Dopasowanie proporcji do wirtualnego licznika ¦ Proportions adjusted to a virtual cluster
+
+## 1.63 · 2026-11-02
+Poprawka nawigacji ¦ Navigation fix
+- Koniec ciągłego „Wyznaczono nową trasę” ¦ No more constant “New route found”
+- Dokładniejsza odległość do manewru ¦ More accurate distance to the manoeuvre
+
+## 1.62 · 2026-11-01
+Auto na żywo i grafik w telefonie ¦ Live car and schedule on the phone
+- W czasie jazdy telefon widzi pozycję auta ¦ The phone sees the car's position while driving
+- Telefon przypomni, o której wyjechać do pracy ¦ The phone reminds you when to leave for work
+
+## 1.61 · 2026-11-01
+Tankowania i spalanie ¦ Refuelling and consumption
+- Litry, kwota, średnie spalanie i koszt kilometra ¦ Litres, amount, average consumption and cost per kilometre
+- Szacowany zasięg i przypomnienie „Czas zatankować” ¦ Estimated range and a “Time to refuel” reminder
+
+## 1.60 · 2026-11-01
+Mapy offline i komendy głosowe ¦ Offline maps and voice commands
+- Pobieranie okolicy albo trasy dom ↔ praca ¦ Download your area or the home ↔ work route
+- „Jedź do domu”, „następna piosenka”, „zadzwoń do…”, „tryb nocny” i inne ¦ “Drive home”, “next song”, “call…”, “night mode” and more, in Polish
+
+## 1.59 · 2026-11-01
+Własna nawigacja z głosem ¦ Own navigation with voice
+- Strzałka manewru, odległość, ulica i komunikaty głosowe ¦ Manoeuvre arrow, distance, street and voice prompts
+- Ronda z numerem zjazdu i nowa trasa po zjechaniu z drogi ¦ Roundabouts with exit numbers and a new route when you leave the road
+- Wybór: CAR OS albo Mapy Google ¦ Choose CAR OS or Google Maps
+
+## 1.58 · 2026-11-01
+Statystyki jazdy i płynniejsza mapa ¦ Driving statistics and a smoother map
+- Wykres kilometrów, czas jazdy, średnia i maksymalna prędkość ¦ Distance chart, driving time, average and top speed
+- Ocena płynności jazdy 0–100 ¦ Driving smoothness score 0–100
+- Auto na mapie bez opóźnienia ¦ The car on the map without lag
+
+## 1.57 · 2026-11-01
+Lista zmian ¦ Change list
+- Po aktualizacji CAR OS sam pokazuje, co się zmieniło ¦ After an update CAR OS shows what has changed
+
+## 1.56 · 2026-11-01
+Auto zawsze na drodze ¦ The car always on the road
+- Pozycja trzyma się drogi, którą jedziesz, i nie pływa na postoju ¦ The position sticks to your road and does not drift when parked
+
+## 1.55 · 2026-11-01
+Poprawki skanera CAN ¦ CAN scanner fixes
+- Skaner nie wyłącza już CAR OS po kilku sekundach ¦ The scanner no longer closes CAR OS after a few seconds
+
+## 1.54 · 2026-11-01
+Dane z radia (CAN) ¦ Data from the head unit (CAN)
+- Skaner wartości i przypisywanie ich do obrotów, prędkości, temperatur i paliwa ¦ Value scanner, with values assigned to revs, speed, temperatures and fuel
+
+## 1.53 · 2026-11-01
+Dom i praca z telefonu ¦ Home and work from the phone
+- Adresy zmienisz w CAR OS Connect, w obie strony ¦ Change the addresses in CAR OS Connect, synced both ways
+
+## 1.52 · 2026-11-01
+Mapa dzień i noc ¦ Day and night map
+- Budynki 3D zmieniają kolor razem z trybem ¦ 3D buildings change colour with the mode
+
+## 1.51 · 2026-11-01
+Kamera bliżej ¦ Closer camera
+- Na postoju bardzo blisko auta, przy szybkiej jeździe dalej ¦ Very close when parked, further away at speed
+
+## 1.50 · 2026-11-01
+Kamera zależna od prędkości ¦ Camera follows your speed
+- Im szybciej jedziesz, tym więcej drogi widać ¦ The faster you go, the more road you see
+
+## 1.49 · 2026-11-01
+Lepsze śledzenie auta ¦ Better car tracking
+- Płynna kamera 3D za autem, po przesunięciu mapy wraca sama ¦ Smooth 3D camera behind the car, returns by itself after you move the map
+
+## 1.48 · 2026-11-01
+Pasek systemowy ¦ System bar
+- Wysunięty pasek u góry chowa się od razu ¦ A pulled-down bar at the top hides straight away
+
+## 1.47 · 2026-11-01
+Blokada paska systemowego ¦ System bar lock
+- Pasek Androida nie wysuwa się nad CAR OS ¦ The Android bar does not slide over CAR OS
+
+## 1.46 · 2026-10-31
+Tryb nocny w centrum sterowania ¦ Night mode in the control centre
+- Osobna jasność ekranu na dzień i na noc ¦ Separate screen brightness for day and night
+
+## 1.45 · 2026-10-31
+Płynne przejście dnia w noc ¦ Smooth change from day to night
+- Kolory zmieniają się łagodnie, a mapa śledzi auto od startu ¦ Colours change gently and the map follows the car from the start
+
+## 1.44 · 2026-10-31
+Tryb jasny ¦ Light mode
+- Jasno w dzień, ciemno w nocy: według świateł auta, słońca albo na stałe ¦ Light by day, dark by night: from the car's lights, the sun or fixed
+
+## 1.43 · 2026-10-31
+Model auta w telefonie ¦ Car model on the phone
+- CAR OS Connect pokazuje Twoje auto przy miejscu parkowania ¦ CAR OS Connect shows your car at the parking spot
+
+## 1.42 · 2026-10-31
+Auto 3D na mapie ¦ 3D car on the map
+- Model według nadwozia i koloru, zgodny z kierunkiem jazdy ¦ A model of your body type and colour, facing the way you drive
+
+## 1.41 · 2026-10-31
+Twoje auto na mapie ¦ Your car on the map
+- Wybór jednego z 8 nadwozi i koloru lakieru ¦ Choose one of 8 body types and the paint colour
+
+## 1.40 · 2026-10-31
+Mniejsza aplikacja ¦ Smaller app
+- Mniejszy plik instalacyjny ¦ Smaller install file
+
+## 1.39 · 2026-10-31
+Mapy 3D ¦ 3D maps
+- Darmowe mapy z budynkami 3D, obracane z kierunkiem jazdy ¦ Free maps with 3D buildings, turning with your direction
+
+## 1.38 · 2026-10-31
+Animacje ¦ Animations
+- Płynne przejścia ekranów i sprężyste przyciski ¦ Smooth screen changes and springy buttons
+
+## 1.37 · 2026-10-30
+Grafik nocnych zmian ¦ Night shift schedule
+- Dni pracy liczone automatycznie ¦ Working days calculated automatically
+
+## 1.36 · 2026-10-30
+Grafik pracy ¦ Work schedule
+- „Jedziesz do pracy?” przed zmianą i „Jedziesz do domu?” po niej ¦ “Going to work?” before a shift and “Going home?” after it
+
+## 1.35 · 2026-10-30
+Serwis z telefonu ¦ Service from the phone
+- Serwis i przebieg zmienisz też w CAR OS Connect ¦ Edit service and mileage in CAR OS Connect too
+
+## 1.34 · 2026-10-30
+Numery wersji ¦ Version numbers
+- Nowe numerowanie: 1.34, 1.35… ¦ New numbering: 1.34, 1.35…
+
+## 1.1.33 · 2026-10-30
+CAR OS Connect w obie strony ¦ CAR OS Connect both ways
+- Trasa i ulubione miejsca z telefonu do auta ¦ Routes and favourite places from the phone to the car
+- Stan auta, trasy i kopia ustawień w telefonie ¦ Car status, trips and a settings backup on the phone
+
+## 1.1.32 · 2026-10-30
+CAR OS Connect ¦ CAR OS Connect
+- Parowanie telefonu kodem QR i szyfrowane miejsce parkowania ¦ Phone pairing with a QR code and an encrypted parking spot
+
+## 1.1.29–1.1.31 · 2026-10-30
+Parkowanie i ograniczenia prędkości ¦ Parking and speed limits
+- Ograniczenia prędkości z OpenStreetMap ¦ Speed limits from OpenStreetMap
+- Gdzie zaparkowałem, ulubione i ostatnie cele ¦ Where I parked, favourite and recent destinations
+
+## 1.1.20–1.1.28 · 2026-10-30
+Odtwarzacz ¦ Player
+- Radio i muzyka Bluetooth w odtwarzaczu CAR OS ¦ Radio and Bluetooth music in the CAR OS player
+- Okładki z internetu oraz zasięg i bateria telefonu na pasku ¦ Covers from the internet, plus the phone's signal and battery on the bar
+
+## 1.1.12–1.1.19 · 2026-10-29
+CAR OS 1.1 ¦ CAR OS 1.1
+- Dziennik tras, serwis z przypomnieniami, autostart, własne kafle i pogoda ¦ Trip log, service reminders, autostart, your own tiles and weather
+- Automatyczna kopia ustawień ¦ Automatic settings backup
+
+## 1.0.5–1.0.11 · 2026-10-28
+Pierwsze wersje ¦ First versions
+- Ekran główny z nawigacją, muzyką i danymi auta ¦ Home screen with navigation, music and car data
+- Planowanie trasy z prowadzeniem w Mapach Google ¦ Route planning with guidance in Google Maps

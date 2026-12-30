@@ -11,6 +11,7 @@ val beta = System.getenv("BETA") == "1"
 val betaBase = (project.findProperty("betaBase") as String?)?.toIntOrNull() ?: 0
 
 val stableVersion = (project.findProperty("stableVersion") as String?) ?: "2.0"
+val playVersion = (project.findProperty("playVersion") as String?) ?: stableVersion
 val betaVersion = (project.findProperty("betaVersion") as String?) ?: stableVersion
 
 // Wersja do Google Play: ./gradlew bundleRelease -Pplay (workflow „Google Play”)
@@ -29,7 +30,7 @@ android {
         targetSdk = if (play) 36 else 34
         // Play ma własną numerację (200 000 + numer wysyłki)
         versionCode = (if (play) 200_000 else 100_000) + buildNumber
-        versionName = if (beta) "$betaVersion-beta.${buildNumber - betaBase}" else stableVersion
+        versionName = if (play) playVersion else if (beta) "$betaVersion-beta.${buildNumber - betaBase}" else stableVersion
         // tylko ARM (radio i telefony) – mniejszy plik aktualizacji
         ndk { abiFilters += if (emu) listOf("x86_64") else listOf("arm64-v8a", "armeabi-v7a") }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -66,6 +67,9 @@ android {
     sourceSets.getByName("main").java.srcDir(if (play) "src/play/java" else "src/github/java")
     if (play) sourceSets.getByName("release").manifest.srcFile("src/play/AndroidManifest.xml")
     if (play && emu) sourceSets.getByName("debug").manifest.srcFile("src/play/AndroidManifest.xml")
+
+    // historia zmian i „Co nowego” dla wersji z Google Play zastępuje listę z GitHuba
+    if (play) listOf("release", "debug").forEach { sourceSets.getByName(it).assets.srcDir("src/play/assets") }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

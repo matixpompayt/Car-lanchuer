@@ -178,7 +178,7 @@ private fun LazyListScope.langItems() {
         }
     }
     item {
-        Text("Zmienia napisy i głos nawigacji. Komendy głosowe i lista zmian zostają po polsku.", fontSize = 16.sp, color = CarColors.Muted, modifier = Modifier.padding(horizontal = 4.dp))
+        Text(if (BuildConfig.PLAY) "Zmienia napisy i głos nawigacji. Komendy głosowe zostają po polsku." else "Zmienia napisy i głos nawigacji. Komendy głosowe i lista zmian zostają po polsku.", fontSize = 16.sp, color = CarColors.Muted, modifier = Modifier.padding(horizontal = 4.dp))
     }
 }
 
@@ -1462,13 +1462,7 @@ private fun LazyListScope.updateItems() {
     }
     }
     item { SectionLabel("Lista zmian") }
-    item {
-        val list by pl.mati.carlauncher.data.Changelog.entries.collectAsState()
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (list.isEmpty()) Text("Brak listy zmian w tej wersji.", fontSize = 17.sp, color = CarColors.Muted)
-            list.forEach { ChangelogCard(it) }
-        }
-    }
+    item { SettingRow("Co nowego", "Nowości i zmiany ze wszystkich wersji", onClick = { pl.mati.carlauncher.data.Changelog.showAll() }) { Chevron() } }
 }
 
 private fun LazyListScope.backupItems() {
