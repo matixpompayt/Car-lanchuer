@@ -309,6 +309,7 @@ class Core
         }
         A("shell settings put system screen_off_timeout 1800000");
         A("shell settings put global policy_control immersive.full=*");
+        A("shell settings put secure immersive_mode_confirmations confirmed");
         Open();
     }
 

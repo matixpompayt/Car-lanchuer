@@ -16,10 +16,10 @@ timeout 300 adb wait-for-device
 for i in $(seq 1 90); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 4; done
 adb root; sleep 5; adb wait-for-device; sleep 10
 adb shell settings put system screen_off_timeout 1800000; adb shell setprop persist.sys.timezone Europe/Warsaw
-adb shell settings put global policy_control 'immersive.full=*'
+adb shell settings put global policy_control 'immersive.full=*'; adb shell settings put secure immersive_mode_confirmations confirmed
 for f in caros connect emulator; do adb install -r -g out/apps/$f.apk; done
 adb logcat -G 16M; adb logcat -c
-cap() { adb exec-out screencap -p > $S/$1.png; { echo "== $1"; for p in pl.mati.carlauncher.emu pl.mati.carosconnect.emu pl.mati.caros.emulator; do echo "$p: $(adb shell pidof $p)"; done; } >> $S/proba.txt; }
+cap() { timeout 40 adb exec-out screencap -p > $S/$1.png; { echo "== $1"; for p in pl.mati.carlauncher.emu pl.mati.carosconnect.emu pl.mati.caros.emulator; do echo "$p: $(adb shell pidof $p)"; done; } >> $S/proba.txt; }
 adb shell am start -W -n pl.mati.caros.emulator/.MainActivity --ez pc true --ez auto true
 t() { adb shell input tap $1 $2; sleep ${3:-3}; }
 sleep 28; cap 01-start
@@ -35,13 +35,16 @@ t 1470 1030 5; cap 08-telefon-ustawienia
 # radio: ekrany z bocznego paska (za każdym razem znika i wraca mapa)
 k=9; for y in 369 432 494 557 686 812 307; do t 48 $y 6; cap $(printf %02d $k)-radio-$y; k=$((k+1)); done
 for i in 1 2 3 4 5; do t 48 432 2; t 48 307 3; done; cap 16-po-przelaczaniu
-t 300 795 5; cap 17-radio-szukaj
-adb shell input text Krakow; sleep 6; cap 18-radio-tekst
+t 48 369 6; t 830 283 4; adb shell input text Krakow; sleep 6; cap 17-radio-tekst
+t 48 307 5
+# dłuższe przełączanie: mapa znika i wraca
+for i in $(seq 1 12); do for y in 812 307 557 369; do t 48 $y 2; done; done; cap 18-po-48-przelaczeniach
 adb shell input keyevent KEYCODE_HOME; sleep 5
 adb shell am start -n pl.mati.caros.emulator/.MainActivity; sleep 6; cap 19-powrot
 t 100 24 5; cap 20-radio-duze
 adb shell dumpsys activity activities | grep -E "Display #|\* Hist|mResumed" > $S/ekrany.txt
 adb logcat -d > /tmp/log.txt
+grep -E " F DEBUG " /tmp/log.txt | cut -c1-230 | head -150 > $S/natywne.txt
 grep -A45 "FATAL EXCEPTION" /tmp/log.txt | head -250 > $S/crash.txt
 grep -E " EMU |EMU  |Fatal signal|SecurityException|has died" /tmp/log.txt | grep -vE "gms|AiAi|WifiService" | tail -120 > $S/bad.txt
 for p in pl.mati.carlauncher.emu pl.mati.carosconnect.emu; do adb shell cat /data/data/$p/files/emu_crash.txt 2>/dev/null; done >> $S/crash.txt
