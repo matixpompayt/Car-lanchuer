@@ -157,7 +157,8 @@ private fun StatsCard(key: Any) {
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
                             if (!month && km > 0) Text(km.toFloat().pl1(), fontSize = 12.sp, color = CarColors.Muted)
                             Box(
-                                Modifier.fillMaxWidth().height((84 * (km / max)).dp.coerceAtLeast(3.dp))
+                                // 72 dp + dwa podpisy = mieści się w 120 dp (przy 84 ucinało nazwę dnia pod najwyższym słupkiem)
+                                Modifier.fillMaxWidth().height((72 * (km / max)).dp.coerceAtLeast(3.dp))
                                     .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
                                     .background(if (i == today) accent else accent.copy(alpha = if (km > 0) 0.45f else 0.15f)),
                             )

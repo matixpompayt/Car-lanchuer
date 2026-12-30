@@ -298,14 +298,14 @@ fun HomeFullMap() {
         MapCard(Modifier.fillMaxSize(), topPad = 46.dp, bottomPad = 116.dp, mediaInBar = true)
         if (guide == null && gnav == null) FloatingMedia(Modifier.align(Alignment.TopCenter).padding(top = 54.dp))
         CompositionLocalProvider(LocalMinimalTiles provides true) {
-            // z nawigacją znak ograniczenia zjeżdża pod baner – kafle stają po dwa w rzędzie, żeby się zmieścić
+            // z nawigacją znak ograniczenia zjeżdża pod baner – kafle stają w jednym rzędzie nad paskiem przyjazdu
             val nav = guide != null || gnav != null
             Column(Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 212.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 // bez kafla prędkości – prędkość i ograniczenie są już na mapie (lewy górny róg)
-                keys.filter { it != "speed" }.take(4).chunked(if (nav) 2 else 1).forEach { row ->
+                keys.filter { it != "speed" }.take(4).chunked(if (nav) 4 else 1).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         row.forEach { k ->
-                            Box(Modifier.width(if (nav) 158.dp else 184.dp).clip(RoundedCornerShape(20.dp)).carSurface(RoundedCornerShape(20.dp), CarColors.Overlay, heavy = true).padding(horizontal = 6.dp, vertical = 2.dp)) {
+                            Box(Modifier.width(if (nav) 126.dp else 184.dp).clip(RoundedCornerShape(20.dp)).carSurface(RoundedCornerShape(20.dp), CarColors.Overlay, heavy = true).padding(horizontal = 6.dp, vertical = 2.dp)) {
                                 TileContent(k, Modifier.fillMaxWidth(), 26.sp)
                             }
                         }
@@ -442,7 +442,7 @@ private fun CassettePlayer(modifier: Modifier) {
                 }
             }
             // napis na białej naklejce, wyśrodkowany (niska kaseta: sam tytuł)
-            Column(Modifier.fillMaxWidth().padding(start = 28.dp, end = 28.dp, top = labelTop).height(labelH), verticalArrangement = Arrangement.Center) {
+            Column(Modifier.fillMaxWidth().padding(start = 38.dp, end = 38.dp, top = labelTop).height(labelH), verticalArrangement = Arrangement.Center) {
                 Text(pl.mati.carlauncher.data.Lang.raw(m.title) ?: "Nic nie gra", fontSize = 18.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1A0838), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (labelH >= 38.dp) Text(pl.mati.carlauncher.data.Lang.raw(m.artist ?: m.appName) ?: "", fontSize = 13.sp, lineHeight = 16.sp, color = Color(0xFF5A3A80), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }

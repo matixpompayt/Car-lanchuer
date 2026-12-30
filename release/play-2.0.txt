@@ -4,4 +4,5 @@ CAR OS 2.0
 - Wirtualny licznik na pełnym ekranie
 - Ograniczenia prędkości i fotoradary z OpenStreetMap
 - Adapter OBD2: temperatury, bieg i więcej
+- Polecane aplikacje do auta z Google Play
 - Język polski albo angielski

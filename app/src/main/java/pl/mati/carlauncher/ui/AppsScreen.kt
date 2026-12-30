@@ -154,19 +154,18 @@ fun launch(ctx: Context, app: AppEntry) {
 
 @Composable
 private fun SysTile(icon: ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) {
-    Row(
+    Column(
         modifier
             .height(88.dp)
             .clip(RoundedCornerShape(20.dp))
             .carSurface(RoundedCornerShape(20.dp), CarColors.Card)
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(horizontal = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically),
     ) {
-        IconBadge(icon, 42.dp)
-        // długie słowo („Tankowania”) nie może się łamać w środku
-        val long = pl.mati.carlauncher.data.Lang.tr(label).split(' ').maxOf { it.length } >= 9
-        Text(label, fontSize = if (long) 14.sp else 16.sp, fontWeight = FontWeight.SemiBold, lineHeight = 19.sp, maxLines = 2)
+        // ikona nad napisem: „Tankowania” i „Ustawienia CAR OS” mieszczą się bez łamania słów
+        IconBadge(icon, 38.dp)
+        Text(label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, lineHeight = 18.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }

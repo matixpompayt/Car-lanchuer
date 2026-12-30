@@ -62,6 +62,11 @@ jobs:
           echo "manifest: $M"; grep -oE 'permission\.[A-Z_]+' "$M" | sort -u
           grep -E "targetSdkVersion|versionCode|uses-feature|required=" "$M"
           if unzip -l out/*.aab | grep -q store.json; then echo "::error::Lista sklepu w paczce"; exit 1; fi
+          # Google wymaga min. 25 % skróconych nazw; plik mapping.txt odtwarza nazwy w raportach błędów
+          DX=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)/dexdump
+          for f in $(find x -name '*.dex'); do "$DX" "$f" | grep "Class descriptor"; done | sed "s/.*'L//; s/;'//" \
+            | awk -F/ '{if (length($NF)<=3) o++; t++} END {printf "klasy: %d, zaciemnione: %d %%\n", t, 100*o/t; exit (t==0 || o/t<0.5)}' || { echo "::error::Kod nie jest zoptymalizowany (R8)"; exit 1; }
+          find x -name '*.map' | grep -q proguard || { echo "::error::Brak mapping w paczce"; exit 1; }
           grep -q 'package="com.caros.launcher"' "$M" || { echo "::error::Zła nazwa pakietu"; grep package= "$M"; exit 1; }
           for p in REQUEST_INSTALL_PACKAGES READ_CALL_LOG BIND_ACCESSIBILITY_SERVICE QUERY_ALL_PACKAGES ACCESS_BACKGROUND_LOCATION; do
             if grep -q "permission\.$p\"" "$M"; then echo "::error::Uprawnienie $p w wersji do Play"; exit 1; fi

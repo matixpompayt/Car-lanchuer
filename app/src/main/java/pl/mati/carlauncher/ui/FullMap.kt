@@ -136,7 +136,7 @@ object ClusterLayout {
         "banner" to Item(0.07f, 0.12f, 1f),
         "eta" to Item(0.36f, 0.56f, 1f),
         "speed" to Item(0.07f, 0.45f, 1f),
-        "gear" to Item(0.07f, 0.77f, 1f),
+        "gear" to Item(0.07f, 0.79f, 1f),
         "adas" to Item(0.2f, 0.68f, 1f),
         "buttons" to Item(0.88f, 0.26f, 1f),
     )

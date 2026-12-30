@@ -2,11 +2,8 @@ pl store
 en store
 pl fullmap
 pl cluster
-pl nav wx
 pl retro
-pl minimal
 pl apps
-en trips
-en service
-en prices
 en apps
+pl trips
+en prices
