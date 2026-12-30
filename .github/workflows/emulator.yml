@@ -1,0 +1,90 @@
+name: Emulator
+
+# Wersja z Google Play na emulatorze: zrzuty ekranów (debug) i próba zoptymalizowanej paczki (release, R8).
+# Uruchamianie: git push origin beta:emulator. Lista ekranów i język: .github/emulator.txt. Wyniki: gałęzie „emu-shots” i „emu-smoke”.
+on:
+  push:
+    branches: [emulator]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: emulator
+  cancel-in-progress: true
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [shots, smoke]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Aplikacja
+        run: |
+          chmod +x gradlew
+          set -o pipefail
+          T=":app:assembleDebug :app:assembleDebugAndroidTest"; [ "${{ matrix.kind }}" = smoke ] && T="$T :app:assembleRelease"
+          # jak w paczce do Play: bez listy sklepu
+          mv app/src/main/assets/store.json /tmp/
+          ./gradlew $T -Pplay -Pemu --no-daemon 2>&1 | tee /tmp/g.log | tail -40 || { grep -E "^e: |Missing class|ERROR: R8|Error:" /tmp/g.log | head -40 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
+          find app/build/outputs/apk -name "*.apk" -exec ls -la {} \;
+      - name: Emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH
+          export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p $ANDROID_AVD_HOME
+          (yes || true) | sdkmanager --install emulator platform-tools "system-images;android-31;google_apis;x86_64" > /tmp/sdk.log 2>&1 || tail -20 /tmp/sdk.log
+          echo no | avdmanager create avd -n car -k "system-images;android-31;google_apis;x86_64" --force
+          C=$ANDROID_AVD_HOME/car.avd/config.ini
+          sed -i '/^hw.lcd\|^hw.ramSize\|^hw.initialOrientation\|^hw.keyboard=/d' $C
+          printf 'hw.lcd.width=1920\nhw.lcd.height=1080\nhw.lcd.density=240\nhw.ramSize=4096\nhw.initialOrientation=landscape\nhw.keyboard=yes\nhw.gps=yes\n' >> $C
+          nohup emulator -avd car -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > /tmp/emu.log 2>&1 &
+          timeout 300 adb wait-for-device
+          for i in $(seq 1 90); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 4; done
+          adb root || true; sleep 5; adb wait-for-device
+          sleep 10; adb shell settings put system screen_off_timeout 1800000 || true
+          adb shell setprop persist.sys.timezone Europe/Warsaw || true
+          adb shell setprop persist.sys.locale pl-PL || true
+          adb shell wm size; adb shell wm density; adb emu geo fix 20.99100 52.22535 || true; adb shell settings put secure location_mode 0 || true
+      - name: Zrzuty
+        run: |
+          export PATH=$ANDROID_HOME/platform-tools:$PATH
+          mkdir -p /tmp/shots
+          adb install -g -r $(find app/build/outputs/apk/debug -name "*.apk")
+          adb install -g -r $(find app/build/outputs/apk/androidTest -name "*.apk")
+          adb logcat -G 16M; adb logcat -c
+          I=com.caros.launcher.test/androidx.test.runner.AndroidJUnitRunner
+          if [ "${{ matrix.kind }}" = shots ]; then
+            while read -r lang n diag; do [ -z "$n" ] && continue
+              for k in 1 2; do
+                timeout 150 adb shell am instrument -w -e class pl.mati.carlauncher.StoreShots#one -e shot $n -e lang $lang ${diag:+-e diag $diag} $I < /dev/null | grep -E "OK|crash|FAIL" || true
+                adb shell am force-stop com.caros.launcher < /dev/null
+                adb shell ls /sdcard/Android/data/com.caros.launcher/files/shots/ < /dev/null | grep -q "^$lang-$n${diag:+-$diag}.png" && break
+              done
+            done < .github/emulator.txt
+            adb pull /sdcard/Android/data/com.caros.launcher/files/shots/. /tmp/shots/ || true
+          else
+            bash tools/emulator-smoke.sh || true
+          fi
+          adb logcat -d > /tmp/log.txt
+          grep -E "SHOTS" /tmp/log.txt | tail -60 > /tmp/shots/shots.txt || true
+          grep -A40 "FATAL EXCEPTION" /tmp/log.txt | head -200 > /tmp/shots/crash.txt || true
+          grep -E "Fatal signal|NoSuchMethod|NoClassDefFound|ClassNotFound|VerifyError|NoSuchField|has died" /tmp/log.txt | tail -60 > /tmp/shots/bad.txt || true
+          adb shell cat /data/data/com.caros.launcher/files/last_crash.txt > /tmp/shots/last_crash.txt 2>/dev/null || true
+          ls -la /tmp/shots; cat /tmp/shots/crash.txt | head -60
+      - name: Wyniki na gałąź
+        if: always()
+        run: |
+          mkdir -p /tmp/shots /tmp/o; cd /tmp/o; git init -q; git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          cp /tmp/shots/* . 2>/dev/null || true; git add -A; git commit -qm "Emulator ${GITHUB_SHA::7}" --allow-empty
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:emu-${{ matrix.kind }}

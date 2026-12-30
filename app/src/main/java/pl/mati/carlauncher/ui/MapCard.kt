@@ -185,7 +185,8 @@ fun MapCard(
             Row(
                 Modifier
                     .align(Alignment.TopEnd)
-                    .padding(top = belowBanner + topPad, end = 16.dp)
+                    // z banerem manewru etykieta schodzi na wysokość przycisków mapy – staje obok nich
+                    .padding(top = belowBanner + topPad, end = if (bannerUp) 84.dp else 16.dp)
                     .clip(RoundedCornerShape(16.dp))
                     .background(if (w.rain) CarColors.RainBg.copy(alpha = 0.92f) else CarColors.Overlay)
                     .clickable { UiState.go(Screen.WEATHER) }
@@ -194,7 +195,7 @@ fun MapCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Icon(routeWxIcon(w), null, tint = if (w.rain) CarColors.RainText else if (w.kind == "frost") androidx.compose.ui.graphics.Color(0xFF7FC8FF) else CarColors.Green, modifier = Modifier.size(22.dp))
-                Text(w.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 420.dp))
+                Text(w.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = if (bannerUp) 300.dp else 420.dp))
             }
         }
 

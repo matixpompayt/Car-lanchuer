@@ -76,7 +76,10 @@ object Guide {
     /** Podpowiedzi: klucz = ekran (albo „cluster” – mapa na pełnym ekranie). */
     val TIPS = mapOf(
         "cluster" to Tip("cluster", "clusterEdit", "Ustaw licznik po swojemu", "Dotknij ołówka, żeby przesuwać elementy i dodać widżety."),
-        Screen.STORE.name to Tip("store", null, "Aplikacje do auta", "Z tego ekranu zainstalujesz je i zaktualizujesz jednym przyciskiem."),
+        Screen.STORE.name to Tip(
+            "store", null, "Aplikacje do auta",
+            if (pl.mati.carlauncher.BuildConfig.PLAY) "Wybierz aplikację, a otworzy się jej strona w Google Play." else "Z tego ekranu zainstalujesz je i zaktualizujesz jednym przyciskiem.",
+        ),
         Screen.VEHICLE.name to Tip("vehicle", null, "Dane prosto z auta", "Obroty, bieg i temperatury daje adapter OBD2. Bez niego zobaczysz prędkość z GPS."),
         Screen.TRIPS.name to Tip("trips", null, "Dziennik prowadzi się sam", "Każda jazda zapisuje się tutaj bez klikania."),
     )

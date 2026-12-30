@@ -84,7 +84,8 @@ fun AppsScreen() {
             SysTile(Icons.Rounded.LocalGasStation, "Tankowania", Modifier.weight(1f)) { UiState.go(Screen.FUEL) }
             SysTile(Icons.Rounded.ShowChart, "Ceny paliw", Modifier.weight(1f)) { UiState.go(Screen.PRICES) }
             SysTile(Icons.Rounded.WbSunny, "Pogoda", Modifier.weight(1f)) { UiState.go(Screen.WEATHER) }
-            if (!BuildConfig.PLAY) SysTile(Icons.Rounded.Storefront, "Sklep", Modifier.weight(1f)) { UiState.go(Screen.STORE) }
+            // w wersji z Google Play zamiast sklepu są polecane aplikacje z linkami do Play
+            SysTile(Icons.Rounded.Storefront, if (BuildConfig.PLAY) "Polecane" else "Sklep", Modifier.weight(1f)) { UiState.go(Screen.STORE) }
             SysTile(Icons.Rounded.Settings, "Ustawienia CAR OS", Modifier.weight(1f)) { UiState.openSettings("look") }
         }
         Caption("Aplikacje", size = 15.sp)
@@ -159,11 +160,13 @@ private fun SysTile(icon: ImageVector, label: String, modifier: Modifier, onClic
             .clip(RoundedCornerShape(20.dp))
             .carSurface(RoundedCornerShape(20.dp), CarColors.Card)
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp),
+            .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        IconBadge(icon, 46.dp)
-        Text(label, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, lineHeight = 20.sp, maxLines = 2)
+        IconBadge(icon, 42.dp)
+        // długie słowo („Tankowania”) nie może się łamać w środku
+        val long = pl.mati.carlauncher.data.Lang.tr(label).split(' ').maxOf { it.length } >= 9
+        Text(label, fontSize = if (long) 14.sp else 16.sp, fontWeight = FontWeight.SemiBold, lineHeight = 19.sp, maxLines = 2)
     }
 }

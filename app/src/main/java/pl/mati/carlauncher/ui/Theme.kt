@@ -1,5 +1,8 @@
 package pl.mati.carlauncher.ui
 
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.runtime.remember
 import pl.mati.carlauncher.data.ThemeManager
 import androidx.compose.ui.graphics.lerp
@@ -286,7 +289,8 @@ fun CarRoot(content: @Composable () -> Unit) {
             LocalContentColor provides CarColors.Text,
             androidx.compose.material3.LocalTextStyle provides androidx.compose.material3.LocalTextStyle.current.copy(fontFamily = th.bodyFont ?: AppFont),
         ) {
-            BoxWithConstraints(Modifier.fillMaxSize().background(CarColors.Bg)) {
+            // odcięcie na aparat (telefony, nowsze tablety): tło idzie pod nie, przyciski nie
+            BoxWithConstraints(Modifier.fillMaxSize().background(CarColors.Bg).windowInsetsPadding(WindowInsets.displayCutout)) {
                 val scale = constraints.maxWidth / DESIGN_WIDTH
                 val designHeight = constraints.maxHeight / scale
                 CompositionLocalProvider(LocalDensity provides Density(scale, 1f)) {

@@ -609,23 +609,27 @@ fun ToastHost(modifier: Modifier = Modifier) {
 fun MiniPlayer(modifier: Modifier = Modifier) {
     val m = rememberNowPlaying()
     CarCard(modifier, color = CarColors.Card2, radius = 20.dp) {
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+        // wąsko: mniejsza okładka i bez „Poprzedni”, żeby zmieścił się tytuł
+        val narrow = maxWidth < 440.dp
         Row(
-            Modifier.fillMaxSize().padding(horizontal = 14.dp),
+            Modifier.fillMaxSize().padding(horizontal = if (narrow) 12.dp else 14.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (narrow) 10.dp else 14.dp),
         ) {
-            AlbumArt(m.art, 60.dp, 12.dp)
+            AlbumArt(m.art, if (narrow) 52.dp else 60.dp, 12.dp)
             Column(Modifier.weight(1f)) {
                 Text(pl.mati.carlauncher.data.Lang.raw(m.title) ?: "Nic nie gra", fontSize = 19.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(pl.mati.carlauncher.data.Lang.raw(m.artist ?: m.appName) ?: "", fontSize = 16.sp, color = CarColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            RoundIconButton(Icons.Rounded.SkipPrevious, "Poprzedni", 56.dp, { Player.previous(m) })
+            if (!narrow) RoundIconButton(Icons.Rounded.SkipPrevious, "Poprzedni", 56.dp, { Player.previous(m) })
             RoundIconButton(
                 if (m.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                 if (m.playing) "Pauza" else "Odtwórz",
                 56.dp, { Player.playPause(m) }, filled = true, iconSize = 28.dp,
             )
             RoundIconButton(Icons.Rounded.SkipNext, "Następny", 56.dp, { Player.next(m) })
+        }
         }
     }
 }

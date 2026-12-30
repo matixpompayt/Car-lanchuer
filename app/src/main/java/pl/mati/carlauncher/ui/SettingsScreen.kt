@@ -1057,7 +1057,8 @@ private fun LazyListScope.dispItems() {
         }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             val view by Prefs.clusterView.collectAsState()
-            SettingRow(
+            // asystent wymaga dodatku ADAS, którego nie ma w wersji z Google Play
+            if (!BuildConfig.PLAY) SettingRow(
                 "Widok licznika",
                 when (view) {
                     ClusterView.ADAS -> "Asystent: droga z pasami z ADAS i autem przed tobą (jak w Tesli)"
@@ -1065,7 +1066,7 @@ private fun LazyListScope.dispItems() {
                     else -> "Klasyczny: mapa, auto i elementy ustawiane palcem"
                 },
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (!BuildConfig.PLAY) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 ClusterView.NAMES.forEach { (k, n) -> CarChip(n, view == k, { Prefs.setClusterView(k) }) }
             }
             val res by Prefs.clusterRes.collectAsState()

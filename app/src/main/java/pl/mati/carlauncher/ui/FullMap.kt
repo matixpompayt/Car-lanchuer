@@ -1,5 +1,6 @@
 package pl.mati.carlauncher.ui
 
+import pl.mati.carlauncher.BuildConfig
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -112,7 +113,7 @@ object ClusterLayout {
     val added = androidx.compose.runtime.mutableStateListOf<String>()
 
     /** Wszystkie elementy na liczniku: stałe + dodane widżety. */
-    fun names(): Map<String, String> = LinkedHashMap(NAMES).apply { added.forEach { put(it, OPTIONAL[it] ?: it) } }
+    fun names(): Map<String, String> = LinkedHashMap(NAMES).apply { if (BuildConfig.PLAY) remove("adas"); added.forEach { put(it, OPTIONAL[it] ?: it) } }
 
     fun add(k: String) {
         if (k !in OPTIONAL || k in added) return
@@ -134,8 +135,8 @@ object ClusterLayout {
         "media" to Item(0.58f, 0.74f, 1f),
         "banner" to Item(0.07f, 0.12f, 1f),
         "eta" to Item(0.36f, 0.56f, 1f),
-        "speed" to Item(0.07f, 0.42f, 1f),
-        "gear" to Item(0.07f, 0.7f, 1f),
+        "speed" to Item(0.07f, 0.45f, 1f),
+        "gear" to Item(0.07f, 0.77f, 1f),
         "adas" to Item(0.2f, 0.68f, 1f),
         "buttons" to Item(0.88f, 0.26f, 1f),
     )
@@ -157,6 +158,9 @@ object ClusterLayout {
         } catch (_: Exception) {}
         // auto nieruszane palcem (dawne domyślne 0,66) – z powrotem na środek, jak w pierwszej wersji
         items["car"]?.let { if (it.x == 0.5f && it.y == 0.66f) items["car"] = it.copy(y = 0.5f) }
+        // dawne domyślne miejsca, w których bieg nachodził na prędkość
+        if (items["speed"] == Item(0.07f, 0.42f, 1f)) items["speed"] = DEFAULT.getValue("speed")
+        if (items["gear"] == Item(0.07f, 0.7f, 1f)) items["gear"] = DEFAULT.getValue("gear")
         (Prefs.store?.getString("cluster_widgets", "") ?: "").split(',').filter { it in OPTIONAL }.distinct().forEach { added += it }
     }
 
@@ -307,7 +311,7 @@ private fun ClusterMap() {
                 // wrzucony bieg (+ podpowiedź ↑/↓) – gdy są obroty z adaptera OBD
                 if (rpmOn || editing) Placed("gear") { GearBadge(72.dp) }
                 // dodatek ADAS: asystent pasa i odstęp od auta przed tobą
-                if (adasOn() || editing) Placed("adas") { LaneAssist(96.dp) }
+                if (adasOn() || (editing && !BuildConfig.PLAY)) Placed("adas") { LaneAssist(96.dp) }
 
                 Placed("buttons") {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -322,7 +326,7 @@ private fun ClusterMap() {
                         }
                         Box(Modifier.guide("clusterEdit")) { MapButton(Icons.Rounded.Edit, "Ustaw elementy") { ClusterLayout.editing.value = true } }
                         // widok asystenta (droga z pasami z ADAS)
-                        if (!editing) MapButton(Icons.Rounded.ViewInAr, "Widok asystenta") { Prefs.setClusterView(ClusterView.ADAS) }
+                        if (!editing && !BuildConfig.PLAY) MapButton(Icons.Rounded.ViewInAr, "Widok asystenta") { Prefs.setClusterView(ClusterView.ADAS) }
                     }
                 }
 

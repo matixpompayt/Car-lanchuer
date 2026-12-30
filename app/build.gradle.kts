@@ -15,6 +15,8 @@ val betaVersion = (project.findProperty("betaVersion") as String?) ?: stableVers
 
 // Wersja do Google Play: ./gradlew bundleRelease -Pplay (workflow „Google Play”)
 val play = project.hasProperty("play")
+// próba na emulatorze w GitHub Actions (workflow „Emulator”): -Pplay -Pemu
+val emu = project.hasProperty("emu")
 
 android {
     namespace = "pl.mati.carlauncher"
@@ -29,7 +31,8 @@ android {
         versionCode = (if (play) 200_000 else 100_000) + buildNumber
         versionName = if (beta) "$betaVersion-beta.${buildNumber - betaBase}" else stableVersion
         // tylko ARM (radio i telefony) – mniejszy plik aktualizacji
-        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+        ndk { abiFilters += if (emu) listOf("x86_64") else listOf("arm64-v8a", "armeabi-v7a") }
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "UPDATE_REPO", "\"matixpompayt/Car-lanchuer\"")
         buildConfigField("boolean", "BETA", beta.toString())
         buildConfigField("boolean", "PLAY", play.toString())
@@ -50,15 +53,19 @@ android {
             signingConfig = signingConfigs.getByName("caros")
         }
         release {
-            isMinifyEnabled = false
+            // Google Play wymaga zoptymalizowanego kodu: R8 usuwa nieużywany kod, przyspiesza go i skraca nazwy
+            isMinifyEnabled = play
+            isShrinkResources = play
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // paczkę do Play podpisuje osobny klucz wysyłania, nigdy ten z repo
-            signingConfig = if (play) null else signingConfigs.getByName("caros")
+            signingConfig = if (play && !emu) null else signingConfigs.getByName("caros")
         }
     }
 
     // aktualizator i sklep z aplikacjami są tylko w wersji z GitHuba
     sourceSets.getByName("main").java.srcDir(if (play) "src/play/java" else "src/github/java")
     if (play) sourceSets.getByName("release").manifest.srcFile("src/play/AndroidManifest.xml")
+    if (play && emu) sourceSets.getByName("debug").manifest.srcFile("src/play/AndroidManifest.xml")
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -101,7 +108,8 @@ dependencies {
 
     implementation("org.osmdroid:osmdroid-android:6.1.18")
     // mapa wektorowa 3D (OpenFreeMap, bez klucza)
-    implementation("org.maplibre.gl:android-sdk:" + if (play) project.property("maplibrePlay") else "11.5.2")
+    // na emulatorze przez Vulkan: jego sterownik OpenGL wysypuje się przy rysowaniu mapy
+    implementation((if (emu) "org.maplibre.gl:android-sdk-vulkan:" else "org.maplibre.gl:android-sdk:") + if (play) project.property("maplibrePlay") else "11.5.2")
     implementation("androidx.palette:palette-ktx:1.0.0")
     implementation("com.google.zxing:core:3.5.3")
 }
@@ -111,4 +119,13 @@ if (project.hasProperty("screens")) {
     apply(plugin = "app.cash.paparazzi")
     android.sourceSets.getByName("test").java.srcDir("src/screens/java")
     dependencies { add("testImplementation", "junit:junit:4.13.2") }
+}
+
+// aplikacja na emulatorze: zrzuty do sklepu i próba wersji z Google Play
+if (emu) {
+    android.sourceSets.getByName("androidTest").java.srcDir("src/emu/java")
+    dependencies {
+        add("androidTestImplementation", "androidx.test:runner:1.5.2")
+        add("androidTestImplementation", "junit:junit:4.13.2")
+    }
 }

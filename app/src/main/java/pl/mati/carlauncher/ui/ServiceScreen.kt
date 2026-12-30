@@ -1,5 +1,6 @@
 package pl.mati.carlauncher.ui
 
+import pl.mati.carlauncher.data.Lang
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -116,8 +117,8 @@ private fun ServiceRow(d: ServiceRepository.Due, open: Boolean, odoSet: Boolean,
             }
             Text(
                 listOfNotNull(
-                    d.item.intervalKm.takeIf { it > 0 }?.let { "co ${it / 1000} tys. km" },
-                    d.item.intervalMonths.takeIf { it > 0 }?.let { "co $it mies." },
+                    d.item.intervalKm.takeIf { it > 0 }?.let { Lang.tr("co ${it / 1000} tys. km") },
+                    d.item.intervalMonths.takeIf { it > 0 }?.let { Lang.tr("co $it mies.") },
                 ).joinToString(" / "),
                 fontSize = 15.sp, color = CarColors.Muted,
             )

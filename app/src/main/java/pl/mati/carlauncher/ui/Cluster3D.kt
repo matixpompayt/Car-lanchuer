@@ -1,5 +1,6 @@
 package pl.mati.carlauncher.ui
 
+import pl.mati.carlauncher.BuildConfig
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -121,7 +122,7 @@ object ClusterView {
     val SHORT = listOf(AUTO to pl.mati.carlauncher.data.Lang.raw("Auto")!!, CLASSIC to "Klasyczny", ADAS to "Asystent")
 
     /** Który widok pokazać: automatycznie – z trasą klasyczny (mapa), bez trasy asystent (gdy jest dodatek ADAS). */
-    fun effective(pref: String, route: Boolean, adas: Boolean): String = when (pref) {
+    fun effective(pref: String, route: Boolean, adas: Boolean): String = if (BuildConfig.PLAY) CLASSIC else when (pref) {
         AUTO -> if (route || !adas) CLASSIC else ADAS
         ADAS -> ADAS
         else -> CLASSIC
