@@ -27,7 +27,8 @@ sub("app/build.gradle.kts", [
     ("versionCode = (if (play) 200_000 else 100_000) + buildNumber", 'versionCode = 900_000 + System.getenv("EMU_RUN").toInt()', 1),
     ('listOf("arm64-v8a", "armeabi-v7a")', 'listOf(System.getenv("EMU_ABI"))', 1),
     # na komputerze mapa przez Vulkan: sterownik OpenGL emulatora wysypuje się przy rysowaniu mapy
-    ('if (emu) "org.maplibre.gl:android-sdk-vulkan:"', 'if (System.getenv("EMU_ABI") == "x86_64") "org.maplibre.gl:android-sdk-vulkan:"', 1),
+    ('(if (emu) "org.maplibre.gl:android-sdk-vulkan:" else "org.maplibre.gl:android-sdk:") + if (play) project.property("maplibrePlay") else "11.5.2"',
+     'if (System.getenv("EMU_ABI") == "x86_64") "org.maplibre.gl:android-sdk-vulkan:" + project.property("maplibrePlay") else "org.maplibre.gl:android-sdk:11.5.2"', 1),
 ])
 
 parts = """

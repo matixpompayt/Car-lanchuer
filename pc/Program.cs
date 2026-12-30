@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
-using System.IO.Compression;
 using System.Linq;
 using System.Net;
 using System.Text;
@@ -135,33 +134,27 @@ class Core
         }
     }
 
-    // [strip] – pierwszy katalog w paczce, zamieniany na [target]
+    // [strip] – pierwszy katalog w paczce, zamieniany na [target]. Rozpakowuje tar.exe z Windows: obsługuje pliki ponad 4 GB
     void Unzip(string zip, string strip, string target, string label)
     {
         var tmp = target + ".tmp";
         if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
         Directory.CreateDirectory(tmp);
-        var root = Path.GetFullPath(tmp) + Path.DirectorySeparatorChar;
-        using (var z = ZipFile.OpenRead(zip))
+        say(label + ": rozpakowuję", -1);
+        var tar = Path.Combine(Environment.SystemDirectory, "tar.exe");
+        if (!File.Exists(tar)) throw new UserError("Ten Windows jest za stary. Potrzebny jest Windows 10 (wersja 1803) lub nowszy.");
+        using (var p = new Process { StartInfo = Info(tar, "-xf \"" + zip + "\" -C \"" + tmp + "\"") })
         {
-            long all = Math.Max(1, z.Entries.Sum(e => e.Length)), n = 0; int last = -1; var buf = new byte[1 << 17];
-            foreach (var e in z.Entries)
-            {
-                var name = e.FullName.Replace('\\', '/');
-                if (!name.StartsWith(strip + "/") || name.EndsWith("/")) continue;
-                var f = Path.GetFullPath(Path.Combine(tmp, name.Substring(strip.Length + 1)));
-                if (!f.StartsWith(root)) throw new IOException("Zła ścieżka w paczce");
-                Directory.CreateDirectory(Path.GetDirectoryName(f));
-                using (var i = e.Open()) using (var o = File.Create(f))
-                {
-                    int k;
-                    while ((k = i.Read(buf, 0, buf.Length)) > 0) { o.Write(buf, 0, k); n += k; int p = (int)(n * 100 / all); if (p != last) { last = p; say(label + ": rozpakowuję", p); } }
-                }
-            }
+            var err = new StringBuilder();
+            p.ErrorDataReceived += delegate(object s, DataReceivedEventArgs e) { if (e.Data != null) lock (err) err.AppendLine(e.Data); };
+            p.OutputDataReceived += delegate { };
+            p.Start(); p.BeginErrorReadLine(); p.BeginOutputReadLine(); p.WaitForExit();
+            if (p.ExitCode != 0) { File.Delete(zip); throw new UserError(label + ": nie udało się rozpakować.\n" + err); }
         }
         if (Directory.Exists(target)) Directory.Delete(target, true);
         Directory.CreateDirectory(Path.GetDirectoryName(target));
-        for (int i = 0; ; i++) { try { Directory.Move(tmp, target); break; } catch (IOException) { if (i > 9) throw; Thread.Sleep(1000); } }
+        for (int i = 0; ; i++) { try { Directory.Move(Path.Combine(tmp, strip), target); break; } catch (IOException) { if (i > 9) throw; Thread.Sleep(1000); } }
+        Directory.Delete(tmp, true);
         File.Delete(zip);
     }
 
