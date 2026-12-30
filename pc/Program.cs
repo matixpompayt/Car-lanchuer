@@ -302,7 +302,14 @@ class Core
             foreach (var f in new[] { "caros.apk", "connect.apk", "emulator.apk" })
             {
                 say("Instaluję aplikacje: " + f, -1);
-                var o = A("install -r -g \"" + Path.Combine(Apps, f) + "\"", 300);
+                // zaraz po starcie Android bywa jeszcze zajęty: do pięciu prób
+                string o = "";
+                for (int n = 0; n < 5; n++)
+                {
+                    o = A("install -r -g \"" + Path.Combine(Apps, f) + "\"", 300);
+                    if (o.Contains("Success")) break;
+                    Thread.Sleep(10000); A("wait-for-device", 120);
+                }
                 if (!o.Contains("Success")) throw new UserError("Instalacja nie wyszła (" + f + ").\n" + o);
             }
             A("shell \"echo " + stamp + " > /data/local/tmp/caros-wersja\"");

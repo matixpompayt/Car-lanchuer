@@ -1,9 +1,11 @@
 #!/bin/bash
 # Próba emulatora: oba ekrany, przywitanie, parowanie, jazda. Zrzuty i dziennik do /tmp/shots.
+adb() { local t=60; [ "$1" = install ] && t=240; [ "$1" = wait-for-device ] && t=300; timeout $t "$ADBX" "$@"; }
 API=$1; S=/tmp/shots; mkdir -p $S
 echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
 sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
 export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH ANDROID_AVD_HOME=$HOME/.android/avd
+ADBX=$ANDROID_HOME/platform-tools/adb
 mkdir -p $ANDROID_AVD_HOME
 I="system-images;android-$API;google_apis;x86_64"
 (yes || true) | sdkmanager --install emulator platform-tools "$I" > /tmp/sdk.log 2>&1 || tail -20 /tmp/sdk.log
@@ -12,14 +14,14 @@ C=$ANDROID_AVD_HOME/car.avd/config.ini
 sed -i '/^hw.lcd\|^hw.ramSize\|^hw.initialOrientation\|^hw.keyboard=/d' $C
 printf 'hw.lcd.width=1920\nhw.lcd.height=1080\nhw.lcd.density=160\nhw.ramSize=6144\nhw.initialOrientation=landscape\nhw.keyboard=yes\n' >> $C
 nohup emulator -avd car -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 6144 -cores 4 > /tmp/emu.log 2>&1 &
-timeout 300 adb wait-for-device
+adb wait-for-device
 for i in $(seq 1 90); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 4; done
 adb root; sleep 5; adb wait-for-device; sleep 10
 adb shell settings put system screen_off_timeout 1800000; adb shell setprop persist.sys.timezone Europe/Warsaw
 adb shell settings put global policy_control 'immersive.full=*'; adb shell settings put secure immersive_mode_confirmations confirmed
 for f in caros connect emulator; do adb install -r -g out/apps/$f.apk; done
 adb logcat -G 16M; adb logcat -c
-cap() { timeout 40 adb exec-out screencap -p > $S/$1.png; { echo "== $1"; for p in pl.mati.carlauncher.emu pl.mati.carosconnect.emu pl.mati.caros.emulator; do echo "$p: $(adb shell pidof $p)"; done; } >> $S/proba.txt; }
+cap() { adb exec-out screencap -p > $S/$1.png; { echo "== $1"; for p in pl.mati.carlauncher.emu pl.mati.carosconnect.emu pl.mati.caros.emulator; do echo "$p: $(adb shell pidof $p)"; done; } >> $S/proba.txt; }
 adb shell am start -W -n pl.mati.caros.emulator/.MainActivity --ez pc true --ez auto true
 t() { adb shell input tap $1 $2; sleep ${3:-3}; }
 sleep 28; cap 01-start
@@ -35,7 +37,7 @@ t 1470 1030 5; cap 08-telefon-ustawienia
 # radio: ekrany z bocznego paska (za każdym razem znika i wraca mapa)
 k=9; for y in 369 432 494 557 686 812 307; do t 48 $y 6; cap $(printf %02d $k)-radio-$y; k=$((k+1)); done
 for i in 1 2 3 4 5; do t 48 432 2; t 48 307 3; done; cap 16-po-przelaczaniu
-t 48 369 6; t 830 283 4; adb shell input text Krakow; sleep 6; cap 17-radio-tekst
+t 48 369 6; t 830 335 4; adb shell input text Krakow; sleep 6; cap 17-radio-tekst
 t 48 307 5
 # dłuższe przełączanie: mapa znika i wraca
 for i in $(seq 1 12); do for y in 812 307 557 369; do t 48 $y 2; done; done; cap 18-po-48-przelaczeniach
@@ -52,3 +54,11 @@ PIDS=$(for p in pl.mati.carlauncher.emu pl.mati.carosconnect.emu; do adb shell p
 grep -E " ($PIDS) " /tmp/log.txt | grep -E " [WEF] |EMU" | cut -c1-260 | head -400 > $S/aplikacje.txt
 grep -E "ActivityTaskManager|WindowManager" /tmp/log.txt | grep -E "emu|emulator" | cut -c1-260 | head -120 > $S/system.txt
 cat $S/proba.txt; head -60 $S/crash.txt
+
+# wynik: obie aplikacje mają przeżyć całą próbę bez ponownego startu
+bad=0
+for p in pl.mati.carlauncher.emu pl.mati.carosconnect.emu pl.mati.caros.emulator; do
+  n=$(grep "^$p:" $S/proba.txt | sort -u | wc -l)
+  [ "$n" = 1 ] || { echo "::error::$p: aplikacja się zamknęła podczas próby (Android $API)"; bad=1; }
+done
+exit $bad

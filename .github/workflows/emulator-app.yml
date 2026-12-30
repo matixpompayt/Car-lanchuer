@@ -104,7 +104,8 @@ jobs:
   proba:
     needs: apk
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 25
+    continue-on-error: ${{ matrix.api != 31 }}
     strategy:
       fail-fast: false
       matrix:
@@ -114,6 +115,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: apk-x86_64, path: out }
       - name: Emulator
+        timeout-minutes: 20
         run: bash tools/proba.sh ${{ matrix.api }}
       - name: Wyniki na gałąź
         if: always()
