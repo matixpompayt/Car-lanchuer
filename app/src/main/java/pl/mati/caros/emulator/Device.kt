@@ -65,13 +65,17 @@ class Device(private val act: Activity, val title: String, val pkg: String, w0: 
         override fun onServiceConnected(n: ComponentName?, b: IBinder?) { srv = Messenger(b); attach() }
         override fun onServiceDisconnected(n: ComponentName?) {
             srv = null; running = false; launched = 0
-            if (on) status = "aplikacja się zamknęła, uruchamiam ponownie"
+            if (on) {
+                status = "aplikacja się zamknęła, uruchamiam ponownie"
+                // po kilku awariach pod rząd Android sam już jej nie podnosi
+                main.postDelayed({ if (on && srv == null) { unbind(); bind() } }, 4000)
+            }
         }
         override fun onBindingDied(n: ComponentName?) { onServiceDisconnected(n); if (on) { unbind(); main.postDelayed({ if (on) bind() }, 1500) } }
     }
 
     val view: TextureView = object : TextureView(act), TextureView.SurfaceTextureListener {
-        init { surfaceTextureListener = this; isOpaque = true; isClickable = true }
+        init { surfaceTextureListener = this; isOpaque = true; isClickable = true; isFocusable = true; isFocusableInTouchMode = true; defaultFocusHighlightEnabled = false }
         override fun onSurfaceTextureAvailable(t: SurfaceTexture, x: Int, y: Int) { t.setDefaultBufferSize(this@Device.w, this@Device.h); surface = Surface(t); attach(); main.postDelayed({ fixSize() }, 60); main.postDelayed({ fixSize() }, 400) }
         override fun onSurfaceTextureSizeChanged(t: SurfaceTexture, x: Int, y: Int) { t.setDefaultBufferSize(this@Device.w, this@Device.h) }
         override fun onSurfaceTextureDestroyed(t: SurfaceTexture): Boolean { surface = null; send(2); return true }
@@ -123,7 +127,7 @@ class Device(private val act: Activity, val title: String, val pkg: String, w0: 
     fun start() { if (on) return; on = true; status = "łączenie"; bind() }
     fun stop() { on = false; send(7); unbind(); running = false; launched = 0; status = "wyłączony" }
     fun restart() { stop(); main.postDelayed({ start() }, 1500) }
-    fun relaunch() { launched = 0; attach() }
+    fun relaunch() { launched = 0; if (srv == null) { unbind(); bind() } else attach() }
     fun back() = send(4, Bundle().apply { putInt("code", android.view.KeyEvent.KEYCODE_BACK) })
     fun key(c: Int) = send(4, Bundle().apply { putInt("code", c) })
     fun text(t: String) = send(5, Bundle().apply { putString("text", t) })

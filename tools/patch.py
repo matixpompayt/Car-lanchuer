@@ -108,6 +108,19 @@ s = s.replace('android:resizeableActivity="false"', 'android:resizeableActivity=
 if "category.INFO" not in s or "category.HOME" in s: sys.exit("::error::manifest: filtry")
 m.write_text(s)
 
+# znalezione emulatorem: zapytanie mapy bez powierzchni wywraca aplikację (MapGate; do przeniesienia do CAR OS i Connect)
+ui = f"{src}/ui" if kind == "car" else src
+gate = "pl.mati.emu.MapGate"
+sub(f"{ui}/{'VectorMap' if kind == 'car' else 'PhoneMaps'}.kt", [("            map = m\n", f"            map = m\n            {gate}.track(m, view)\n", 1)])
+for f in ("HouseNumbersOverlay", "MiamiOverlay"):
+    sub(f"{ui}/{f}.kt", [("src?.querySourceFeatures(", f"src?.takeIf {{ {gate}.ok(map) }}?.querySourceFeatures(", 1)])
+sub(f"{ui}/BuildingRoofs.kt", [("        lastCam[style] = doubleArrayOf(", f"        if (!{gate}.ok(map)) return\n        lastCam[style] = doubleArrayOf(", 1)])
+if kind == "car":
+    sub(f"{ui}/VectorMap.kt", [("commit: Boolean = true): Pair<LatLng, Float?>? {\n        val m = map ?: return null\n", f"commit: Boolean = true): Pair<LatLng, Float?>? {{\n        val m = map ?: return null\n        if (!{gate}.ok(m)) return null\n", 1)])
+else:
+    sub(f"{ui}/PhoneMaps.kt", [('val hit = m.queryRenderedFeatures(m.projection.toScreenLocation(ll), "caros-others-layer").firstOrNull()',
+        f'val hit = if ({gate}.ok(m)) m.queryRenderedFeatures(m.projection.toScreenLocation(ll), "caros-others-layer").firstOrNull() else null', 1)])
+
 if kind == "car":
     sub(f"{src}/data/ObdManager.kt", [
         ("private var socket: BluetoothSocket? = null", "private var socket: java.io.Closeable? = null", 1),
@@ -121,12 +134,6 @@ if kind == "car":
          "                    val s = connect(mac); socket = s\n"
          "                    ElmIo(s.inputStream, s.outputStream)\n"
          "                }", 1),
-    ])
-    # znalezione emulatorem: zapytanie o drogi, zanim mapa narysuje pierwszą klatkę, wywraca aplikację (do przeniesienia do CAR OS)
-    sub(f"{src}/ui/VectorMap.kt", [
-        ("commit: Boolean = true): Pair<LatLng, Float?>? {\n", "commit: Boolean = true): Pair<LatLng, Float?>? {\n        if (released || !frameSeen || !view.isAttachedToWindow) return null\n", 1),
-        ("    private var released = false\n", "    private var released = false\n    @Volatile private var frameSeen = false\n", 1),
-        ("        view.onCreate(null)\n", "        view.onCreate(null)\n        view.addOnWillStartRenderingFrameListener { frameSeen = true }\n", 1),
     ])
     sub(f"{src}/data/LocationRepository.kt", [
         ("lm.requestLocationUpdates(p, ", "pl.mati.emu.Sim.req(lm, p, ", 2),
