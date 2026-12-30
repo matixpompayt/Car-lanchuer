@@ -129,7 +129,7 @@ private fun AppCard(ctx: Context, a: Store.Rec, tick: Int) {
                 } else Text(CATS.first { it.first == a.cat }.second, fontSize = 14.sp, color = CarColors.Muted, maxLines = 1)
             }
         }
-        Text(a.summary, fontSize = 16.sp, lineHeight = 21.sp, color = CarColors.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.height(42.dp))
+        Text(a.summary, fontSize = 16.sp, lineHeight = 21.sp, color = CarColors.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (installed) SecondaryButton("Otwórz", { ctx.packageManager.getLaunchIntentForPackage(a.pkg)?.let { Launch.start(ctx, it) } }, Modifier.fillMaxWidth(), height = 50.dp)
         else PrimaryButton("Zobacz w Google Play", { openPlay(ctx, a.pkg) }, Modifier.fillMaxWidth().height(50.dp))
     }

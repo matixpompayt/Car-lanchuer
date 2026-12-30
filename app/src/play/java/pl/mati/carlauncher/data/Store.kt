@@ -20,7 +20,7 @@ object Store {
         Rec("org.videolan.vlc", "VLC", "music", "Muzyka i filmy z pendrive’a i karty"),
         Rec("com.jonathanpuckey.radiogarden", "Radio Garden", "music", "Stacje radiowe z całego świata"),
         Rec("de.danoeh.antennapod", "AntennaPod", "music", "Podcasty, także bez internetu"),
-        Rec("com.waze", "Waze", "nav", "Nawigacja z korkami i zgłoszeniami kierowców"),
+        Rec("com.waze", "Waze", "nav", "Nawigacja z korkami i ostrzeżeniami"),
         Rec("pl.neptis.yanosik.mobi.android", "Yanosik", "nav", "Ostrzeżenia na drodze i nawigacja"),
         Rec("app.organicmaps", "Organic Maps", "nav", "Mapy i nawigacja bez internetu"),
         Rec("net.osmand", "OsmAnd", "nav", "Rozbudowane mapy offline"),
