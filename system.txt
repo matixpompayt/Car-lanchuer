@@ -1,0 +1,9 @@
+12-31 16:57:27.173   549  1972 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=pl.mati.caros.emulator/.MainActivity (has extras)} from uid 0
+12-31 16:57:28.910   549   586 I ActivityTaskManager: Displayed pl.mati.caros.emulator/.MainActivity: +1s737ms
+12-31 16:57:29.786   549  1336 I ActivityTaskManager: START u0 {flg=0x10010000 cmp=pl.mati.carosconnect.emu/pl.mati.emu.StartActivity} from uid 10147
+12-31 16:57:30.025   549  1893 I ActivityTaskManager: START u0 {flg=0x10010000 cmp=pl.mati.carlauncher.emu/pl.mati.emu.StartActivity} from uid 10147
+12-31 16:57:30.541   549  2406 I ActivityTaskManager: moveTaskToBack: Task{c898373 #15 type=standard I=pl.mati.carlauncher.emu/pl.mati.emu.StartActivity U=0 visible=true mode=fullscreen translucent=true sz=1}
+12-31 16:57:30.693   549  2407 I ActivityTaskManager: moveTaskToBack: Task{a3517ad #14 type=standard I=pl.mati.carosconnect.emu/pl.mati.emu.StartActivity U=0 visible=true mode=fullscreen translucent=true sz=1}
+12-31 16:57:31.046   549   589 W ActivityTaskManager: Activity top resumed state loss timeout for ActivityRecord{54ccc3f u0 pl.mati.carlauncher.emu/pl.mati.emu.StartActivity t15}
+12-31 16:57:31.046   549   589 W ActivityTaskManager: Activity pause timeout for ActivityRecord{54ccc3f u0 pl.mati.carlauncher.emu/pl.mati.emu.StartActivity t15}
+12-31 17:03:34.390   549   583 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=pl.mati.caros.emulator/.MainActivity} from uid 0

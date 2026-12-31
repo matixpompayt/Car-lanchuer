@@ -1,0 +1,166 @@
+12-31 16:57:29.299  5068  5068 W arosconnect.em: Unexpected CPU variant for X86 using defaults: x86_64
+12-31 16:57:29.312  5067  5067 W carlauncher.em: Unexpected CPU variant for X86 using defaults: x86_64
+12-31 16:57:30.462  5067  5067 E BluetoothHeadsetClient: Could not bind to Bluetooth Service with Intent { act=android.bluetooth.IBluetoothHeadsetClient }
+12-31 16:57:30.634  5067  5122 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_
+12-31 16:57:30.680  5067  5122 W OpenGLRenderer: Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-31 16:57:30.710  5068  5121 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_
+12-31 16:57:30.733  5068  5121 W OpenGLRenderer: Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-31 16:57:30.768  5067  5122 W Gralloc4: allocator 4.x is not supported
+12-31 16:57:30.769  5068  5121 W Gralloc4: allocator 4.x is not supported
+12-31 16:57:30.774  5068  5121 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_
+12-31 16:57:30.774  5067  5122 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_
+12-31 16:57:31.059  5068  5068 W arosconnect.em: Class androidx.compose.runtime.snapshots.SnapshotStateList failed lock verification and will run slower.
+12-31 16:57:31.059  5068  5068 W arosconnect.em: Common causes for lock verification issues are non-optimized dex code
+12-31 16:57:31.059  5068  5068 W arosconnect.em: and incorrect proguard optimizations.
+12-31 16:57:31.169  5067  5067 W carlauncher.em: Class androidx.compose.runtime.snapshots.SnapshotStateList failed lock verification and will run slower.
+12-31 16:57:31.169  5067  5067 W carlauncher.em: Common causes for lock verification issues are non-optimized dex code
+12-31 16:57:31.169  5067  5067 W carlauncher.em: and incorrect proguard optimizations.
+12-31 16:58:19.833  5067  5067 W carlauncher.em: Class androidx.compose.runtime.snapshots.SnapshotStateMap failed lock verification and will run slower.
+12-31 16:58:20.588  5067  6310 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_
+12-31 16:58:22.408  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 16:58:22.408  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 16:58:22.408  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 16:58:22.408  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 16:58:23.850  5067  5084 W System  : A resource failed to call end. 
+12-31 16:58:23.850  5067  5084 W System  : A resource failed to call end. 
+12-31 16:59:18.454  5067  5084 W System  : A resource failed to call end. 
+12-31 17:00:04.997  5067  6786 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_
+12-31 17:00:07.802  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:00:07.803  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:00:07.804  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:00:07.805  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:00:09.215  5067  5084 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_
+12-31 17:00:09.582  5067  5084 W System  : A resource failed to call release. 
+12-31 17:00:48.906  5067  6909 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_
+12-31 17:00:49.284  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:00:49.285  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:00:49.286  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:00:49.287  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:00:49.641  5067  5082 W carlauncher.em: Suspending all threads took: 16.244ms
+12-31 17:00:51.550  5067  5084 W System  : A resource failed to call end. 
+12-31 17:00:51.550  5067  5084 W System  : A resource failed to call release. 
+12-31 17:01:05.165  5067  6951 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_
+12-31 17:01:05.515  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:01:05.515  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:01:05.515  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:01:05.515  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:01:06.463  5067  5084 W System  : A resource failed to call release. 
+12-31 17:01:14.103  5067  6981 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_
+12-31 17:01:14.624  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:01:14.624  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:01:14.624  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:01:14.624  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:01:15.857  5067  5084 W System  : A resource failed to call release. 
+12-31 17:01:19.209  5067  6998 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_
+12-31 17:01:19.608  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:01:19.613  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:01:19.613  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:01:19.613  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:01:21.470  5067  5084 W System  : A resource failed to call release. 
+12-31 17:01:28.607  5067  5082 W carlauncher.em: Suspending all threads took: 6.623ms
+12-31 17:01:28.758  5067  7024 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_
+12-31 17:01:56.281  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:01:56.281  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:01:56.281  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:01:56.282  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:01:57.791  5067  7145 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_
+12-31 17:01:57.820  5067  5084 W System  : A resource failed to call release. 
+12-31 17:01:57.832  5067  5084 W System  : A resource failed to call release. 
+12-31 17:02:00.151  5067  7156 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_
+12-31 17:02:00.564  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:02:00.566  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:02:00.566  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:02:00.566  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:02:01.007  5067  5084 W System  : A resource failed to call release. 
+12-31 17:02:04.334  5067  7179 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_
+12-31 17:02:04.777  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:02:04.782  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:02:04.782  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:02:04.783  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:02:07.444  5067  5084 W System  : A resource failed to call release. 
+12-31 17:02:08.838  5067  7196 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_
+12-31 17:02:09.293  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:02:09.294  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:02:09.301  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:02:09.304  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:02:11.891  5067  5084 W System  : A resource failed to call release. 
+12-31 17:02:13.126  5067  7214 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_
+12-31 17:02:13.396  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:02:13.398  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:02:13.398  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:02:13.405  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:02:14.751  5067  5084 W System  : A resource failed to call release. 
+12-31 17:02:23.367  5067  7241 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_
+12-31 17:02:23.825  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:02:23.827  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:02:23.827  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:02:23.831  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:02:24.977  5067  5084 W System  : A resource failed to call release. 
+12-31 17:02:26.332  5067  7258 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_
+12-31 17:02:26.660  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:02:26.663  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:02:26.663  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:02:26.669  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:02:28.208  5067  5084 W System  : A resource failed to call release. 
+12-31 17:02:35.463  5067  7290 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_
+12-31 17:02:35.836  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:02:35.837  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:02:35.837  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:02:35.837  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:02:37.566  5067  5084 W System  : A resource failed to call release. 
+12-31 17:02:44.487  5067  7318 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_
+12-31 17:02:44.711  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:02:44.713  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:02:44.714  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:02:44.716  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:02:46.137  5067  5082 W carlauncher.em: Suspending all threads took: 20.605ms
+12-31 17:02:46.742  5067  5084 W System  : A resource failed to call release. 
+12-31 17:02:47.919  5067  7335 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_
+12-31 17:02:48.469  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:02:48.471  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:02:48.472  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:02:48.520  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:02:50.402  5067  5084 W System  : A resource failed to call release. 
+12-31 17:02:51.937  5067  7355 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_
+12-31 17:02:52.469  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:02:52.469  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:02:52.469  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:02:52.469  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:02:54.170  5067  5084 W System  : A resource failed to call release. 
+12-31 17:02:56.254  5067  7372 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_
+12-31 17:02:56.376  5067  6861 W carlauncher.em: No such thread id for suspend: 62
+12-31 17:02:56.376  5067  6866 W carlauncher.em: No such thread id for suspend: 62
+12-31 17:02:56.584  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:02:56.585  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:02:56.586  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:02:56.587  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:02:58.353  5067  5084 W System  : A resource failed to call release. 
+12-31 17:03:05.522  5067  7399 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_
+12-31 17:03:05.554  5067  7400 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_
+12-31 17:03:06.436  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:03:06.438  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:03:06.438  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:03:06.442  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:03:07.007  5067  5084 W System  : A resource failed to call release. 
+12-31 17:03:07.764  5067  5084 W System  : A resource failed to call release. 
+12-31 17:03:09.783  5067  7457 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_
+12-31 17:03:10.216  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:03:10.268  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:03:10.269  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:03:10.270  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:03:12.096  5067  5084 W System  : A resource failed to call release. 
+12-31 17:03:12.929  5067  7517 W Mbgl-HttpRequest: Request failed due to a permanent error: stream was reset: CANCEL 
+12-31 17:03:13.706  5067  7533 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_
+12-31 17:03:14.071  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:03:14.072  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:03:14.072  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:03:14.073  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:03:15.546  5067  5084 W System  : A resource failed to call release. 
+12-31 17:03:27.652  5067  7573 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_
+12-31 17:03:27.914  5067  7574 D HostConnection: HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_
+12-31 17:03:28.459  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:03:28.461  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:03:28.461  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:03:28.463  5067  6351 W Mbgl    : {carlauncher.emu}[General]: Image 'mapbox-location-shadow-icon' is not present in style, cannot remove
+12-31 17:03:29.757  5067  5084 W System  : A resource failed to call release. 
+12-31 17:03:30.505  5067  5084 W System  : A resource failed to call release. 

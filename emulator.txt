@@ -1,0 +1,40 @@
+INFO         | Destroyed VkDevice:0x55b885b10010
+INFO         | Destroyed VkInstance:0x55b82f81a800 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkInstance:0x55b867c55000 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkDevice:0x55b8890f6010 for application:'maplibre-native' instance:0x55b867c55000. ASTC emulation:on CPU decoding:off. Protected memory:off
+INFO         | Destroyed VkDevice:0x55b879966010
+INFO         | Destroyed VkInstance:0x55b88602b800 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkInstance:0x55b85acb9800 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkDevice:0x55b87b54c010 for application:'maplibre-native' instance:0x55b85acb9800. ASTC emulation:on CPU decoding:off. Protected memory:off
+INFO         | Destroyed VkDevice:0x55b8890f6010
+INFO         | Destroyed VkInstance:0x55b867c55000 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkInstance:0x55b8312ff800 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkDevice:0x55b8890f6010 for application:'maplibre-native' instance:0x55b8312ff800. ASTC emulation:on CPU decoding:off. Protected memory:off
+INFO         | Created VkInstance:0x55b82f81a800 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkDevice:0x55b885b28010 for application:'maplibre-native' instance:0x55b82f81a800. ASTC emulation:on CPU decoding:off. Protected memory:off
+INFO         | Destroyed VkDevice:0x55b8890f6010
+INFO         | Destroyed VkInstance:0x55b8312ff800 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkInstance:0x55b871b00800 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkInstance:0x55b87b9f0000 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkDevice:0x55b8890f6010 for application:'maplibre-native' instance:0x55b871b00800. ASTC emulation:on CPU decoding:off. Protected memory:off
+INFO         | Created VkDevice:0x55b888cfe010 for application:'maplibre-native' instance:0x55b87b9f0000. ASTC emulation:on CPU decoding:off. Protected memory:off
+INFO         | Destroyed VkDevice:0x55b885b28010
+INFO         | Destroyed VkInstance:0x55b82f81a800 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Destroyed VkDevice:0x55b87b54c010
+INFO         | Destroyed VkInstance:0x55b85acb9800 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkInstance:0x55b867aac000 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkDevice:0x55b87b54c010 for application:'maplibre-native' instance:0x55b867aac000. ASTC emulation:on CPU decoding:off. Protected memory:off
+INFO         | Destroyed VkDevice:0x55b888cfe010
+INFO         | Destroyed VkInstance:0x55b87b9f0000 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Destroyed VkDevice:0x55b8890f6010
+INFO         | Destroyed VkInstance:0x55b871b00800 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkInstance:0x55b867c55000 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkDevice:0x55b8890f6010 for application:'maplibre-native' instance:0x55b867c55000. ASTC emulation:on CPU decoding:off. Protected memory:off
+INFO         | Destroyed VkDevice:0x55b87b54c010
+INFO         | Destroyed VkInstance:0x55b867aac000 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkInstance:0x55b88602d000 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkDevice:0x55b83ab0e010 for application:'maplibre-native' instance:0x55b88602d000. ASTC emulation:on CPU decoding:off. Protected memory:off
+INFO         | Created VkInstance:0x55b83b641000 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkDevice:0x55b885b18010 for application:'maplibre-native' instance:0x55b83b641000. ASTC emulation:on CPU decoding:off. Protected memory:off
+INFO         | Destroyed VkDevice:0x55b8890f6010
+INFO         | Destroyed VkInstance:0x55b867c55000 for application:'maplibre-native' engine:'maplibre-native'.
