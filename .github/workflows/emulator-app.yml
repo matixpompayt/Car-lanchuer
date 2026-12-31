@@ -184,7 +184,7 @@ jobs:
   # paczki CAR OS i Connect: emulator pobiera stąd każdą osobno
   wydanie-aplikacji:
     needs: [plan, zestaw, proba]
-    if: ${{ !failure() && !cancelled() && needs.plan.outputs.zmiany == 'tak' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[wydaj]')) }}
+    if: ${{ !failure() && !cancelled() && needs.plan.outputs.zmiany == 'tak' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[wydaj')) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

@@ -42,7 +42,7 @@ for x in LINKS CAR FAULTS APPS; do am --es panel $x; cap 08-panel-$x; done
 for i in 1 2 3 4 5 6 7; do t 538 2220 3; done; t 410 2249 5; t 662 2249 5; t 914 2249 5; cap 09-telefon-ustawienia
 # pole tekstowe na radiu i klawiatura
 adb shell settings put secure show_ime_with_hard_keyboard 1
-r 47 129 6; r 998 88 4; cap 10-pole; adb shell input text Krakow; sleep 4; cap 11-tekst
+r 47 129 14; r 998 88 12; cap 10-pole; adb shell input text Krakow; sleep 12; cap 11-tekst
 adb shell input keyevent KEYCODE_ESCAPE; sleep 2; adb shell settings put secure show_ime_with_hard_keyboard 0; sleep 2
 # mapa znika i wraca
 r 47 53 5; for i in $(seq 1 10); do for y in 669 53 358 129; do r 47 $y 2; done; done; r 47 53 6; cap 12-po-40-przelaczeniach
@@ -50,7 +50,7 @@ r 47 53 5; for i in $(seq 1 10); do for y in 669 53 358 129; do r 47 $y 2; done;
 adb shell wm size 1080x2400; adb shell wm density 420; sleep 8; am --es panel BRAK; cap 13-pion
 for x in ROUTE APPS; do am --es panel $x; cap 14-pion-$x; done
 am --es panel BRAK --es ekrany RADIO,PHONE,CLUSTER; cap 15-pion-licznik
-adb shell settings put secure show_ime_with_hard_keyboard 1; am --es ekrany RADIO,PHONE; r 47 129 6; r 998 88 5; for k in "703 1945" "1005 1770" "880 1720" "600 1720"; do adb shell input tap $k; sleep 1; done; cap 16-pion-klawiatura; adb shell settings put secure show_ime_with_hard_keyboard 0
+adb shell settings put secure show_ime_with_hard_keyboard 1; am --es ekrany RADIO,PHONE; r 47 129 14; r 998 88 12; for k in "703 1945" "1005 1770" "880 1720" "600 1720"; do adb shell input tap $k; sleep 1; done; sleep 8; cap 16-pion-klawiatura; adb shell settings put secure show_ime_with_hard_keyboard 0
 adb shell input keyevent KEYCODE_ESCAPE; sleep 2
 adb shell wm size 2400x1080; sleep 8; am --es panel CAR; cap 17-poziom
 adb shell wm size reset; adb shell wm density reset; sleep 8

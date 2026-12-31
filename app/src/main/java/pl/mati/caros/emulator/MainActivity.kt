@@ -69,6 +69,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        // miejsce na paski i klawiaturę liczy układ emulatora, a nie system
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
         pc = intent.getBooleanExtra("pc", false) || prefs.getBoolean("pc", false)
         if (pc) prefs.edit().putBoolean("pc", true).apply()
         if (pc) androidx.core.view.WindowInsetsControllerCompat(window, window.decorView).apply {
@@ -206,7 +208,6 @@ class MainActivity : ComponentActivity() {
     /** Klawiatura komputera pisze na ekranie, którego dotknięto ostatnio. */
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
         val d = Device.last
-        android.util.Log.i("EMU-KEY", "klawisz ${e.keyCode} ${e.unicodeChar} ${d?.title} działa=${d?.running} zaznaczony=${d?.view?.isFocused}")
         if (d == null || !d.running || !d.view.isFocused || e.keyCode in listOf(KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN)) return super.dispatchKeyEvent(e)
         if (e.action == KeyEvent.ACTION_DOWN) {
             val c = e.unicodeChar

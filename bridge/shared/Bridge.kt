@@ -346,7 +346,6 @@ class BridgeService : Service() {
         val r = top() ?: return
         val f = r.findFocus()
         val ic = try { f?.onCreateInputConnection(EditorInfo()) } catch (_: Exception) { null }
-        android.util.Log.i("EMU-KEY", "wpisz ${f?.javaClass?.simpleName} ${ic?.javaClass?.simpleName} ${roots().size}")
         if (ic != null) { ic.beginBatchEdit(); ic.commitText(t, 1); ic.endBatchEdit(); return }
         KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD).getEvents(t.toCharArray())?.forEach { r.dispatchKeyEvent(it) }
     }
