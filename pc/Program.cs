@@ -40,7 +40,7 @@ static class Program
             Console.WriteLine(e.Run(e.EmuExe, "-version", 60));
             Console.WriteLine(e.Run(e.EmuExe, "-list-avds", 60));
             Console.WriteLine("ACCEL: " + e.Run(e.EmuExe, "-accel-check", 60));
-            if (File.Exists(Path.Combine(e.Apps, "wersja.txt"))) { e.Gpu = "swiftshader_indirect"; e.Start(); Console.WriteLine("URUCHOMIONY"); Thread.Sleep(100000); e.Shot("out\\pc-emulator.png"); e.Stop(); }
+            if (File.Exists(Path.Combine(e.Apps, "wersja.txt"))) { e.Gpu = "swiftshader_indirect"; e.Local = true; e.Start(); Console.WriteLine("URUCHOMIONY"); Thread.Sleep(100000); e.Shot("out\\pc-emulator.png"); e.Stop(); }
             return 0;
         }
         catch (Exception x) { Console.WriteLine("BŁĄD " + x); return 1; }
@@ -63,6 +63,8 @@ class Core
     /// Strona z nowszym programem na Windows, jeśli jest.
     public string NewProgram; int newN;
     public string Gpu = "host";
+    /// Próba na GitHubie: aplikacje z tego budowania, a nie z ostatniego wydania.
+    public bool Local;
 
     public Core(Action<string, int> say)
     {
@@ -281,7 +283,7 @@ class Core
 
     public void Start()
     {
-        GetApps();
+        if (!Local) GetApps();
         var acc = Run(EmuExe, "-accel-check", 60);
         if (!Regex.IsMatch(acc, "is installed and usable|usable", RegexOptions.IgnoreCase) || Regex.IsMatch(acc, "not installed|not usable", RegexOptions.IgnoreCase))
             throw new UserError("WHPX\n" + acc);

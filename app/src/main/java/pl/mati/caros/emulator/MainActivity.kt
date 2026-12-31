@@ -47,6 +47,8 @@ class MainActivity : ComponentActivity() {
     // układ
     var shown by mutableStateOf(setOf(Shown.RADIO, Shown.PHONE))
     var focus by mutableStateOf<Shown?>(null)
+    /** Klawiatura telefonu jest otwarta dla ekranu radia albo telefonu. */
+    var typing by mutableStateOf(false)
     var section by mutableStateOf<Section?>(null)
     private val prefs by lazy { getSharedPreferences("uklad", MODE_PRIVATE) }
 
@@ -204,6 +206,7 @@ class MainActivity : ComponentActivity() {
     /** Klawiatura komputera pisze na ekranie, którego dotknięto ostatnio. */
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
         val d = Device.last
+        android.util.Log.i("EMU-KEY", "klawisz ${e.keyCode} ${e.unicodeChar} ${d?.title} działa=${d?.running} zaznaczony=${d?.view?.isFocused}")
         if (d == null || !d.running || !d.view.isFocused || e.keyCode in listOf(KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN)) return super.dispatchKeyEvent(e)
         if (e.action == KeyEvent.ACTION_DOWN) {
             val c = e.unicodeChar

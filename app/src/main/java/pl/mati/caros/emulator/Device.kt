@@ -121,6 +121,7 @@ class Device(private val act: Activity, val title: String, pkg0: String, w0: Int
 
     /** Dotknięte pole tekstowe w aplikacji na ekranie: pokazuje klawiaturę telefonu. */
     private fun keyboard(on: Boolean) {
+        android.util.Log.i("EMU-KEY", "pole $on zaznaczony=${view.isFocused}")
         val imm = act.getSystemService(InputMethodManager::class.java)
         editing = on
         view.requestFocus()
@@ -187,7 +188,7 @@ class Device(private val act: Activity, val title: String, pkg0: String, w0: Int
     fun relaunch() { launched = 0; if (srv == null) { unbind(); bind() } else attach() }
     fun back() = send(4, Bundle().apply { putInt("code", android.view.KeyEvent.KEYCODE_BACK) })
     fun key(c: Int) = send(4, Bundle().apply { putInt("code", c) })
-    fun text(t: String) = send(5, Bundle().apply { putString("text", t) })
+    fun text(t: String) = android.util.Log.i("EMU-KEY", "tekst $t").let { }.also { send(5, Bundle().apply { putString("text", t) }) }
 
     private var where = ""
     /** Położenie ekranu w oknie, dla prób na GitHubie. */

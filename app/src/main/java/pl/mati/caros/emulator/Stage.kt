@@ -55,7 +55,8 @@ private fun plan(w: Float, h: Float, on: Set<Shown>, ratio: (Shown) -> Float, ca
 @Composable
 fun Stage(a: MainActivity, m: Modifier) = BoxWithConstraints(m) {
     val cap = if (maxHeight < 330.dp) 0f else 34f
-    val on = a.focus?.let { setOf(it) } ?: a.shown
+    // przy otwartej klawiaturze zostaje tylko ekran, na którym się pisze
+    val on = if (a.typing) setOf(if (Device.last === a.phone) Shown.PHONE else Shown.RADIO) else a.focus?.let { setOf(it) } ?: a.shown
     val spots = plan(maxWidth.value, maxHeight.value, on, { when (it) { Shown.CLUSTER -> CLUSTER; Shown.RADIO -> a.radio.w.toFloat() / a.radio.h; Shown.PHONE -> a.phone.w.toFloat() / a.phone.h } }, cap)
     // kolejność i miejsce w drzewie stałe: ukryty ekran działa dalej poza widokiem
     Shown.entries.forEach { s -> key(s) { Frame(a, s, spots[s], cap) } }

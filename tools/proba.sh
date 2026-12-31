@@ -50,7 +50,7 @@ r 47 53 5; for i in $(seq 1 10); do for y in 669 53 358 129; do r 47 $y 2; done;
 adb shell wm size 1080x2400; adb shell wm density 420; sleep 8; am --es panel BRAK; cap 13-pion
 for x in ROUTE APPS; do am --es panel $x; cap 14-pion-$x; done
 am --es panel BRAK --es ekrany RADIO,PHONE,CLUSTER; cap 15-pion-licznik
-adb shell settings put secure show_ime_with_hard_keyboard 1; am --es ekrany RADIO,PHONE; r 47 129 6; r 998 88 5; cap 16-pion-klawiatura; adb shell settings put secure show_ime_with_hard_keyboard 0
+adb shell settings put secure show_ime_with_hard_keyboard 1; am --es ekrany RADIO,PHONE; r 47 129 6; r 998 88 5; for k in "703 1945" "1005 1770" "880 1720" "600 1720"; do adb shell input tap $k; sleep 1; done; cap 16-pion-klawiatura; adb shell settings put secure show_ime_with_hard_keyboard 0
 adb shell input keyevent KEYCODE_ESCAPE; sleep 2
 adb shell wm size 2400x1080; sleep 8; am --es panel CAR; cap 17-poziom
 adb shell wm size reset; adb shell wm density reset; sleep 8
@@ -62,10 +62,11 @@ adb uninstall $TEL; am --es panel APPS --es instaluj phone; sleep 25; adb exec-o
 adb shell uiautomator dump /sdcard/u.xml > /dev/null; B=$(adb shell cat /sdcard/u.xml | grep -oE 'text="(Install|INSTALL|Update|UPDATE)"[^>]*bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | tail -1 | grep -oE '[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+' | tr '][,' '   ')
 [ -n "$B" ] && { set -- $B; adb shell input tap $((($1+$3)/2)) $((($2+$4)/2)); sleep 20; }
 adb exec-out screencap -p > $S/20-po-instalacji.png; adb shell dumpsys package $TEL | grep -E "versionName|versionCode|installerPackageName" | head -3 > $S/instalacja.txt
+for p in $CAR $TEL; do adb shell dumpsys activity exit-info $p | head -30; done > $S/koniec.txt
 adb shell dumpsys activity activities | grep -E "Display #|\* Hist|mResumed" > $S/ekrany.txt
 grep -E " F DEBUG " /tmp/log.txt | cut -c1-230 | head -150 > $S/natywne.txt
 grep -A45 "FATAL EXCEPTION" /tmp/log.txt | head -250 > $S/crash.txt
-grep -E " EMU |EMU  |Fatal signal|SecurityException|has died" /tmp/log.txt | grep -vE "gms|AiAi|WifiService" | tail -120 > $S/bad.txt
+grep -E " EMU |EMU  |EMU-KEY|Killing .*mati|died.*mati|mati.*died|Fatal signal|SecurityException|has died" /tmp/log.txt | grep -vE "gms|AiAi|WifiService" | tail -200 > $S/bad.txt
 PIDS=$(for p in $CAR $TEL; do adb shell pidof $p; done | tr -d "\r" | tr "\n" "|" | sed "s/|$//")
 grep -E " ($PIDS) " /tmp/log.txt | grep -E " [WEF] |EMU" | cut -c1-260 | head -400 > $S/aplikacje.txt
 tail -40 /tmp/emu.log | cut -c1-250 > $S/emulator.txt

@@ -15,31 +15,37 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun Ui(a: MainActivity) = MaterialTheme(darkColorScheme(primary = C.Accent, onPrimary = C.OnAccent, background = C.Bench, surface = C.Panel, onSurface = C.Ink)) {
+    val den = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides if (a.pc && LocalConfiguration.current.screenWidthDp >= 1500) Density(den.density * 1.15f, den.fontScale) else den) {
     val tick = Apps.tick
     val ready = remember(tick) { Kind.entries.all { Apps.has(it) } }
     Box(Modifier.fillMaxSize().background(C.Bench).systemBarsPadding().imePadding()) {
         if (!ready && a.radio.on.not() && a.phone.on.not()) { First(a); return@Box }
         val cfg = LocalConfiguration.current
         val side = cfg.screenWidthDp > cfg.screenHeightDp; val low = side && cfg.screenHeightDp < 520; val big = side && !low
-        // klawiatura do pisania na ekranie radia albo telefonu: miejsce zostaje dla ekranów
-        val typing = WindowInsets.isImeVisible && !ownField.value
+        // liczy się wysokość, bo przy klawiaturze komputera Android zgłasza ją jako widoczną, choć nic nie zajmuje
+        val ime = WindowInsets.ime.getBottom(LocalDensity.current) > with(LocalDensity.current) { 120.dp.toPx() }
+        // klawiatura do pisania na ekranie radia albo telefonu: miejsce zostaje dla tego ekranu
+        val typing = ime && !ownField.value; val own = ime && ownField.value
+        LaunchedEffect(typing) { a.typing = typing }
         // ten sam widok ekranów w każdym układzie, bez uruchamiania aplikacji od nowa przy obrocie
         val stage = remember { movableContentOf<Modifier> { m -> Stage(a, m) } }
         val s = a.section
         when {
             low -> Row(Modifier.fillMaxSize()) {
-                Column(Modifier.weight(1f)) { News(a); stage(Modifier.weight(1f).fillMaxWidth().padding(8.dp)); if (!typing) DriveBar(a, false, true) }
+                Column(Modifier.weight(1f)) { if (!ime) News(a); stage(Modifier.weight(1f).fillMaxWidth().padding(8.dp)); if (!typing) DriveBar(a, false, true) }
                 if (s != null && !typing) Panel(a, s, Modifier.width(310.dp).fillMaxHeight().background(C.Panel))
-                Column(Modifier.fillMaxHeight().background(C.Panel).verticalScroll(rememberScrollState()).padding(4.dp)) {
+                if (!ime) Column(Modifier.fillMaxHeight().background(C.Panel).verticalScroll(rememberScrollState()).padding(4.dp)) {
                     Shown.entries.forEach { x -> IconBtn(x.icon, x.label, 42.dp, if (x in a.shown) C.Accent else C.Dim) { a.toggle(x) } }
                     Box(Modifier.width(42.dp).padding(vertical = 4.dp).height(1.dp).background(C.Edge))
                     Section.entries.forEach { x -> IconBtn(x.icon, x.label, 42.dp, if (x == s) C.Accent else C.Ink) { a.section = if (x == s) null else x } }
@@ -57,15 +63,16 @@ fun Ui(a: MainActivity) = MaterialTheme(darkColorScheme(primary = C.Accent, onPr
                 DriveBar(a, true, false)
             }
             else -> Column(Modifier.fillMaxSize()) {
-                if (!typing) { Screens(a); News(a) }
-                if (!(ownField.value && WindowInsets.isImeVisible)) stage(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 10.dp).padding(bottom = 10.dp))
-                if (s != null && !typing) Panel(a, s, (if (ownField.value && WindowInsets.isImeVisible) Modifier.weight(1f) else Modifier.fillMaxHeight(.44f)).fillMaxWidth().background(C.Panel))
-                if (!WindowInsets.isImeVisible) {
+                if (!ime) { Screens(a); News(a) }
+                if (!own) stage(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 10.dp).padding(bottom = 10.dp))
+                if (s != null && !typing) Panel(a, s, (if (own) Modifier.weight(1f) else Modifier.fillMaxHeight(.44f)).fillMaxWidth().background(C.Panel))
+                if (!ime) {
                     if (s == null) DriveBar(a, false, false) else { Box(Modifier.fillMaxWidth().height(1.dp).background(C.Raised)); DriveBar(a, false, true) }
                     Row(Modifier.fillMaxWidth().background(C.Panel).padding(horizontal = 6.dp).padding(bottom = 4.dp)) { Section.entries.forEach { x -> Tab(x, x == s, Modifier.weight(1f)) { a.section = if (x == s) null else x } } }
                 }
             }
         }
+    }
     }
     listOf(a.radio to "CAR OS", a.phone to "CAR OS Connect").forEach { (d, n) -> d.crash?.let { Crash(a, d, n, it) } }
 }
