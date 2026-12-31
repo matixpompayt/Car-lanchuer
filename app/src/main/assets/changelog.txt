@@ -2,6 +2,25 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
+## 2.0.6 · 2026-12-31
+Alarmy auta i cała seria 2.0 ¦ Car alarms and the whole 2.0 series
+- Czerwony alarm na cały ekran, gdy silnik lub olej się przegrzewa, brakuje ładowania albo doładowania (z adaptera OBD2) ¦ Full-screen red alarm when the engine or oil overheats, or there is no charging or no boost (from an OBD2 adapter)
+- Alarm z sygnałem i głosem, po 10 sekundach zwija się do paska, a wartości zostają w historii ¦ The alarm comes with sound and voice, folds into a strip after 10 seconds and is kept in the history
+- Nowe przywitanie z animacjami, konfiguracja krok po kroku i samouczek na prawdziwym ekranie ¦ New welcome with animations, step-by-step setup and a tutorial on the real screen
+- Język polski albo angielski, razem z głosem nawigacji ¦ Polish or English, including the navigation voice
+- Ustawienia w krótkich stronach i wyszukiwarka, która podświetla znaleziony wiersz ¦ Settings in short pages with a search that highlights the row it finds
+- Wirtualny licznik od nowa: widok klasyczny z mapą albo asystent, elementy i widżety układasz palcem ¦ Virtual cluster rebuilt: classic view with a map or the assistant, arrange elements and widgets with your finger
+- Realistyczne auta 3D, szkło gładkie albo matowe ¦ Realistic 3D cars, clear or frosted glass
+- Kamera sama oddala się przed skrętem, a nawigacja pokazuje pasy ruchu ¦ The camera zooms out before turns and navigation shows lanes
+- Trasa do 100 przystanków i plan trasy z cenami paliw, wspólny z telefonem ¦ Up to 100 stops and a trip plan with fuel prices, shared with your phone
+- Jazda na żywo: bliscy widzą auto na mapie w przeglądarce, z szyfrowanego linku ¦ Live drive: people you choose see your car on a map in a browser, from an encrypted link
+- Adapter OBD2: wrzucony bieg z podpowiedzią zmiany i więcej danych z auta ¦ OBD2 adapter: current gear with a shift hint and more data from the car
+- Pogoda, zima i 39 eventów na ekranie w ciągu roku ¦ Weather, winter and 39 events on screen through the year
+- Sklep z darmowymi aplikacjami do auta, także z F-Droid ¦ A store with free car apps, F-Droid included
+- Dodatek CAR OS ADAS (wersja testowa): ostrzeżenia z kamery na całym ekranie ¦ CAR OS ADAS add-on (test version): camera warnings on the whole screen
+- CamSam usunięty, fotoradary i odcinkowe pomiary z OpenStreetMap zostają ¦ CamSam removed, speed cameras and average speed zones from OpenStreetMap stay
+- Najlepiej działa z CAR OS Connect 2.0.6 na telefonie ¦ Works best with CAR OS Connect 2.0.6 on your phone
+
 ## 2.0-beta.91 · 2026-12-30
 „Co nowego”: pełna historia
 - „Drobne zmiany i poprawki” pokazują wszystkie wersje, a na górze to, co doszło od ostatniej aktualizacji
