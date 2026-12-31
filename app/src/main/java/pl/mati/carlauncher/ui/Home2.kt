@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
@@ -97,9 +96,9 @@ private fun StatsGrid(modifier: Modifier) {
         Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (keys.isEmpty()) {
                 Text(
-                    "Dodaj dane w Ustawienia → Wygląd → Kafle ekranu głównego",
+                    "Dodaj dane w Ustawienia → Ekran główny i kafle",
                     fontSize = 15.sp, color = CarColors.Muted,
-                    modifier = Modifier.clickable { UiState.openSettings("look") },
+                    modifier = Modifier.clickable { UiState.openSettings("home") },
                 )
             }
             keys.chunked(2).forEach { row ->

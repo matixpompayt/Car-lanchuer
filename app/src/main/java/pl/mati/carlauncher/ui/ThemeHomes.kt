@@ -31,7 +31,6 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
@@ -77,6 +76,7 @@ private val MFA_RED = Color(0xFFFF4A3D)
 
 @Composable
 fun HomeVw() {
+    val gear by pl.mati.carlauncher.data.Gear.state.collectAsState()
     val d by Vehicle.data.collectAsState()
     val gps by LocationRepository.gpsSpeed.collectAsState()
     val temp by WeatherRepository.temperature.collectAsState()
@@ -84,7 +84,7 @@ fun HomeVw() {
     val lim by SpeedLimitRepository.limit.collectAsState()
     val trips by TripRepository.trips.collectAsState()
     val now by rememberNow()
-    val speed = d.speed ?: gps
+    val speed = smoothInt(d.speed ?: gps)
     val today = androidx.compose.runtime.remember(trips.size) { TripRepository.summary(TripRepository.startOfDay()).distanceM / 1000 }
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Column(Modifier.width(286.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -92,7 +92,7 @@ fun HomeVw() {
             VwMfa(
                 listOf(
                     "GODZ." to formatTime(now),
-                    "TEMP. ZEWN." to ((d.outside ?: temp)?.let { "$it °C" } ?: "--"),
+                    "TEMP. ZEWN." to (pl.mati.carlauncher.data.OutsideTemp.pick(d.outside, temp)?.let { "$it °C" } ?: "--"),
                     "ZASIĘG" to (fs.rangeKm?.let { "${it.roundToInt()} km" } ?: "--"),
                     "DZIŚ" to String.format(PL, "%.1f km", today),
                 ),
@@ -108,7 +108,9 @@ fun HomeVw() {
             RoundGauge(rpm?.let { it / 1000f }, 6f, 1f, 1f, 4.5f, rpm?.toString() ?: "--", "obr/min", Modifier.size(278.dp))
             VwMfa(
                 listOf(
+                    "BIEG" to gear.gear + gear.hintText().let { if (it.isEmpty()) "" else "   $it" },
                     "PŁYN CHŁ." to (d.coolant?.let { "$it °C" } ?: "--"),
+                ) + listOfNotNull(d.oil?.let { "OLEJ" to "$it °C" }) + listOf(
                     "NAPIĘCIE" to (d.voltage?.let { String.format(PL, "%.1f V", it) } ?: "--"),
                     "DOŁADOWANIE" to (d.boostBar?.let { String.format(PL, "%.1f bar", it) } ?: "--"),
                     "OGRANICZENIE" to (lim?.let { "$it km/h" } ?: "--"),
@@ -199,8 +201,8 @@ private fun VwMediaStrip(modifier: Modifier) {
     ) {
         Text("MEDIA", fontSize = 14.sp, letterSpacing = 2.sp, color = CarColors.Muted)
         Column(Modifier.weight(1f)) {
-            Text(m.title ?: "Nic nie gra", fontSize = 19.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(m.artist ?: m.appName ?: "", fontSize = 14.sp, color = CarColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(pl.mati.carlauncher.data.Lang.raw(m.title) ?: "Nic nie gra", fontSize = 19.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(pl.mati.carlauncher.data.Lang.raw(m.artist ?: m.appName) ?: "", fontSize = 14.sp, color = CarColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         RoundIconButton(Icons.Rounded.SkipPrevious, "Poprzedni", 50.dp, { Player.previous(m) }, tint = CarColors.Text2)
         RoundIconButton(if (m.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (m.playing) "Pauza" else "Odtwórz", 50.dp, { Player.playPause(m) }, tint = accent)
@@ -220,7 +222,7 @@ fun HomeSport() {
     val over by SpeedLimitRepository.over.collectAsState()
     val road by SpeedLimitRepository.roadName.collectAsState()
     val accent = LocalAccent.current
-    val speed = d.speed ?: gps
+    val speed = smoothInt(d.speed ?: gps)
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
         Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.Bottom) {
@@ -229,6 +231,7 @@ fun HomeSport() {
                     color = if (over) Color(0xFFFF1E1E) else CarColors.Text,
                 )
                 Column(Modifier.padding(start = 10.dp, bottom = 22.dp)) {
+                    GearBadge(60.dp, Modifier.padding(bottom = 8.dp))
                     Text("KM/H", fontSize = 22.sp, fontFamily = Condensed, color = accent)
                     lim?.let {
                         Box(
@@ -242,6 +245,7 @@ fun HomeSport() {
             TelemetryBar("OBROTY", d.rpm?.toFloat(), 0f, 4500f, d.rpm?.toString() ?: "--", "obr/min", 4000f)
             TelemetryBar("DOŁADOWANIE", d.boostBar, 0f, 2f, d.boostBar?.let { String.format(PL, "%.2f", it) } ?: "--", "bar", null)
             TelemetryBar("PŁYN CHŁODZĄCY", d.coolant?.toFloat(), 40f, 120f, d.coolant?.toString() ?: "--", "°C", 105f)
+            d.oil?.let { TelemetryBar("OLEJ", it.toFloat(), 40f, 140f, it.toString(), "°C", 130f) }
             TelemetryBar("NAPIĘCIE", d.voltage, 11f, 15f, d.voltage?.let { String.format(PL, "%.1f", it) } ?: "--", "V", null)
             Spacer(Modifier.weight(1f))
             MiniPlayer(Modifier.fillMaxWidth().height(80.dp))
@@ -294,11 +298,17 @@ fun HomeFullMap() {
         MapCard(Modifier.fillMaxSize(), topPad = 46.dp, bottomPad = 116.dp, mediaInBar = true)
         if (guide == null && gnav == null) FloatingMedia(Modifier.align(Alignment.TopCenter).padding(top = 54.dp))
         CompositionLocalProvider(LocalMinimalTiles provides true) {
+            // z nawigacją znak ograniczenia zjeżdża pod baner – kafle stają w jednym rzędzie nad paskiem przyjazdu
+            val nav = guide != null || gnav != null
             Column(Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 212.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 // bez kafla prędkości – prędkość i ograniczenie są już na mapie (lewy górny róg)
-                keys.filter { it != "speed" }.take(4).forEach { k ->
-                    Box(Modifier.width(184.dp).clip(RoundedCornerShape(20.dp)).carSurface(RoundedCornerShape(20.dp), CarColors.Overlay, heavy = true).padding(horizontal = 6.dp, vertical = 2.dp)) {
-                        TileContent(k, Modifier.fillMaxWidth(), 26.sp)
+                keys.filter { it != "speed" }.take(4).chunked(if (nav) 4 else 1).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        row.forEach { k ->
+                            Box(Modifier.width(if (nav) 126.dp else 184.dp).clip(RoundedCornerShape(20.dp)).carSurface(RoundedCornerShape(20.dp), CarColors.Overlay, heavy = true).padding(horizontal = 6.dp, vertical = 2.dp)) {
+                                TileContent(k, Modifier.fillMaxWidth(), 26.sp)
+                            }
+                        }
                     }
                 }
             }
@@ -316,8 +326,8 @@ private fun FloatingMedia(modifier: Modifier) {
     ) {
         AlbumArt(m.art, 46.dp, 23.dp)
         Column(Modifier.weight(1f)) {
-            Text(m.title ?: "Nic nie gra", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(m.artist ?: m.appName ?: "", fontSize = 13.sp, color = CarColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(pl.mati.carlauncher.data.Lang.raw(m.title) ?: "Nic nie gra", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(pl.mati.carlauncher.data.Lang.raw(m.artist ?: m.appName) ?: "", fontSize = 13.sp, color = CarColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         RoundIconButton(Icons.Rounded.SkipPrevious, "Poprzedni", 46.dp, { Player.previous(m) })
         RoundIconButton(if (m.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (m.playing) "Pauza" else "Odtwórz", 46.dp, { Player.playPause(m) }, filled = true)
@@ -365,7 +375,7 @@ private fun RetroSpeed(modifier: Modifier) {
     val lim by SpeedLimitRepository.limit.collectAsState()
     val over by SpeedLimitRepository.over.collectAsState()
     val now by rememberNow()
-    val speed = d.speed ?: gps
+    val speed = smoothInt(d.speed ?: gps)
     Row(
         modifier.clip(RoundedCornerShape(12.dp)).carSurface(RoundedCornerShape(12.dp), CarColors.Card).border(1.5.dp, NEON_PINK, RoundedCornerShape(12.dp))
             .padding(horizontal = 18.dp, vertical = 8.dp),
@@ -399,7 +409,9 @@ private fun CassettePlayer(modifier: Modifier) {
             .clickable { UiState.go(Screen.MUSIC) }.padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Box(Modifier.fillMaxWidth().weight(1f)) {
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+            val labelTop = maxHeight * 0.07f
+            val labelH = maxHeight * 0.31f
             Canvas(Modifier.fillMaxSize()) {
                 val w = size.width
                 val h = size.height
@@ -429,9 +441,10 @@ private fun CassettePlayer(modifier: Modifier) {
                     }
                 }
             }
-            Column(Modifier.fillMaxWidth().fillMaxHeight(0.36f).padding(start = 28.dp, end = 28.dp, top = 14.dp)) {
-                Text(m.title ?: "Nic nie gra", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1A0838), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(m.artist ?: m.appName ?: "", fontSize = 14.sp, color = Color(0xFF5A3A80), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // napis na białej naklejce, wyśrodkowany (niska kaseta: sam tytuł)
+            Column(Modifier.fillMaxWidth().padding(start = 38.dp, end = 38.dp, top = labelTop).height(labelH), verticalArrangement = Arrangement.Center) {
+                Text(pl.mati.carlauncher.data.Lang.raw(m.title) ?: "Nic nie gra", fontSize = 18.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1A0838), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (labelH >= 38.dp) Text(pl.mati.carlauncher.data.Lang.raw(m.artist ?: m.appName) ?: "", fontSize = 13.sp, lineHeight = 16.sp, color = Color(0xFF5A3A80), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {

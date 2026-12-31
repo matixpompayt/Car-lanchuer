@@ -33,7 +33,15 @@ object ForecastRepository {
         val destTemp: Double? = null,
         val updatedAt: Long = 0,
         val kind: String = "",
+        /** Pogoda u celu o godzinie przyjazdu. */
+        val destCode: Int? = null,
+        val destTime: Long? = null,
+        /** Kilka punktów po drodze (z celem na końcu) – na godzinę, o której tam dojedziesz. */
+        val points: List<WxPoint> = emptyList(),
     )
+
+    /** Punkt na trasie: [km] przed autem, [time] dojazdu, pogoda wtedy. */
+    data class WxPoint(val km: Double, val time: Long, val code: Int, val temp: Double?, val dest: Boolean)
 
     val forecast = MutableStateFlow<Forecast?>(null)
     val routeWeather = MutableStateFlow<RouteWeather?>(null)

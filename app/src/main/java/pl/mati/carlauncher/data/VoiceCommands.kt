@@ -199,8 +199,8 @@ object VoiceCommands {
             }
             val p = snap?.today?.get(f)
             val name = if (f == FuelPrices.Fuel.LPG) "Gaz LPG" else f.label
-            val reply = if (p == null) "Ceny paliw" else "$name: dziś maksymalnie ${String.format(java.util.Locale("pl", "PL"), "%.2f", p)} zł za litr" +
-                (snap?.tomorrow?.get(f)?.let { t -> ", jutro ${String.format(java.util.Locale("pl", "PL"), "%.2f", t)}" } ?: "")
+            val reply = if (p == null) "Ceny paliw" else "$name: dziś maksymalnie ${String.format(Lang.locale, "%.2f", p)} zł za litr" +
+                (snap?.tomorrow?.get(f)?.let { t -> ", jutro ${String.format(Lang.locale, "%.2f", t)}" } ?: "")
             return finish(Phase.DONE, text, if (f == FuelPrices.Fuel.LPG && p != null) reply.replace("maksymalnie", "średnio") else reply, speak = p != null)
         }
 

@@ -1,11 +1,18 @@
 name: Build APK
 
+# Push na beta = wydanie testowe (prerelease). Ręcznie z rodzajem „stable” = oficjalne wydanie dla wszystkich.
 on:
   push:
-    branches: [main]
+    branches: [beta]
     # strona (docs/) i README nie budują nowej wersji aplikacji
-    paths-ignore: ["docs/**", "**.md", "tools/**", ".github/workflows/fuel-prices.yml", ".github/workflows/speed-data.yml", ".gitignore"]
+    paths-ignore: ["docs/**", "play/**", "app/src/play/**", "release/play-*.txt", ".github/workflows/play.yml", "app/src/screens/**", ".github/workflows/screens.yml", "app/src/emu/**", ".github/workflows/emulator.yml", ".github/emulator.txt", "**.md", "tools/**", ".github/workflows/fuel-prices.yml", ".github/workflows/speed-data.yml", ".gitignore"]
   workflow_dispatch:
+    inputs:
+      kind:
+        description: "beta = testowe, stable-test = zbuduj stabilną bez publikowania, stable = wydaj dla wszystkich"
+        type: choice
+        options: [beta, stable-test, stable]
+        default: beta
 
 permissions:
   contents: write
@@ -15,6 +22,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       BUILD_NUMBER: ${{ github.run_number }}
+      KIND: ${{ inputs.kind || 'beta' }}
+      BETA: ${{ (inputs.kind == 'stable' || inputs.kind == 'stable-test') && '0' || '1' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,17 +36,32 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      - name: Version
+        run: |
+          P() { grep "^$1=" gradle.properties | cut -d= -f2; }
+          if [ "$KIND" = beta ]; then VER="$(P betaVersion)-beta.$((BUILD_NUMBER - $(P betaBase)))"; else
+            VER="$(P stableVersion)"
+            [ -s "release/$VER.txt" ] || { echo "::error::Brak opisu release/$VER.txt"; exit 1; }
+            if git tag -l "v$VER-b[0-9]*" | grep -q .; then echo "::error::Wersja $VER jest już wydana"; exit 1; fi
+          fi
+          echo "VER=$VER" >> "$GITHUB_ENV"
+          echo "CODE=$((100000 + BUILD_NUMBER))" >> "$GITHUB_ENV"
+
       # Lista zmian: sekcja „## next” dostaje numer tej wersji i datę (trafia do CAR OS i do opisu wydania)
       - name: Changelog
         run: |
-          CV=$(grep "^carosVersion=" gradle.properties | cut -d= -f2)
-          V="$CV.$BUILD_NUMBER"
           CL=app/src/main/assets/changelog.txt
-          if grep -q "^## next$" "$CL"; then
-            sed -i "s/^## next$/## $V · $(date +%F)/" "$CL"
+          if [ "$KIND" != beta ]; then
+            if grep -q "^## next$" "$CL"; then echo "::error::W liście zmian jest ## next – najpierw wydaj betę"; exit 1; fi
+            # stabilna: na górę trafia opis całej wersji z release/<wersja>.txt
+            { sed '/^## /,$d' "$CL"; echo "## $VER · $(date +%F)"; cat "release/$VER.txt"; echo; sed -n '/^## /,$p' "$CL"; } > cl.tmp
+            mv cl.tmp "$CL"
+            echo "CL_CHANGED=1" >> "$GITHUB_ENV"
+          elif grep -q "^## next$" "$CL"; then
+            sed -i "s/^## next$/## $VER · $(date +%F)/" "$CL"
             echo "CL_CHANGED=1" >> "$GITHUB_ENV"
           fi
-          awk -v v="## $V " 'index($0, v)==1 {f=1; next} /^## /{f=0} f' "$CL" | sed '/^#/d' > notes.md
+          awk -v v="## $VER " 'index($0, v)==1 {f=1; next} /^## /{f=0} f' "$CL" | sed '/^#/d; s/ ¦ .*//' > notes.md
           if [ ! -s notes.md ]; then
             PREV=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)
             if [ -n "$PREV" ]; then git log --no-merges --pretty='%B' "$PREV..HEAD"; else git log -1 --pretty='%B'; fi \
@@ -49,36 +73,39 @@ jobs:
         run: |
           chmod +x gradlew
           set -o pipefail
-          if ! ./gradlew assembleRelease --no-daemon 2>&1 | tee build.log; then
+          # testy wspólnego modułu (protokół, szyfrowanie, geometria tras) – błąd = brak wydania
+          if ! ./gradlew :core:testReleaseUnitTest assembleRelease --no-daemon 2>&1 | tee build.log; then
+            grep -E "Test.*FAILED|AssertionError|expected:" build.log | head -20 | while IFS= read -r l; do echo "::error::$l"; done
             { grep -E "^e: " build.log; awk '/What went wrong/{f=1} /\* Try:/{f=0} f' build.log; grep -iE "^ERROR:|AAPT: error" build.log; } | grep -v "^\s*$" | head -45 | while IFS= read -r l; do echo "::error::$l"; done
             exit 1
           fi
           mkdir -p out
-          VER=$(grep "^carosVersion=" gradle.properties | cut -d= -f2)
-          echo "VER=$VER" >> "$GITHUB_ENV"
-          cp app/build/outputs/apk/release/app-release.apk "out/CarOS-$VER.${BUILD_NUMBER}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "out/CarOS-$VER.apk"
 
       - uses: actions/upload-artifact@v4
         with:
           name: CarOS-apk
           path: out/*.apk
 
-      # Każdy build na main = nowe wydanie. Aplikacja sprawdza /releases/latest i aktualizuje się online.
+      # Tag kończy się versionCode (100000 + numer builda) – po nim aplikacja poznaje nowszą wersję.
       - name: Publish GitHub Release
+        if: env.KIND != 'stable-test'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "v${VER}.${BUILD_NUMBER}" out/*.apk \
-            --title "CAR OS ${VER}.${BUILD_NUMBER}" \
+          if [ "$KIND" = stable ]; then F="--latest"; else F="--prerelease --latest=false"; fi
+          gh release create "v${VER}-b${CODE}" out/*.apk \
+            --title "CAR OS ${VER}" \
             --notes-file notes.md \
-            --latest
+            --target "$GITHUB_SHA" \
+            $F
 
       # Numer wersji wpisany w liście zmian zapisujemy z powrotem w repozytorium
       - name: Save changelog
-        if: env.CL_CHANGED == '1'
+        if: env.CL_CHANGED == '1' && env.KIND != 'stable-test'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add app/src/main/assets/changelog.txt
-          git commit -m "Lista zmian: CAR OS ${VER}.${BUILD_NUMBER} [skip ci]" || exit 0
-          git push origin HEAD:main || echo "::warning::Nie udało się zapisać listy zmian (nowszy commit na main)"
+          git commit -m "Lista zmian: CAR OS ${VER} [skip ci]" || exit 0
+          git push origin HEAD:beta || echo "::warning::Nie udało się zapisać listy zmian (nowszy commit na beta)"

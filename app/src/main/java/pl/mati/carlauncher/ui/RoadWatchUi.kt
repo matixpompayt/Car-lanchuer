@@ -28,7 +28,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -42,7 +41,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import pl.mati.carlauncher.data.AlertRepository
 import pl.mati.carlauncher.data.RoadWatch
 import java.util.Locale
 
@@ -50,15 +48,13 @@ private val Amber = Color(0xFFFFB020)
 private val Danger = Color(0xFFE0262B)
 
 private fun meters(m: Int): String =
-    if (m < 1000) "${(m / 10) * 10} m" else String.format(Locale("pl"), "%.1f km", m / 1000.0)
+    if (m < 1000) "${(m / 10) * 10} m" else String.format(PL, "%.1f km", m / 1000.0)
 
 /** Fotoradar / odcinkowy pomiar z OpenStreetMap – u góry na każdym ekranie, z odliczaniem metrów. */
 @Composable
 fun RoadWatchBanner() {
     val st by RoadWatch.state.collectAsState()
-    val camSam by AlertRepository.current.collectAsState()
-    // ostrzeżenie z CamSam ma pierwszeństwo – nie dublujemy banerów
-    val show = camSam == null && (st.camera != null || st.section != null)
+    val show = st.camera != null || st.section != null
     var last by remember { mutableStateOf(st) }
     if (show) last = st
     Box(

@@ -25,7 +25,6 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
@@ -280,8 +279,8 @@ private fun MiamiMedia(modifier: Modifier) {
                 contentAlignment = Alignment.Center,
             ) { AlbumArt(m.art, 92.dp, 18.dp) }
             Column(Modifier.weight(1f)) {
-                Text(m.title ?: "Nic nie gra", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = CarColors.Text, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(m.artist ?: m.appName ?: "", fontSize = 16.sp, color = CarColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(pl.mati.carlauncher.data.Lang.raw(m.title) ?: "Nic nie gra", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = CarColors.Text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(pl.mati.carlauncher.data.Lang.raw(m.artist ?: m.appName) ?: "", fontSize = 16.sp, color = CarColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {

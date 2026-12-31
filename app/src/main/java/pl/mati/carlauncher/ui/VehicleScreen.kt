@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -62,6 +61,22 @@ fun VehicleScreen() {
                     color = if (c != null && c >= 105) CarColors.Red else accent,
                     modifier = Modifier.weight(1f),
                 )
+                // olej – gdy adapter OBD go odczytuje (PID 5C albo blok VAG z zegarów)
+                val oilSrc by ObdManager.oilSource.collectAsState()
+                val o = d.oil
+                if (o != null || (oilSrc != null && !oilSrc!!.startsWith("nie znaleziono"))) {
+                    GaugeTile(
+                        "Olej", o?.toString() ?: "--", "°C",
+                        fraction = o?.let { (it - 40) / 100f } ?: 0f,
+                        color = when {
+                            o == null -> accent
+                            o >= 130 -> CarColors.Red
+                            o < 70 -> Color(0xFF4DA3FF) // zimny olej – oszczędzaj silnik
+                            else -> accent
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
                 val b = d.boostBar
                 GaugeTile(
                     "Doładowanie", b?.pl1() ?: "--", "bar",
@@ -72,18 +87,26 @@ fun VehicleScreen() {
             }
 
             Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                val rpmS = smoothInt(d.rpm)
+                val speedS = smoothInt(d.speed ?: gps)
                 RpmGauge(d.rpm, profile.rpmMax, profile.rpmRed, Modifier.size(440.dp))
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    // wrzucony bieg (z obrotów i prędkości) + podpowiedź zmiany biegu
+                    Row(Modifier.padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                        GearBadge(64.dp)
+                        // dodatek ADAS: asystent pasa i odstęp
+                        if (adasOn()) LaneAssist(64.dp, showText = false)
+                    }
                     Text(
-                        (d.speed ?: gps)?.toString() ?: "--",
+                        speedS?.toString() ?: "--",
                         fontFamily = Condensed, fontWeight = FontWeight.Bold,
                         fontSize = 156.sp, lineHeight = 150.sp,
                     )
                     Text("km/h", fontSize = 21.sp, color = CarColors.Muted)
                     Text(
                         buildAnnotatedString {
-                            withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(d.rpm?.toString() ?: "--") }
-                            withStyle(SpanStyle(color = CarColors.Muted)) { append(" obr/min") }
+                            withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(rpmS?.let { (it + 5) / 10 * 10 }?.toString() ?: "--") }
+                            withStyle(SpanStyle(color = CarColors.Muted)) { append(pl.mati.carlauncher.data.Lang.tr(" obr/min")) }
                         },
                         fontSize = 24.sp,
                         modifier = Modifier.padding(top = 16.dp),
@@ -146,7 +169,8 @@ private fun GaugeTile(
 private fun RpmGauge(rpm: Int?, rpmMax: Int, rpmRed: Int, modifier: Modifier) {
     val accent = LocalAccent.current
     val target = (rpm ?: 0).coerceIn(0, rpmMax).toFloat() / rpmMax
-    val anim by animateFloatAsState(target, tween(250), label = "rpm")
+    // wskazówka jedzie płynnie przez cały czas między odczytami (linia K: co ok. 0,3–0,5 s)
+    val anim by animateFloatAsState(target, tween(450, easing = androidx.compose.animation.core.LinearEasing), label = "rpm")
     val arcColor = if ((rpm ?: 0) >= rpmRed) CarColors.Red else accent
 
     Canvas(modifier) {

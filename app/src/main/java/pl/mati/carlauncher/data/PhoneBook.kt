@@ -1,5 +1,6 @@
 package pl.mati.carlauncher.data
 
+import pl.mati.carlauncher.BuildConfig
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -72,7 +73,11 @@ object PhoneBook {
     private var pending: Job? = null
     private var byNumber: Map<String, Contact> = emptyMap()
 
-    val permissions = arrayOf(Manifest.permission.READ_CONTACTS, Manifest.permission.READ_CALL_LOG, Manifest.permission.CALL_PHONE)
+    /** Wersja z Google Play nie czyta historii połączeń (Play pozwala na to tylko domyślnej aplikacji Telefon). */
+    val hasLog = !BuildConfig.PLAY
+    val permissions = listOfNotNull(Manifest.permission.READ_CONTACTS, Manifest.permission.READ_CALL_LOG.takeIf { hasLog }, Manifest.permission.CALL_PHONE).toTypedArray()
+
+    fun logGranted(ctx: Context) = !hasLog || granted(ctx, Manifest.permission.READ_CALL_LOG)
 
     fun granted(ctx: Context, p: String) = ContextCompat.checkSelfPermission(ctx, p) == PackageManager.PERMISSION_GRANTED
 
@@ -109,10 +114,10 @@ object PhoneBook {
         if (granted(ctx, Manifest.permission.READ_CONTACTS)) try {
             ctx.contentResolver.registerContentObserver(ContactsContract.Contacts.CONTENT_URI, true, obs); ok = true
         } catch (_: Exception) {}
-        if (granted(ctx, Manifest.permission.READ_CALL_LOG)) try {
+        if (hasLog && granted(ctx, Manifest.permission.READ_CALL_LOG)) try {
             ctx.contentResolver.registerContentObserver(CallLog.Calls.CONTENT_URI, true, obs); ok = true
         } catch (_: Exception) {}
-        observing = ok && granted(ctx, Manifest.permission.READ_CONTACTS) && granted(ctx, Manifest.permission.READ_CALL_LOG)
+        observing = ok && granted(ctx, Manifest.permission.READ_CONTACTS) && logGranted(ctx)
     }
 
     /** Ostatnie 9 cyfr – ten sam numer z +48, bez, ze spacjami. */
@@ -123,7 +128,7 @@ object PhoneBook {
     private fun load(ctx: Context) {
         loading.value = true
         val canC = granted(ctx, Manifest.permission.READ_CONTACTS)
-        val canL = granted(ctx, Manifest.permission.READ_CALL_LOG)
+        val canL = logGranted(ctx)
         var err: String? = null
         val accounts = HashMap<String, Int>()
         val system = ArrayList<Contact>()
@@ -167,7 +172,7 @@ object PhoneBook {
         contacts.value = list
 
         val callList = ArrayList<Call>()
-        if (canL) try {
+        if (hasLog && canL) try {
             callList += readCalls(ctx, addr)
         } catch (e: Exception) { err = (err?.let { "$it; " } ?: "") + "Historia: ${e.javaClass.simpleName}" }
         calls.value = callList

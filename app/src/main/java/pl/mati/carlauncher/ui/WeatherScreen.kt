@@ -22,7 +22,6 @@ import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.rounded.WbCloudy
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -40,7 +39,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import kotlin.math.roundToInt
 
-private val WEEKDAY = SimpleDateFormat("EEE", PL)
+private val WEEKDAY get() = SimpleDateFormat("EEE", PL)
 
 fun weatherText(code: Int): String = when (code) {
     0 -> "Bezchmurnie"

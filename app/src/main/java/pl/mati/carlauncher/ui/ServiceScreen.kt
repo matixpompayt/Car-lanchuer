@@ -1,5 +1,6 @@
 package pl.mati.carlauncher.ui
 
+import pl.mati.carlauncher.data.Lang
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +21,6 @@ import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -41,7 +41,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import kotlin.math.roundToInt
 
-private val DATE = SimpleDateFormat("d.MM.yyyy", PL)
+private val DATE get() = SimpleDateFormat("d.MM.yyyy", PL)
 
 @Composable
 fun ServiceScreen() {
@@ -117,8 +117,8 @@ private fun ServiceRow(d: ServiceRepository.Due, open: Boolean, odoSet: Boolean,
             }
             Text(
                 listOfNotNull(
-                    d.item.intervalKm.takeIf { it > 0 }?.let { "co ${it / 1000} tys. km" },
-                    d.item.intervalMonths.takeIf { it > 0 }?.let { "co $it mies." },
+                    d.item.intervalKm.takeIf { it > 0 }?.let { Lang.tr("co ${it / 1000} tys. km") },
+                    d.item.intervalMonths.takeIf { it > 0 }?.let { Lang.tr("co $it mies.") },
                 ).joinToString(" / "),
                 fontSize = 15.sp, color = CarColors.Muted,
             )

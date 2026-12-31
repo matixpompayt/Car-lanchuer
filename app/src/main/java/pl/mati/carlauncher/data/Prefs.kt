@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 /** Profil kierowcy i auta z kreatora pierwszego uruchomienia. */
 data class Profile(
     val name: String = "",
-    val brand: String = "Volkswagen",
+    val brand: String = "",
     val model: String = "",
     val engine: String = "",
     val year: String = "",
@@ -39,6 +39,14 @@ object Prefs {
 
     val accent = MutableStateFlow(DEFAULT_ACCENT)
     val obdMac = MutableStateFlow<String?>(null)
+    /** Gdzie auto ma temperaturę oleju (blok VAG „moduł:blok:pole”), znalezione automatycznie. */
+    val obdOil = MutableStateFlow<String?>(null)
+    /** Odświeżanie danych z auta (ekran „Informacje” w MainApp): -1 wył., 0 tylko po starcie, N = co N min. */
+    val carInfoRefresh = MutableStateFlow(15)
+    /** Ręcznie wybrany ekran z danymi auta (ComponentName.flattenToString), null = sam wykryj. */
+    val carInfoApp = MutableStateFlow<String?>(null)
+    /** Odświeżanie pod zasłoną (zrzut CAR OS nad ekranem „Informacje”). */
+    val carInfoHidden = MutableStateFlow(true)
     val profile = MutableStateFlow(Profile())
     val wallpaper = MutableStateFlow(0)
     val autoNight = MutableStateFlow(true)
@@ -49,10 +57,20 @@ object Prefs {
     /** Kanał aktualizacji: wersje testowe (beta 2.0) zamiast stabilnych. W wersji beta domyślnie włączony. */
     val updateBeta = MutableStateFlow(BuildConfig.BETA)
     val reverseCam = MutableStateFlow(true)
+    /** Podpowiedź zmiany biegu (↑ / ↓) przy wskazaniu biegu. */
+    val gearHint = MutableStateFlow(true)
+    /** Dodatek CAR OS ADAS: włączony, kiedy startuje ("auto" przy jeździe, "always", "manual"), po ilu min postoju gaśnie. */
+    val adasEnabled = MutableStateFlow(true)
+    val adasMode = MutableStateFlow("auto")
+    val adasStopMin = MutableStateFlow(5)
+    /** Ostrzeżenia ADAS na ekranie CAR OS (baner i czerwona ramka). */
+    val adasAlerts = MutableStateFlow(true)
+    /** Progi podpowiedzi zmiany biegu (obr/min): wyższy od [gearUpRpm], niższy od [gearDownRpm] w dół. */
+    val gearUpRpm = MutableStateFlow(2500)
+    val gearDownRpm = MutableStateFlow(1800)
+    /** Nauczone przełożenia skrzyni (histogram km/h na 1000 obr). */
+    val gearHist = MutableStateFlow<String?>(null)
     val mapsInBackground = MutableStateFlow(true)
-    val roadAlerts = MutableStateFlow(true)
-    /** Ostrzeżenia CamSam / Yanosika z telefonu (przez CAR OS Connect). */
-    val phoneAlerts = MutableStateFlow(true)
     /** Korki (TomTom): klucz, warstwa na mapie, czas z korkami, komunikat głosowy o korku. */
     val tomtomKey = MutableStateFlow("")
     val trafficMap = MutableStateFlow(true)
@@ -84,10 +102,24 @@ object Prefs {
     val radioApp = MutableStateFlow("")
     val btApp = MutableStateFlow("")
     val animations = MutableStateFlow(true)
+    /** Zima: „auto” (1.12–6.01), „on” (zawsze), „off”. */
+    val winter = MutableStateFlow("auto")
+    /** Ostrzeżenie „Uwaga, ślisko” przy temperaturze ≤ 4 °C. */
+    val iceWarn = MutableStateFlow(true)
+    /** Pogoda na ekranie: śnieg, deszcz, burza, mgła, słońce, gwiazdy – wg pogody. */
+    val weatherFx = MutableStateFlow(true)
+    /** Rok, w którym był już noworoczny pokaz (raz w roku). */
+    val newYearShown = MutableStateFlow(0)
+    /** Dźwięk petard i fajerwerków. */
+    val fireworksSound = MutableStateFlow(true)
     /** Interfejs Glass w stylu iOS 26 (wczesny dostęp) – nakładka na każdy motyw. */
     val glassUi = MutableStateFlow(false)
     /** Animacja kropli w menu Glass (wył. = kropla od razu przeskakuje, wygląd zostaje). */
     val glassAnim = MutableStateFlow(true)
+    /** Styl szkła: false = gładkie (przejrzyste, załamanie na krawędziach), true = matowe (rozmyte). */
+    val glassFrost = MutableStateFlow(false)
+    /** Wygląd (Glass, jasny / ciemny, akcent) taki sam jak w CAR OS Connect – w obie strony. */
+    val lookSync = MutableStateFlow(true)
     /** Nie pozwalaj wysuwać systemowego paska / zasłony powiadomień nad CAR OS. */
     val blockStatusBar = MutableStateFlow(true)
     /** Tryb dzień/noc: "lights" (światła auta), "sun", "light", "dark". */
@@ -109,18 +141,35 @@ object Prefs {
     val mapHeadingUp = MutableStateFlow(true)
     /** Przyciąganie pozycji auta do drogi na mapie. */
     val mapSnap = MutableStateFlow(true)
+    /** Kamera adaptacyjna: oddala się przed skrętem (bardziej na dużych skrzyżowaniach), mniej pochylona, budynki półprzezroczyste. */
+    val mapAdaptive = MutableStateFlow(true)
     /** Światła, STOP, ustąp, przejścia, przejazdy, fotoradary na mapie (OSM). */
     val mapSigns = MutableStateFlow(true)
     val turboTimer = MutableStateFlow(true)
+    // alarmy auta z OBD (cały ekran)
+    val alarmsOn = MutableStateFlow(true)
+    /** Wyłączone rodzaje (id z CarAlarm.Kind). */
+    val alarmsOff = MutableStateFlow<Set<String>>(emptySet())
+    val alarmVoice = MutableStateFlow(true)
+    val alarmCoolant = MutableStateFlow(115)
+    val alarmOil = MutableStateFlow(135)
     /** Kto prowadzi: "caros" (własna nawigacja z głosem) albo "google" (Mapy Google w tle). */
     val navEngine = MutableStateFlow("caros")
     val navVoice = MutableStateFlow(true)
+    /** Pasy ruchu na banerze nawigacji i „Zajmij prawy pas” w komunikatach. */
+    val navLanes = MutableStateFlow(true)
     /** Pozycja auta na żywo w CAR OS Connect (gdy auto jedzie). */
     val shareLive = MutableStateFlow(true)
     /** Ile razy licznik rozciąga obraz z radia w poziomie (1 = bez dopasowania). */
     val clusterStretch = MutableStateFlow(1f)
     /** Powiększenie przycisków i napisów na mapie pełnoekranowej (licznik). */
     val clusterUiScale = MutableStateFlow(1.5f)
+    /** Widok licznika na mapie pełnoekranowej: auto, nav (mapa 3D), adas (asystent), classic (własny układ). */
+    val clusterView = MutableStateFlow("auto")
+    /** Licznik: mapa 60 klatek/s (domyślnie 30 – lżej dla radia). */
+    val clusterSmooth = MutableStateFlow(false)
+    /** Rozdzielczość mapy na liczniku w % (100 = 1920 × 720, budynki wg mapy; mniej = mniejszy obraz i proste bryły). */
+    val clusterRes = MutableStateFlow(50)
     /** Ikona auta na mapie: typ nadwozia i kolor lakieru. */
     val carBody = MutableStateFlow("minivan")
     val carPaint = MutableStateFlow(0xFFC3C8CF.toInt())
@@ -149,6 +198,10 @@ object Prefs {
         sp = p
         accent.value = p.getInt("accent", DEFAULT_ACCENT)
         obdMac.value = p.getString("obd_mac", null)
+        obdOil.value = p.getString("obd_oil", null)
+        carInfoRefresh.value = p.getInt("car_info_refresh", 15)
+        carInfoApp.value = p.getString("car_info_app", null)
+        carInfoHidden.value = p.getBoolean("car_info_hidden", true)
         wallpaper.value = p.getInt("wallpaper", 0)
         autoNight.value = p.getBoolean("auto_night", true)
         nightNow.value = p.getBoolean("night_now", false)
@@ -157,9 +210,15 @@ object Prefs {
         updateWifiOnly.value = p.getBoolean("update_wifi_only", true)
         updateBeta.value = p.getBoolean("update_beta", BuildConfig.BETA)
         reverseCam.value = p.getBoolean("reverse_cam", true)
+        gearHint.value = p.getBoolean("gear_hint", true)
+        adasEnabled.value = p.getBoolean("adas_enabled", true)
+        adasMode.value = p.getString("adas_mode", "auto") ?: "auto"
+        adasStopMin.value = p.getInt("adas_stop_min", 5)
+        adasAlerts.value = p.getBoolean("adas_alerts", true)
+        gearUpRpm.value = p.getInt("gear_up_rpm", 2500)
+        gearDownRpm.value = p.getInt("gear_down_rpm", 1800)
+        gearHist.value = p.getString("gear_hist", null)
         mapsInBackground.value = p.getBoolean("maps_bg", true)
-        roadAlerts.value = p.getBoolean("road_alerts", true)
-        phoneAlerts.value = p.getBoolean("phone_alerts", true)
         tomtomKey.value = p.getString("tomtom_key", "") ?: ""
         trafficMap.value = p.getBoolean("traffic_map", true)
         trafficEta.value = p.getBoolean("traffic_eta", true)
@@ -183,8 +242,15 @@ object Prefs {
         radioApp.value = p.getString("radio_app", "") ?: ""
         btApp.value = p.getString("bt_app", "") ?: ""
         animations.value = p.getBoolean("animations", true)
+        winter.value = p.getString("winter", "auto") ?: "auto"
+        iceWarn.value = p.getBoolean("ice_warn", true)
+        weatherFx.value = p.getBoolean("weather_fx", true)
+        newYearShown.value = p.getInt("new_year_shown", 0)
+        fireworksSound.value = p.getBoolean("fireworks_sound", true)
         glassUi.value = p.getBoolean("glass_ui", false)
         glassAnim.value = p.getBoolean("glass_anim", true)
+        glassFrost.value = p.getBoolean("glass_frost", false)
+        lookSync.value = p.getBoolean("look_sync", true)
         blockStatusBar.value = p.getBoolean("block_status_bar", true)
         themeMode.value = p.getString("theme_mode", "lights") ?: "lights"
         lightVariant.value = p.getString("light_variant", "perla") ?: "perla"
@@ -197,13 +263,24 @@ object Prefs {
         mapRealBuildings.value = p.getBoolean("map_real_bld", true)
         mapHeadingUp.value = p.getBoolean("map_heading_up", true)
         mapSnap.value = p.getBoolean("map_snap", true)
+        mapAdaptive.value = p.getBoolean("map_adaptive", true)
         mapSigns.value = p.getBoolean("map_signs", true)
         turboTimer.value = p.getBoolean("turbo_timer", true)
+        alarmsOn.value = p.getBoolean("al_on", true)
+        alarmsOff.value = (p.getString("al_off", "") ?: "").split(',').filter { it.isNotBlank() }.toSet()
+        alarmVoice.value = p.getBoolean("al_voice", true)
+        alarmCoolant.value = p.getInt("al_coolant", 115)
+        alarmOil.value = p.getInt("al_oil", 135)
         navEngine.value = p.getString("nav_engine", "caros") ?: "caros"
         navVoice.value = p.getBoolean("nav_voice", true)
+        navLanes.value = p.getBoolean("nav_lanes", true)
         shareLive.value = p.getBoolean("share_live", true)
         clusterStretch.value = p.getFloat("cluster_stretch", 1f)
         clusterUiScale.value = p.getFloat("cluster_ui", 1.5f)
+        // widoki: automatycznie, klasyczny, asystent (dawna „mapa 3D” → automatycznie)
+        clusterView.value = when (val v = p.getString("cluster_view", "auto")) { "adas", "classic" -> v; else -> "auto" }
+        clusterSmooth.value = p.getBoolean("cluster_smooth", false)
+        clusterRes.value = p.getInt("cluster_res", if (p.getString("cluster_quality", null) == "high") 100 else 50)
         carBody.value = p.getString("car_body", "minivan") ?: "minivan"
         carPaint.value = p.getInt("car_paint", 0xFFC3C8CF.toInt())
         speedLimits.value = p.getBoolean("speed_limits", true)
@@ -219,7 +296,7 @@ object Prefs {
         tireSnooze.value = p.getLong("tire_snooze", 0L)
         profile.value = Profile(
             name = p.getString("p_name", "") ?: "",
-            brand = p.getString("p_brand", "Volkswagen") ?: "Volkswagen",
+            brand = p.getString("p_brand", "") ?: "",
             model = p.getString("p_model", "") ?: "",
             engine = p.getString("p_engine", "") ?: "",
             year = p.getString("p_year", "") ?: "",
@@ -240,6 +317,10 @@ object Prefs {
 
     fun setAccent(color: Int) { accent.value = color; edit { putInt("accent", color) } }
     fun setObdMac(mac: String?) { obdMac.value = mac; edit { putString("obd_mac", mac) } }
+    fun setObdOil(src: String?) { obdOil.value = src; edit { putString("obd_oil", src) } }
+    fun setCarInfoRefresh(v: Int) { carInfoRefresh.value = v; edit { putInt("car_info_refresh", v) } }
+    fun setCarInfoApp(v: String?) { carInfoApp.value = v; edit { putString("car_info_app", v) } }
+    fun setCarInfoHidden(v: Boolean) { carInfoHidden.value = v; edit { putBoolean("car_info_hidden", v) } }
     fun setWallpaper(i: Int) { wallpaper.value = i; edit { putInt("wallpaper", i) } }
     fun setAutoNight(v: Boolean) { autoNight.value = v; edit { putBoolean("auto_night", v) } }
     fun setNightNow(v: Boolean) { nightNow.value = v; edit { putBoolean("night_now", v) } }
@@ -248,6 +329,14 @@ object Prefs {
     fun setUpdateWifiOnly(v: Boolean) { updateWifiOnly.value = v; edit { putBoolean("update_wifi_only", v) } }
     fun setUpdateBeta(v: Boolean) { updateBeta.value = v; edit { putBoolean("update_beta", v) } }
     fun setReverseCam(v: Boolean) { reverseCam.value = v; edit { putBoolean("reverse_cam", v) } }
+    fun setGearHint(v: Boolean) { gearHint.value = v; edit { putBoolean("gear_hint", v) } }
+    fun setAdasEnabled(v: Boolean) { adasEnabled.value = v; edit { putBoolean("adas_enabled", v) } }
+    fun setAdasMode(v: String) { adasMode.value = v; edit { putString("adas_mode", v) } }
+    fun setAdasStopMin(v: Int) { adasStopMin.value = v; edit { putInt("adas_stop_min", v) } }
+    fun setAdasAlerts(v: Boolean) { adasAlerts.value = v; edit { putBoolean("adas_alerts", v) } }
+    fun setGearUpRpm(v: Int) { gearUpRpm.value = v; edit { putInt("gear_up_rpm", v) } }
+    fun setGearDownRpm(v: Int) { gearDownRpm.value = v; edit { putInt("gear_down_rpm", v) } }
+    fun setGearHist(v: String?) { gearHist.value = v; edit { putString("gear_hist", v) } }
     fun setHomeTiles(v: String) { homeTiles.value = v; edit { putString("home_tiles", v) } }
     fun setHomeSplit(v: Float) { val c = v.coerceIn(0.35f, 0.8f); homeSplit.value = c; edit { putFloat("home_split", c) } }
     fun setUiTheme(t: String) { uiTheme.value = t; ui2.value = t == "minimal"; edit { putString("ui_theme", t) } }
@@ -264,8 +353,6 @@ object Prefs {
     fun setRadioApp(v: String) { radioApp.value = v; edit { putString("radio_app", v) } }
     fun setBtApp(v: String) { btApp.value = v; edit { putString("bt_app", v) } }
     fun setHomeWeekdaysOnly(v: Boolean) { homeWeekdaysOnly.value = v; edit { putBoolean("home_weekdays", v) } }
-    fun setRoadAlerts(v: Boolean) { roadAlerts.value = v; edit { putBoolean("road_alerts", v) } }
-    fun setPhoneAlerts(v: Boolean) { phoneAlerts.value = v; edit { putBoolean("phone_alerts", v) } }
     fun setTomtomKey(v: String) { tomtomKey.value = v.trim(); edit { putString("tomtom_key", v.trim()) } }
     fun setTrafficMap(v: Boolean) { trafficMap.value = v; edit { putBoolean("traffic_map", v) } }
     fun setTrafficEta(v: Boolean) { trafficEta.value = v; edit { putBoolean("traffic_eta", v) } }
@@ -287,6 +374,9 @@ object Prefs {
         clusterStretch.value = r
         edit { putFloat("cluster_stretch", r) }
     }
+    fun setClusterView(v: String) { clusterView.value = v; edit { putString("cluster_view", v) } }
+    fun setClusterSmooth(v: Boolean) { clusterSmooth.value = v; edit { putBoolean("cluster_smooth", v) } }
+    fun setClusterRes(v: Int) { clusterRes.value = v; edit { putInt("cluster_res", v) } }
     fun setClusterUiScale(v: Float) {
         val r = Math.round(v.coerceIn(1f, 2.5f) * 10) / 10f
         clusterUiScale.value = r
@@ -294,9 +384,19 @@ object Prefs {
     }
     fun setShareLive(v: Boolean) { shareLive.value = v; edit { putBoolean("share_live", v) } }
     fun setNavVoice(v: Boolean) { navVoice.value = v; edit { putBoolean("nav_voice", v) } }
+    fun setNavLanes(v: Boolean) { navLanes.value = v; edit { putBoolean("nav_lanes", v) } }
     fun setMapSigns(v: Boolean) { mapSigns.value = v; edit { putBoolean("map_signs", v) } }
+    fun setAlarmsOn(v: Boolean) { alarmsOn.value = v; edit { putBoolean("al_on", v) } }
+    fun setAlarmKind(id: String, on: Boolean) {
+        alarmsOff.value = if (on) alarmsOff.value - id else alarmsOff.value + id
+        edit { putString("al_off", alarmsOff.value.joinToString(",")) }
+    }
+    fun setAlarmVoice(v: Boolean) { alarmVoice.value = v; edit { putBoolean("al_voice", v) } }
+    fun setAlarmCoolant(v: Int) { alarmCoolant.value = v.coerceIn(105, 125); edit { putInt("al_coolant", alarmCoolant.value) } }
+    fun setAlarmOil(v: Int) { alarmOil.value = v.coerceIn(120, 155); edit { putInt("al_oil", alarmOil.value) } }
     fun setTurboTimer(v: Boolean) { turboTimer.value = v; edit { putBoolean("turbo_timer", v) } }
     fun setMapSnap(v: Boolean) { mapSnap.value = v; edit { putBoolean("map_snap", v) } }
+    fun setMapAdaptive(v: Boolean) { mapAdaptive.value = v; edit { putBoolean("map_adaptive", v) } }
     fun setMapHeadingUp(v: Boolean) { mapHeadingUp.value = v; edit { putBoolean("map_heading_up", v) } }
     fun setThemeMode(v: String) { themeMode.value = v; edit { putString("theme_mode", v) } }
     fun setBriDay(v: Int) { briDay.value = v; edit { putInt("bri_day", v) } }
@@ -304,8 +404,15 @@ object Prefs {
     fun setLightVariant(v: String) { lightVariant.value = v; edit { putString("light_variant", v) } }
     fun setBlockStatusBar(v: Boolean) { blockStatusBar.value = v; edit { putBoolean("block_status_bar", v) } }
     fun setAnimations(v: Boolean) { animations.value = v; edit { putBoolean("animations", v) } }
+    fun setWinter(v: String) { winter.value = v; edit { putString("winter", v) } }
+    fun setIceWarn(v: Boolean) { iceWarn.value = v; edit { putBoolean("ice_warn", v) } }
+    fun setWeatherFx(v: Boolean) { weatherFx.value = v; edit { putBoolean("weather_fx", v) } }
+    fun setNewYearShown(v: Int) { newYearShown.value = v; edit { putInt("new_year_shown", v) } }
+    fun setFireworksSound(v: Boolean) { fireworksSound.value = v; edit { putBoolean("fireworks_sound", v) } }
     fun setGlassUi(v: Boolean) { glassUi.value = v; edit { putBoolean("glass_ui", v) } }
     fun setGlassAnim(v: Boolean) { glassAnim.value = v; edit { putBoolean("glass_anim", v) } }
+    fun setGlassFrost(v: Boolean) { glassFrost.value = v; edit { putBoolean("glass_frost", v) } }
+    fun setLookSync(v: Boolean) { lookSync.value = v; edit { putBoolean("look_sync", v) } }
     fun setSpeedLimits(v: Boolean) { speedLimits.value = v; edit { putBoolean("speed_limits", v) } }
     fun setSpeedTolerance(v: Int) { speedTolerance.value = v.coerceIn(0, 20); edit { putInt("speed_tol", speedTolerance.value) } }
     fun setSpeedBeep(v: Boolean) { speedBeep.value = v; edit { putBoolean("speed_beep", v) } }

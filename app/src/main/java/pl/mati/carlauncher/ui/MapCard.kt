@@ -28,7 +28,6 @@ import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -120,7 +119,7 @@ fun MapCard(
     val accent = LocalAccent.current
 
     val engine by Prefs.mapEngine.collectAsState()
-    CarCard(modifier, color = CarColors.MapBg, radius = radius) {
+    CarCard(modifier.guide("map"), color = CarColors.MapBg, radius = radius) {
         if (engine == "osm") OsmMap(Modifier.fillMaxSize()) else VectorMap(Modifier.fillMaxSize(), full)
 
         // Następny manewr (z powiadomienia Map Google / Waze)
@@ -161,16 +160,23 @@ fun MapCard(
             GuidanceBanner(g, Modifier.align(Alignment.TopCenter).padding(start = 16.dp, end = 16.dp, top = 16.dp + topPad, bottom = 16.dp).fillMaxWidth())
         }
         val bannerUp = nav != null || guide != null
+        // pasy ruchu wydłużają baner – elementy pod nim zjeżdżają niżej
+        val belowBanner by androidx.compose.animation.core.animateDpAsState(
+            when {
+                guide?.lanes != null && guide?.arrived != true -> 128.dp + LaneStripHeight
+                bannerUp -> 128.dp
+                else -> 16.dp
+            },
+            androidx.compose.animation.core.tween(260), label = "belowBanner",
+        )
 
         // Ograniczenie prędkości (OSM) + aktualna prędkość
-        // + znaczek „CamSam działa” (CamSam na telefonie)
         Column(
-            Modifier.align(Alignment.TopStart).padding(top = (if (bannerUp) 128.dp else 16.dp) + topPad, start = 16.dp),
+            Modifier.align(Alignment.TopStart).padding(top = belowBanner + topPad, start = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (showSpeed) SpeedLimitBadge(Modifier)
-            CamSamPanel()
         }
 
         // Pogoda na trasie
@@ -179,7 +185,8 @@ fun MapCard(
             Row(
                 Modifier
                     .align(Alignment.TopEnd)
-                    .padding(top = (if (bannerUp) 128.dp else 16.dp) + topPad, end = 16.dp)
+                    // z banerem manewru etykieta schodzi na wysokość przycisków mapy – staje obok nich
+                    .padding(top = belowBanner + topPad, end = if (bannerUp) 84.dp else 16.dp)
                     .clip(RoundedCornerShape(16.dp))
                     .background(if (w.rain) CarColors.RainBg.copy(alpha = 0.92f) else CarColors.Overlay)
                     .clickable { UiState.go(Screen.WEATHER) }
@@ -188,7 +195,7 @@ fun MapCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Icon(routeWxIcon(w), null, tint = if (w.rain) CarColors.RainText else if (w.kind == "frost") androidx.compose.ui.graphics.Color(0xFF7FC8FF) else CarColors.Green, modifier = Modifier.size(22.dp))
-                Text(w.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 420.dp))
+                Text(w.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = if (bannerUp) 300.dp else 420.dp))
             }
         }
 
@@ -218,10 +225,10 @@ fun MapCard(
                             val jam = rememberTrafficDelay(r.id)
                             Text(
                                 androidx.compose.ui.text.buildAnnotatedString {
-                                    append("${formatEta(remS)} przyjazd")
+                                    append(pl.mati.carlauncher.data.Lang.tr("${formatEta(remS)} przyjazd"))
                                     if (jam >= 60) {
                                         pushStyle(androidx.compose.ui.text.SpanStyle(color = trafficColor(jam)))
-                                        append("  ·  korki +${(jam / 60.0).roundToInt()} min")
+                                        append(pl.mati.carlauncher.data.Lang.tr("  ·  korki +${(jam / 60.0).roundToInt()} min"))
                                         pop()
                                     }
                                 },
@@ -278,8 +285,8 @@ private fun BarMedia(modifier: Modifier) {
     ) {
         AlbumArt(m.art, 44.dp, 10.dp)
         Column(Modifier.weight(1f)) {
-            Text(m.title ?: "Nic nie gra", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(m.artist ?: m.appName ?: "Dotknij, aby wybrać źródło", fontSize = 14.sp, color = CarColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(pl.mati.carlauncher.data.Lang.raw(m.title) ?: "Nic nie gra", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(pl.mati.carlauncher.data.Lang.raw(m.artist ?: m.appName) ?: "Dotknij, aby wybrać źródło", fontSize = 14.sp, color = CarColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         RoundIconButton(Icons.Rounded.SkipPrevious, "Poprzedni", 44.dp, { Player.previous(m) })
         RoundIconButton(

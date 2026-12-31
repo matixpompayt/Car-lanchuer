@@ -235,10 +235,22 @@ object RouteWeatherRepository {
             i = j + 1
         }
         val destTemp = at.last().temp.takeIf { !it.isNaN() }
+        // kilka punktów po drodze (do 5 + cel) – do paska pogody na trasie
+        val n = at.size
+        val pick = if (n <= 6) at.indices.toList() else (0 until 5).map { it * (n - 1) / 5 } + (n - 1)
+        val points = pick.distinct().map { k ->
+            val a = at[k]
+            ForecastRepository.WxPoint(a.km, a.time, a.code, a.temp.takeIf { !it.isNaN() }, k == n - 1)
+        }
+        val destCode = at.last().code
+        val destTime = at.last().time
         // najważniejsze: pierwsze zjawisko inne niż mróz; mróz tylko, gdy nic innego
         val main = events.firstOrNull { it.kind != "frost" } ?: events.firstOrNull()
         val rw = if (main == null) {
-            ForecastRepository.RouteWeather(false, 0, null, null, "Bez opadów do celu", events, destTemp, now)
+            ForecastRepository.RouteWeather(
+                false, 0, null, null, "Bez opadów do celu", events, destTemp, now,
+                destCode = destCode, destTime = destTime, points = points,
+            )
         } else {
             val inside = main.fromKm < 0.6
             val text = when {
@@ -253,6 +265,7 @@ object RouteWeatherRepository {
             ForecastRepository.RouteWeather(
                 rain = main.kind != "frost", code = main.code, kmAhead = main.fromKm.roundToInt(), atTime = main.atTime,
                 text = text, events = events, destTemp = destTemp, updatedAt = now, kind = main.kind,
+                destCode = destCode, destTime = destTime, points = points,
             )
         }
         ForecastRepository.routeWeather.value = rw
@@ -260,7 +273,7 @@ object RouteWeatherRepository {
 
     private fun kmText(km: Double): String = when {
         km < 1 -> "${((km * 1000) / 100).roundToInt().coerceAtLeast(1) * 100} m"
-        km < 10 -> String.format(Locale("pl"), "%.1f km", km).replace(",0 km", " km")
+        km < 10 -> String.format(Lang.locale, "%.1f km", km).replace(",0 km", " km")
         else -> "${km.roundToInt()} km"
     }
 

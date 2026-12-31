@@ -1,5 +1,7 @@
 package pl.mati.carlauncher.ui
 
+import pl.mati.carlauncher.BuildConfig
+import androidx.compose.material.icons.rounded.Storefront
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.Image
@@ -27,7 +29,6 @@ import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -83,6 +84,8 @@ fun AppsScreen() {
             SysTile(Icons.Rounded.LocalGasStation, "Tankowania", Modifier.weight(1f)) { UiState.go(Screen.FUEL) }
             SysTile(Icons.Rounded.ShowChart, "Ceny paliw", Modifier.weight(1f)) { UiState.go(Screen.PRICES) }
             SysTile(Icons.Rounded.WbSunny, "Pogoda", Modifier.weight(1f)) { UiState.go(Screen.WEATHER) }
+            // w wersji z Google Play zamiast sklepu są polecane aplikacje z linkami do Play
+            SysTile(Icons.Rounded.Storefront, if (BuildConfig.PLAY) "Polecane" else "Sklep", Modifier.weight(1f)) { UiState.go(Screen.STORE) }
             SysTile(Icons.Rounded.Settings, "Ustawienia CAR OS", Modifier.weight(1f)) { UiState.openSettings("look") }
         }
         Caption("Aplikacje", size = 15.sp)
@@ -124,6 +127,8 @@ fun loadApps(ctx: Context): List<AppEntry> {
     val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
     return pm.queryIntentActivities(intent, 0)
         .filter { it.activityInfo.packageName != ctx.packageName }
+        // ukryte w sklepie (Zainstalowane → Ukryj)
+        .filter { it.activityInfo.packageName !in pl.mati.carlauncher.data.Store.hidden.value }
         .mapNotNull { ri ->
             try {
                 AppEntry(
@@ -149,17 +154,18 @@ fun launch(ctx: Context, app: AppEntry) {
 
 @Composable
 private fun SysTile(icon: ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) {
-    Row(
+    Column(
         modifier
             .height(88.dp)
             .clip(RoundedCornerShape(20.dp))
             .carSurface(RoundedCornerShape(20.dp), CarColors.Card)
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(horizontal = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically),
     ) {
-        IconBadge(icon, 46.dp)
-        Text(label, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, lineHeight = 20.sp, maxLines = 2)
+        // ikona nad napisem: „Tankowania” i „Ustawienia CAR OS” mieszczą się bez łamania słów
+        IconBadge(icon, 38.dp)
+        Text(label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, lineHeight = 18.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }

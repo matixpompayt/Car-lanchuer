@@ -1,5 +1,6 @@
 package pl.mati.carlauncher.ui
 
+import pl.mati.caros.core.Model3D
 import android.annotation.SuppressLint
 import android.content.Context
 import android.view.Gravity
@@ -21,7 +22,6 @@ import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.FullscreenExit
 import androidx.compose.material.icons.rounded.Navigation
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -29,6 +29,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.layout
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,24 +71,45 @@ import pl.mati.carlauncher.data.LocationRepository
 import pl.mati.carlauncher.data.Prefs
 import pl.mati.carlauncher.data.RouteRepository
 
-/** MapView MapLibre + stan (styl gotowy, śledzenie auta). */
-private class VectorHolder(ctx: Context) {
+/**
+ * MapView MapLibre + stan (styl gotowy, śledzenie auta).
+ * [chase] – licznik w stylu Tesli: kamera nisko za autem (auto przy dole ekranu), zawsze 3D,
+ * mapa bez gestów, świecąca trasa.
+ */
+private class VectorHolder(ctx: Context, val chase: Boolean = false, val renderScale: Float = 1f, val plain: Boolean = false) {
+    /** Widok 3D: ustawienie mapy albo zawsze na liczniku. */
+    val d3: Boolean get() = chase || Prefs.map3d.value
     val view: MapView
     var map: MapLibreMap? = null
-    var style: Style? = null
+    private var styleRef: Style? = null
+    /**
+     * Wczytany styl mapy – null, gdy mapa została zamknięta albo wczytuje się nowy styl
+     * (stary obiekt wtedy już nie działa i każde jego użycie wywalało aplikację).
+     */
+    var style: Style?
+        get() = styleRef?.takeIf { !released && it.isFullyLoaded }
+        set(v) { styleRef = v }
     var ready by mutableStateOf(false)
+    private var released = false
     private val density = ctx.resources.displayMetrics.density
 
     init {
         MapLibre.getInstance(ctx)
         val opts = MapLibreMapOptions.createFromAttributes(ctx, null).textureMode(true)
+        // licznik w niższej jakości: mapa rysowana w mniejszym obrazie i powiększana (mniej pikseli dla radia);
+        // mniejsza gęstość pikseli mapy = te same napisy, linie i zasięg widoku
+        if (renderScale < 0.99f) opts.pixelRatio(ctx.resources.displayMetrics.density * renderScale)
         view = MapView(ctx, opts)
         view.onCreate(null)
+        // licznik: równe 30 klatek/s zamiast rwanych 40–60 – radio ma wtedy zapas na resztę ekranu
+        if (chase) try { view.setMaximumFps(if (Prefs.clusterSmooth.value) 60 else 30) } catch (_: Exception) {}
         view.getMapAsync { m ->
             map = m
             m.uiSettings.apply {
                 // pochylenie tylko przyciskiem 3D/2D – przypadkowy ruch dwoma palcami nie spłaszczy mapy
                 isTiltGesturesEnabled = false
+                // licznik: mapa tylko jedzie za autem (dotknięcie pokazuje przyciski)
+                if (chase) setAllGesturesEnabled(false)
                 isLogoEnabled = false
                 isCompassEnabled = false
                 isAttributionEnabled = true
@@ -103,19 +126,67 @@ private class VectorHolder(ctx: Context) {
                     if (!previewing) main.postDelayed(autoReturn, AUTO_RETURN_MS)
                 }
             }
-            m.setStyle(Style.Builder().fromUri(CarMapStyle.STYLE_URL)) { st -> onStyle(ctx, m, st) }
+            loadStyle(ctx)
         }
+        // styl mapy się nie wczytał (np. karta SIM jeszcze bez zasięgu po starcie) – spróbuj znowu
+        view.addOnDidFailLoadingMapListener { msg ->
+            pl.mati.carlauncher.data.Diag.mapState = "błąd: $msg"
+            pl.mati.carlauncher.data.Diag.log("Mapa: nie wczytała się – $msg (sieć: ${pl.mati.carlauncher.data.Diag.netDesc})")
+            if (!ready) {
+                styleTries++
+                retryH.removeCallbacks(retry)
+                retryH.postDelayed(retry, (3_000L * styleTries).coerceAtMost(30_000L))
+            }
+        }
+    }
+
+    private val appCtx: Context = ctx.applicationContext
+    private var styleTries = 0
+    private var styleAt = 0L
+    private val retryH = android.os.Handler(android.os.Looper.getMainLooper())
+    private val retry = Runnable { loadStyle(appCtx) }
+
+    private fun loadStyle(ctx: Context) {
+        val m = map ?: return
+        if (ready || released) return
+        styleAt = android.os.SystemClock.uptimeMillis()
+        pl.mati.carlauncher.data.Diag.mapState = "ładuje styl (próba ${styleTries + 1})"
+        if (styleTries > 0) pl.mati.carlauncher.data.Diag.log("Mapa: ponawiam wczytanie (próba ${styleTries + 1}, sieć: ${pl.mati.carlauncher.data.Diag.netDesc})")
+        m.setStyle(Style.Builder().fromUri(CarMapStyle.STYLE_URL)) { st ->
+            if (released) return@setStyle
+            val ms = android.os.SystemClock.uptimeMillis() - styleAt
+            pl.mati.carlauncher.data.Diag.mapState = "wczytana"
+            pl.mati.carlauncher.data.Diag.log("Mapa: wczytana w ${ms} ms (próba ${styleTries + 1}, sieć: ${pl.mati.carlauncher.data.Diag.netDesc})")
+            onStyle(ctx, m, st)
+        }
+    }
+
+    /** Mapa znika z ekranu: anuluj wszystko, co czeka (render auta, ponowienia, powrót kamery). */
+    fun release() {
+        released = true
+        renderGen++
+        main.removeCallbacksAndMessages(null)
+        retryH.removeCallbacksAndMessages(null)
+        try { renderer.shutdownNow() } catch (_: Exception) {}
+    }
+
+    /** Internet wrócił – gdy mapa wciąż pusta, wczytaj od razu. */
+    fun retryNow() {
+        if (released || ready || map == null) return
+        retryH.removeCallbacks(retry)
+        loadStyle(appCtx)
     }
 
     @SuppressLint("MissingPermission")
     private fun onStyle(ctx: Context, m: MapLibreMap, st: Style) {
+        if (plain) CarMapStyle.plainStyles.add(st)
         CarMapStyle.applyDark(st)
         st.addImage(IMG_EMPTY, android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888))
         val below = CarMapStyle.firstSymbolId(st)
         CarMapStyle.add3dBuildings(st, below, CarColors.isLight)
         CarMapStyle.add2dBuildings(st, below, CarColors.isLight)
         CarMapStyle.addHouseNumbers(st, below, CarColors.isLight)
-        CarMapStyle.setHouseNumbers(st, Prefs.mapHouseNumbers.value && !Prefs.map3d.value)
+        CarMapStyle.setHouseNumbers(st, Prefs.mapHouseNumbers.value && !d3 && !noHouseNums)
         initRoads(st)
         st.addSource(GeoJsonSource(SRC_ALTS))
         st.addSource(GeoJsonSource(SRC_ROUTE))
@@ -125,6 +196,17 @@ private class VectorHolder(ctx: Context) {
             LineLayer(L_ALTS, SRC_ALTS).withProperties(
                 PropertyFactory.lineColor(android.graphics.Color.parseColor("#66717F")),
                 PropertyFactory.lineWidth(7f),
+                PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
+                PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+            ),
+        )
+        // licznik: poświata pod trasą (jak neon)
+        if (chase) add(
+            LineLayer(L_GLOW, SRC_ROUTE).withProperties(
+                PropertyFactory.lineColor(Prefs.accent.value),
+                PropertyFactory.lineWidth(34f),
+                PropertyFactory.lineBlur(22f),
+                PropertyFactory.lineOpacity(0.55f),
                 PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
                 PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
             ),
@@ -140,7 +222,7 @@ private class VectorHolder(ctx: Context) {
         add(
             LineLayer(L_ROUTE, SRC_ROUTE).withProperties(
                 PropertyFactory.lineColor(Prefs.accent.value),
-                PropertyFactory.lineWidth(8.5f),
+                PropertyFactory.lineWidth(if (chase) 11f else 8.5f),
                 PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
                 PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
             ),
@@ -198,9 +280,11 @@ private class VectorHolder(ctx: Context) {
                 PropertyFactory.iconSize(carScale),
             ),
         )
+        meHidden = false
         m.addOnCameraMoveListener { updateMe() }
-        CarMapStyle.set3d(st, Prefs.map3d.value)
-        try {
+        CarMapStyle.set3d(st, d3)
+        // licznik: kropka pozycji niepotrzebna (auto rysuje nakładka) – bez jej animacji w każdej klatce
+        if (!chase) try {
             val lc = m.locationComponent
             lc.activateLocationComponent(
                 LocationComponentActivationOptions.builder(ctx, st)
@@ -245,30 +329,54 @@ private class VectorHolder(ctx: Context) {
 
     /** Renderuje model auta z 36 kątów (co 10°) dla bieżącego widoku 2D/3D – w tle. */
     fun renderCar() {
+        if (released) return
         val body = Prefs.carBody.value
         val paint = Prefs.carPaint.value
-        val is3d = Prefs.map3d.value
-        val elev = if (is3d) 32.0 else 90.0
+        val is3d = d3
+        val elev = if (chase) 28.0 else if (is3d) 32.0 else 90.0
         val size = ((if (is3d) 92 else 70) * density).toInt()
         val gen = ++renderGen
+        if (renderer.isShutdown) return
         renderer.execute {
-            val faces = Model3D.car(body, paint)
+            // zima: śnieg na dachu, masce i klapie
+            val faces = Model3D.car(body, paint).let { if (pl.mati.carlauncher.data.Winter.snowy.value) Model3D.snowy(it) else it }
             val frames = (0 until 36).map { i -> Model3D.carIcon(body, paint, i * 10.0, elev, size, faces) }
             main.post {
+                // mapa zamknięta / nowy styl w trakcie renderowania – te klatki już niepotrzebne
                 val st = style ?: return@post
                 if (gen != renderGen) return@post
-                frames.forEachIndexed { i, b -> st.addImage("car3d_$i", b) }
+                try {
+                    frames.forEachIndexed { i, b -> st.addImage("car3d_$i", b) }
+                } catch (_: Exception) {
+                    return@post
+                }
                 framesReady = true
+                if (chase || carAt != null) chaseCar.value = frames[0]
                 updateMe()
             }
         }
     }
+
+    /** Licznik: auto (tyłem, klatka 0) rysowane nad mapą w stałym miejscu ekranu. */
+    val chaseCar = androidx.compose.runtime.mutableStateOf<android.graphics.Bitmap?>(null)
+    /** Licznik i kamera jedzie za autem – auto rysuje nakładka zamiast warstwy mapy. */
+    val chaseOn = androidx.compose.runtime.mutableStateOf(false)
+    private var meHidden = false
 
     /** Ustawia auto na mapie: pozycja (tam gdzie kamera śledzi auto) i klatka zgodna z kierunkiem jazdy. */
     fun updateMe() {
         val m = map ?: return
         val st = style ?: return
         if (!framesReady) return
+        // licznik: kamera jedzie za autem, więc auto stoi w jednym miejscu ekranu – rysuje je nakładka.
+        // Bez tego pozycja auta szła do mapy w każdej klatce ruchu kamery (spore obciążenie radia).
+        val overlay = following && (chase || (carAt != null && Prefs.mapHeadingUp.value))
+        if (overlay != meHidden) {
+            meHidden = overlay
+            chaseOn.value = overlay
+            try { st.getLayer(L_ME)?.setProperties(PropertyFactory.visibility(if (overlay) Property.NONE else Property.VISIBLE)) } catch (_: Exception) {}
+        }
+        if (overlay) return
         val loc = LocationRepository.location.value ?: return
         val target = if (following) m.cameraPosition.target else shown
         val lat = target?.latitude ?: loc.latitude
@@ -440,7 +548,7 @@ private class VectorHolder(ctx: Context) {
         val kmh = if (l.hasSpeed()) (l.speed * 3.6).coerceIn(0.0, 200.0) else 0.0
         smoothKmh += (kmh - smoothKmh) * 0.35
         val z = zoomForSpeed(smoothKmh)
-        return ((if (Prefs.map3d.value) z else z - 0.6) + zoomBoost).coerceAtMost(21.0)
+        return ((if (d3) z else z - 0.6) + zoomBoost).coerceAtMost(21.0)
     }
 
     private fun zoomForSpeed(kmh: Double): Double {
@@ -457,16 +565,101 @@ private class VectorHolder(ctx: Context) {
         return pts.last().second
     }
 
+    /** Pełny ekran / licznik: bez numerów domów (niezależnie od ustawienia). */
+    var noHouseNums = false
+
+    /** Gdzie na ekranie stoi auto (ułamki szerokości i wysokości) – ustawiane palcem na liczniku; null = środek. */
+    var carAt: (() -> FloatArray)? = null
+
+    fun carFrac(): FloatArray = when {
+        chase -> floatArrayOf(0.5f, TeslaLayout.carY())
+        else -> carAt?.invoke() ?: floatArrayOf(0.5f, 0.5f)
+    }
+
     fun cameraFor(l: android.location.Location, target: LatLng = shown ?: LatLng(l.latitude, l.longitude)): CameraPosition {
         takeBearing(l)
-        val is3d = Prefs.map3d.value
-        val bearing = if (Prefs.mapHeadingUp.value) lastBearing.toDouble() else 0.0
-        return CameraPosition.Builder()
+        val is3d = d3
+        val bearing = if (chase || Prefs.mapHeadingUp.value) lastBearing.toDouble() else 0.0
+        val f = carFrac()
+        // auto nisko na ekranie = widać dużo dalej (więcej mapy i budynków do rysowania) – wtedy kamera mniej pochylona
+        val tiltBase = if (chase) 60.0 else if (is3d) 58.0 - ((f[1] - 0.5) * 45.0).coerceIn(0.0, 16.0) else 0.0
+        val zt = adaptive(l, followZoom(l), tiltBase, f[1].toDouble())
+        val b = CameraPosition.Builder()
             .target(target)
-            .zoom(followZoom(l))
-            .tilt(if (is3d) 58.0 else 0.0)
+            .zoom(zt[0].coerceIn(3.0, 21.0))
+            .tilt(zt[1].coerceIn(0.0, 60.0))
             .bearing(bearing)
-            .build()
+        // auto w wybranym miejscu ekranu: margines z jednej strony przesuwa środek widoku (= auto)
+        if ((chase || carAt != null) && view.width > 0 && view.height > 0) {
+            val w = view.width.toDouble()
+            val h = view.height.toDouble()
+            val px = (2.0 * f[0] - 1.0).coerceIn(-0.9, 0.9)
+            val py = (2.0 * f[1] - 1.0).coerceIn(-0.9, 0.9)
+            b.padding(
+                if (px > 0) w * px else 0.0, if (py > 0) h * py else 0.0,
+                if (px < 0) -w * px else 0.0, if (py < 0) -h * py else 0.0,
+            )
+        }
+        return b.build()
+    }
+
+    // ---------- kamera adaptacyjna ----------
+    // Bez trasy: przybliżenie od prędkości. Przed skrętem kamera płynnie się oddala tak, żeby było widać
+    // miejsce manewru i kawałek drogi za nim; na dużym skrzyżowaniu (rondo, dużo dróg/pasów, zjazd)
+    // bardziej, z mniejszym pochyleniem i półprzezroczystymi budynkami – nic nie zasłania, gdzie skręcić.
+    // Po manewrze wraca wolniej (jeszcze chwilę widać skrzyżowanie).
+    private var zAdj = 0.0
+    private var tAdj = 0.0
+    private var stoppedSince = 0L
+
+    /** Zoom, przy którym [meters] przed autem wypada na ok. 60% wysokości nad autem. */
+    private fun zoomToShow(meters: Double, lat: Double, tiltDeg: Double, fy: Double): Double {
+        val pr = (density * renderScale).toDouble()
+        val hLogical = (if (view.height > 0) view.height else 720) / pr
+        val up = (hLogical * fy * 0.6).coerceAtLeast(50.0)
+        val cosT = Math.cos(Math.toRadians(tiltDeg)).coerceAtLeast(0.35)
+        val mpp = (meters * cosT / up).coerceAtLeast(0.05)
+        return Math.log(40_075_016.686 * Math.cos(Math.toRadians(lat)) / (512.0 * mpp)) / Math.log(2.0)
+    }
+
+    /** [zoom, pochylenie] po uwzględnieniu manewru przed autem. */
+    private fun adaptive(l: android.location.Location, zSpeed: Double, tiltBase: Double, fy: Double): DoubleArray {
+        var wantZ = 0.0
+        var wantT = 0.0
+        var turning = false
+        val g = pl.mati.carlauncher.data.Guidance.state.value
+        // postój (np. światła): po 3 s kamera wolno się przybliża; przed skrzyżowaniem z pasami – tak, żeby było je widać
+        val nowMs = android.os.SystemClock.uptimeMillis()
+        if (l.hasSpeed() && l.speed < 0.8f) { if (stoppedSince == 0L) stoppedSince = nowMs } else stoppedSince = 0L
+        val stopped = stoppedSince != 0L && nowMs - stoppedSince > 3000
+        if (Prefs.mapAdaptive.value && g != null && !g.arrived && g.kind != "straight" && g.kind != "arrive" && g.lat != 0.0) {
+            val v = maxOf(smoothKmh / 3.6, 8.0)
+            // od ilu metrów przed manewrem (szybciej = wcześniej; duże skrzyżowanie – jeszcze wcześniej)
+            val start = (v * 14).coerceIn(160.0, 650.0) * (if (g.big) 1.25 else 1.0)
+            if (g.distanceM < start) {
+                // płynne wejście: 0 na początku podejścia → pełne od 60% drogi
+                val w = ((start - g.distanceM) / (start * 0.4)).coerceIn(0.0, 1.0)
+                val tTurn = if (tiltBase > 0) (if (g.big) 34.0 else 46.0) else 0.0
+                // za manewrem widać jeszcze kawałek drogi (więcej na dużym; drugi manewr tuż za nim – oba)
+                val extra = (if (g.big) 110.0 else 60.0) + (if (g.thenKind != null) 80.0 else 0.0)
+                val fit = zoomToShow(g.distanceM + extra, l.latitude, tTurn, fy) - (if (g.big) 0.25 else 0.0)
+                val target = minOf(zSpeed, fit).coerceAtLeast(maxOf(14.5, zSpeed - 2.0))
+                wantZ = (target - zSpeed) * w
+                wantT = (tTurn - tiltBase) * w
+                turning = w > 0.05
+            }
+        }
+        if (Prefs.mapAdaptive.value && stopped && !turning) {
+            val ahead = if (g != null && g.lanesAhead) g.aheadM else null
+            val target = if (ahead != null) minOf(zSpeed + 0.8, zoomToShow(ahead + 45.0, l.latitude, tiltBase, fy)) else zSpeed + 0.6
+            wantZ = (target.coerceAtMost(21.0) - zSpeed).coerceAtLeast(-1.5)
+        }
+        // oddalanie szybciej, powrót wolniej
+        zAdj += (wantZ - zAdj) * (if (wantZ < zAdj) 0.45 else 0.2)
+        tAdj += (wantT - tAdj) * (if (wantT < tAdj) 0.45 else 0.2)
+        if (Math.abs(zAdj) < 0.01) zAdj = 0.0
+        if (Math.abs(tAdj) < 0.1) tAdj = 0.0
+        return doubleArrayOf(zSpeed + zAdj, tiltBase + tAdj)
     }
 
     /** Kamera jedzie za autem (3D: pochylona, opcjonalnie obrót z kierunkiem jazdy). */
@@ -535,6 +728,9 @@ private class VectorHolder(ctx: Context) {
         if (points.size < 2) return
         stopFollow()
         previewing = true
+        if (chase || carAt != null) try {
+            m.moveCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder(m.cameraPosition).padding(0.0, 0.0, 0.0, 0.0).build()))
+        } catch (_: Exception) {}
         val b = LatLngBounds.Builder()
         points.forEach { b.include(LatLng(it.latitude, it.longitude)) }
         try {
@@ -596,6 +792,7 @@ private class VectorHolder(ctx: Context) {
         const val SRC_DEST = "caros-dest"
         const val L_ALTS = "caros-alts-line"
         const val L_CASING = "caros-route-casing"
+        const val L_GLOW = "caros-route-glow"
         const val L_ROUTE = "caros-route-line"
         const val L_DEST = "caros-dest-dot"
         const val SRC_TRAFFIC = "caros-traffic"
@@ -613,17 +810,35 @@ private class VectorHolder(ctx: Context) {
 
 /** Mapa wektorowa 3D (OpenFreeMap): ciemny styl CAR OS, budynki 3D, trasa i warianty. */
 @Composable
-fun VectorMap(modifier: Modifier, full: Boolean = false) {
+fun VectorMap(
+    modifier: Modifier,
+    full: Boolean = false,
+    chase: Boolean = false,
+    renderScale: Float = 1f,
+    plainBuildings: Boolean = false,
+    /** Licznik klasyczny: miejsce auta na ekranie (ułamki) – kamera ustawia auto tam. */
+    carAt: (() -> FloatArray)? = null,
+    /** Licznik klasyczny: wielkość auta (mnożnik). */
+    carSize: Float = 1f,
+) {
     val ctx = LocalContext.current
     val lifecycle = (ctx as? ComponentActivity)?.lifecycle
     val accent = LocalAccent.current
     val route by RouteRepository.route.collectAsState()
     val plan by RouteRepository.plan.collectAsState()
     val loc by LocationRepository.location.collectAsState()
-    val is3d by Prefs.map3d.collectAsState()
+    val is3dPref by Prefs.map3d.collectAsState()
+    val is3d = is3dPref || chase
     val headingUp by Prefs.mapHeadingUp.collectAsState()
     // pełny ekran / licznik: kamera dużo bliżej i większe auto
-    val h = remember { VectorHolder(ctx).also { if (full) { it.zoomBoost = 1.4; it.carScale = 1.8f } } }
+    val h = remember {
+        VectorHolder(ctx, chase, renderScale, plainBuildings).also {
+            it.carAt = carAt
+            it.noHouseNums = full || chase
+            if (chase) { it.zoomBoost = 1.5; it.carScale = 1.9f }
+            else if (full) { it.zoomBoost = 1.4; it.carScale = 1.8f }
+        }
+    }
     val recenter by UiState.recenter.collectAsState()
     LaunchedEffect(recenter) { if (recenter > 0 && h.ready) h.follow() }
     val ready = h.ready
@@ -643,7 +858,7 @@ fun VectorMap(modifier: Modifier, full: Boolean = false) {
     LaunchedEffect(loc, ready) {
         val l = loc ?: return@LaunchedEffect
         if (!ready) return@LaunchedEffect
-        try { h.map?.locationComponent?.forceLocationUpdate(l) } catch (_: Exception) {}
+        if (!h.chase) try { h.map?.locationComponent?.forceLocationUpdate(l) } catch (_: Exception) {}
         h.onLocation(l)
         h.updateMe()
     }
@@ -660,13 +875,21 @@ fun VectorMap(modifier: Modifier, full: Boolean = false) {
         if (!ready) return@LaunchedEffect
         val a = accent.toArgb()
         h.style?.getLayer(VectorHolder.L_ROUTE)?.setProperties(PropertyFactory.lineColor(a))
+        h.style?.getLayer(VectorHolder.L_GLOW)?.setProperties(PropertyFactory.lineColor(a))
         h.style?.getLayer(VectorHolder.L_DEST)?.setProperties(PropertyFactory.circleStrokeColor(a))
+    }
+    // licznik klasyczny: wielkość auta ustawiana palcem
+    LaunchedEffect(carSize, ready) {
+        if (!ready) return@LaunchedEffect
+        try { h.style?.getLayer(VectorHolder.L_ME)?.setProperties(PropertyFactory.iconSize(h.carScale * carSize)) } catch (_: Exception) {}
     }
 
     // ikona auta: typ nadwozia i kolor
     val carBody by Prefs.carBody.collectAsState()
     val carPaint by Prefs.carPaint.collectAsState()
-    LaunchedEffect(carBody, carPaint, is3d, ready) {
+    // śnieg w okolicy (z pogody): zaśnieżona mapa, budynki i auto
+    val winter by pl.mati.carlauncher.data.Winter.snowy.collectAsState()
+    LaunchedEffect(carBody, carPaint, is3d, ready, winter) {
         if (ready) h.renderCar()
     }
 
@@ -674,13 +897,15 @@ fun VectorMap(modifier: Modifier, full: Boolean = false) {
     val lightMap = CarColors.isLight
     val mapTheme by Prefs.mapTheme.collectAsState()
     val realBld by Prefs.mapRealBuildings.collectAsState()
-    LaunchedEffect(lightMap, mapTheme, realBld, ready) {
+    LaunchedEffect(lightMap, mapTheme, realBld, ready, winter) {
         if (ready) h.applyTheme(lightMap)
     }
 
     // numery domów (przełącznik w ustawieniach mapy)
     // w 2D – zwykła warstwa mapy; w 3D budynki by je zasłoniły, więc rysujemy je nad mapą (HouseNumbersOverlay)
-    val houseNums by Prefs.mapHouseNumbers.collectAsState()
+    val houseNumsPref by Prefs.mapHouseNumbers.collectAsState()
+    // na pełnym ekranie numery domów niepotrzebne (i mniej pracy dla radia)
+    val houseNums = houseNumsPref && !full && !chase
     LaunchedEffect(houseNums, is3d, ready) {
         if (ready) h.style?.let { CarMapStyle.setHouseNumbers(it, houseNums && !is3d) }
     }
@@ -766,6 +991,7 @@ fun VectorMap(modifier: Modifier, full: Boolean = false) {
         lifecycle?.addObserver(observer)
         onDispose {
             lifecycle?.removeObserver(observer)
+            h.release()
             try {
                 h.view.onPause()
                 h.view.onStop()
@@ -775,17 +1001,25 @@ fun VectorMap(modifier: Modifier, full: Boolean = false) {
         }
     }
 
+    // internet wrócił (karta SIM / Wi-Fi) – pusta mapa wczytuje się od razu, bez czekania
+    LaunchedEffect(h) {
+        pl.mati.carlauncher.data.Diag.online.collect { if (it == true) h.retryNow() }
+    }
     Box(modifier) {
-        AndroidView(factory = { h.view }, modifier = Modifier.fillMaxSize())
+        AndroidView(factory = { h.view }, modifier = Modifier.fillMaxSize().lowRes(h.renderScale))
         // styl Miami w 3D: palmy wzdłuż ulic i poświata zachodu słońca
         MiamiOverlay(
             if (ready) h.map else null, if (ready) h.style else null, mapTheme == CarMapStyle.THEME_MIAMI && is3d, CarColors.isLight,
             { try { h.map?.locationComponent?.lastKnownLocation?.let { org.maplibre.android.geometry.LatLng(it.latitude, it.longitude) } } catch (_: Exception) { null } },
             Modifier.fillMaxSize(),
         )
+        // licznik: bez numerów domów i skośnych dachów – co chwilę czytały budynki z kafelków (przycięcia na radiu)
         HouseNumbersOverlay(if (ready) h.map else null, if (ready) h.style else null, houseNums && is3d, CarColors.isLight, Modifier.fillMaxSize())
         // skośne dachy, kominy, attyki (dla „budynków jak prawdziwe”; na radiu mniej budynków naraz)
-        BuildingRoofsOverlay(if (ready) h.map else null, if (ready) h.style else null, realBld && is3d, 350)
+        BuildingRoofsOverlay(if (ready) h.map else null, if (ready) h.style else null, realBld && is3d && !chase && !full, 350)
+        if (chase || carAt != null) ChaseCarOverlay(h, carSize)
+        // zima: sanie Mikołaja co kilka minut
+        if (!full) SleighOverlay(Modifier.matchParentSize())
         // na pełnym ekranie przyciski są w układzie licznika (ClusterMap)
         if (!full) Column(
             Modifier.align(Alignment.CenterEnd).padding(end = 16.dp),
@@ -793,7 +1027,7 @@ fun VectorMap(modifier: Modifier, full: Boolean = false) {
         ) {
             // pełny ekran
             Box(
-                Modifier.size(52.dp).clip(CircleShape).carSurface(CircleShape, CarColors.Overlay, heavy = true).clickable {
+                Modifier.guide("mapfull").size(52.dp).clip(CircleShape).carSurface(CircleShape, CarColors.Overlay, heavy = true).clickable {
                     UiState.mapFull.value = !full
                     if (full) UiState.clusterTest.value = false
                 },
@@ -825,6 +1059,46 @@ fun VectorMap(modifier: Modifier, full: Boolean = false) {
                 Modifier.size(52.dp).clip(CircleShape).carSurface(CircleShape, CarColors.Overlay, heavy = true).clickable { h.follow() },
                 contentAlignment = Alignment.Center,
             ) { Icon(Icons.Rounded.MyLocation, "Moja pozycja", tint = CarColors.Text, modifier = Modifier.size(26.dp)) }
+        }
+    }
+}
+
+/** Licznik: auto nad mapą w punkcie, za którym jedzie kamera (środek w poziomie, wysokość z ustawień auta). */
+@Composable
+private fun ChaseCarOverlay(h: VectorHolder, size: Float) {
+    val on by h.chaseOn
+    val bmp by h.chaseCar
+    val b = bmp ?: return
+    if (!on) return
+    val img = remember(b) { b.asImageBitmap() }
+    androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+        val f = h.carFrac()
+        val w = img.width * h.carScale * size
+        val hh = img.height * h.carScale * size
+        // tak samo jak margines kamery w cameraFor (najwyżej 5–95% ekranu)
+        val cx = this.size.width * f[0].coerceIn(0.05f, 0.95f)
+        val cy = this.size.height * f[1].coerceIn(0.05f, 0.95f)
+        drawImage(
+            img,
+            dstOffset = androidx.compose.ui.unit.IntOffset((cx - w / 2f).toInt(), (cy - hh / 2f).toInt()),
+            dstSize = androidx.compose.ui.unit.IntSize(w.toInt(), hh.toInt()),
+        )
+    }
+}
+
+/**
+ * Widok mapy mierzony mniejszy ([q] wymiarów) i powiększony do pełnego rozmiaru – mapa rysuje q² pikseli.
+ * Nakładki (auto, napisy aplikacji) zostają w pełnej rozdzielczości.
+ */
+private fun Modifier.lowRes(q: Float): Modifier = if (q >= 0.99f) this else this.layout { m, c ->
+    val w = c.maxWidth
+    val hgt = c.maxHeight
+    val p = m.measure(androidx.compose.ui.unit.Constraints.fixed((w * q).toInt().coerceAtLeast(1), (hgt * q).toInt().coerceAtLeast(1)))
+    layout(w, hgt) {
+        p.placeWithLayer(0, 0) {
+            scaleX = w / p.width.toFloat()
+            scaleY = hgt / p.height.toFloat()
+            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f)
         }
     }
 }

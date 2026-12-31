@@ -1,5 +1,6 @@
 package pl.mati.carlauncher.ui
 
+import kotlin.math.roundToInt
 import androidx.compose.foundation.background
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.SwapHoriz
@@ -21,6 +22,8 @@ import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -41,7 +44,6 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.rounded.ChevronRight
@@ -136,7 +138,7 @@ fun HomeScreen() {
                         MediaCard(Modifier.fillMaxSize())
                         if (editing) CardEditOverlay("Muzyka", onHide = { Prefs.setHomeShowMedia(false) })
                     }
-                    VehicleTiles(if (showMedia) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().weight(1f), fill = !showMedia)
+                    VehicleTiles((if (showMedia) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().weight(1f)).guide("tiles"), fill = !showMedia)
                 }
             }
             if (showMap && !swap) { map(); handle(); right() }
@@ -326,8 +328,8 @@ private fun MediaCard(modifier: Modifier) {
                 Box(Modifier.fillMaxWidth().weight(1f).clickable { UiState.go(Screen.MUSIC) })
                 // tytuł i wykonawca nad paskiem postępu
                 Column(Modifier.fillMaxWidth().clickable { UiState.go(Screen.MUSIC) }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(np.title ?: "Nic nie gra", style = shadow, fontSize = 30.sp, fontWeight = FontWeight.Bold, lineHeight = 34.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(np.artist ?: "Dotknij, aby wybrać źródło", style = shadow, fontSize = 19.sp, color = CarColors.Text.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(pl.mati.carlauncher.data.Lang.raw(np.title) ?: "Nic nie gra", style = shadow, fontSize = 30.sp, fontWeight = FontWeight.Bold, lineHeight = 34.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(pl.mati.carlauncher.data.Lang.raw(np.artist) ?: "Dotknij, aby wybrać źródło", style = shadow, fontSize = 19.sp, color = CarColors.Text.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Box(Modifier.height(12.dp))
                 // postęp
@@ -372,6 +374,11 @@ const val MAX_TILES = 8
 val TILE_DEFS = listOf(
     "speed" to "Prędkość",
     "coolant" to "Płyn chłodzący",
+    "xmas" to "Odliczanie do Świąt i Sylwestra",
+    "event" to "Eventy – dziś i najbliższy",
+    "gear" to "Wrzucony bieg",
+    "adas" to "ADAS – auto przed tobą",
+    "oil" to "Temperatura oleju (OBD)",
     "boost" to "Doładowanie",
     "voltage" to "Napięcie",
     "load" to "Obciążenie silnika",
@@ -382,7 +389,7 @@ val TILE_DEFS = listOf(
     "fuel" to "Zasięg (tankowania)",
     "week" to "Ten tydzień (km)",
     "month" to "Ten miesiąc (km)",
-    "outside" to "Temperatura zewnętrzna (CAN)",
+    "outside" to "Temperatura zewnętrzna",
     "battery" to "Akumulator",
     "shift" to "Najbliższa zmiana",
     "price" to "Cena paliwa (max)",
@@ -448,7 +455,7 @@ private fun VehicleTiles(modifier: Modifier, fill: Boolean = false) {
                     l[idx] = k
                 } else if (k !in l) l += k
                 save(l.take(MAX_TILES))
-                pickFor = null
+                // panel sam się zamknie (z animacją) i wtedy wyzeruje wybór
             },
             onDismiss = { pickFor = null },
         )
@@ -516,32 +523,33 @@ private fun AddTile(modifier: Modifier, onClick: () -> Unit) {
 @Composable
 private fun TilePicker(current: String?, used: List<String>, onPick: (String) -> Unit, onDismiss: () -> Unit) {
     val accent = LocalAccent.current
-    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
-        Column(
-            Modifier.width(760.dp).clip(RoundedCornerShape(26.dp)).carSurface(RoundedCornerShape(26.dp), CarColors.Panel, heavy = true)
-                .border(1.dp, CarColors.Border, RoundedCornerShape(26.dp)).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(if (current == null) "Dodaj kafel" else "Zmień kafel", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = CarColors.Text)
-            TILE_DEFS.chunked(3).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    row.forEach { (k, label) ->
-                        val sel = k == current
-                        val onScreen = k in used && !sel
-                        Column(
-                            Modifier.weight(1f).clip(RoundedCornerShape(16.dp))
-                                .background(if (sel) accent.copy(alpha = 0.18f) else CarColors.Card)
-                                .border(1.dp, if (sel) accent else CarColors.Border, RoundedCornerShape(16.dp))
-                                .clickable { onPick(k) }.padding(horizontal = 14.dp, vertical = 12.dp),
-                        ) {
-                            Text(label, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = if (sel) accent else CarColors.Text, maxLines = 1)
-                            if (sel || onScreen) Text(if (sel) "teraz tutaj" else "na ekranie – zamieni miejscami", fontSize = 13.sp, color = CarColors.Muted, maxLines = 1)
-                        }
+    CarPanel(
+        onDismiss, if (current == null) "Dodaj kafel" else "Zmień kafel",
+        if (current == null) "Wybierz, co ma być na ekranie głównym" else "Kafel, który już jest na ekranie, zamieni się miejscami",
+        Icons.Rounded.GridView,
+        width = 1000.dp, scroll = true,
+        actions = { ctl -> PanelButton("Anuluj", { ctl.dismiss() }, Modifier.weight(1f)) },
+    ) { ctl ->
+        TILE_DEFS.chunked(4).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                row.forEach { (k, label) ->
+                    val sel = k == current
+                    val onScreen = k in used && !sel
+                    val src = remember { MutableInteractionSource() }
+                    Column(
+                        Modifier.weight(1f).pressScale(src).height(84.dp).clip(RoundedCornerShape(20.dp))
+                            .background(if (sel) accent.copy(alpha = 0.18f) else CarColors.Card)
+                            .border(2.dp, if (sel) accent else CarColors.Border, RoundedCornerShape(20.dp))
+                            .clickable(interactionSource = src, indication = androidx.compose.foundation.LocalIndication.current) { onPick(k); ctl.dismiss() }
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Text(label, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, color = if (sel) accent else CarColors.Text, maxLines = 1)
+                        if (sel || onScreen) Text(if (sel) "teraz tutaj" else "na ekranie – zamieni", fontSize = 14.sp, color = CarColors.Muted, maxLines = 1)
                     }
-                    repeat(3 - row.size) { Box(Modifier.weight(1f)) }
                 }
+                repeat(4 - row.size) { Box(Modifier.weight(1f)) }
             }
-            Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) { SecondaryButton("Anuluj", onDismiss, height = 52.dp) }
         }
     }
 }
@@ -565,11 +573,50 @@ internal fun TileContent(k: String, m: Modifier, size: androidx.compose.ui.unit.
             ) { UiState.go(Screen.VEHICLE) }
         }
         "coolant" -> SmallTile("Płyn chł.", d.coolant?.toString() ?: "--", "°C", m, size) { UiState.go(Screen.VEHICLE) }
+        "adas" -> {
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            val st = adasState()
+            val on = adasOn()
+            val live = st?.live == true
+            val top = st?.top
+            SmallTile(
+                "ADAS",
+                when {
+                    !on -> "brak"
+                    !live -> "wył."
+                    top != null -> "!"
+                    st?.leadM != null -> st.leadM.roundToInt().toString()
+                    else -> "OK"
+                },
+                if (live && top == null && st?.leadM != null) "m" else "",
+                m, size,
+                valueColor = when {
+                    top == pl.mati.carlauncher.data.Adas.Alert.FCW || top == pl.mati.carlauncher.data.Adas.Alert.PEDESTRIAN -> androidx.compose.ui.graphics.Color(0xFFFF3B30)
+                    top != null -> androidx.compose.ui.graphics.Color(0xFFFF9F0A)
+                    else -> CarColors.Text
+                },
+                blink = top != null,
+            ) { if (on) pl.mati.carlauncher.data.Adas.openPreview(ctx) else UiState.go(Screen.SETTINGS) }
+        }
+        "gear" -> {
+            val g by pl.mati.carlauncher.data.Gear.state.collectAsState()
+            SmallTile("Bieg", g.gear, g.hintText(), m, size) { UiState.go(Screen.VEHICLE) }
+        }
+        "event" -> {
+            val i = eventInfo()
+            SmallTile("${i.emoji} ${i.label}", i.value, i.unit, m, size) { eventTileTap(i) }
+        }
+        "xmas" -> {
+            @Suppress("UNUSED_VARIABLE") val tick by rememberNow()
+            val (label, value, unit) = pl.mati.carlauncher.data.Winter.countdown()
+            SmallTile(label, value, unit, m, size) { pl.mati.carlauncher.data.Winter.sleighNow.value++ }
+        }
+        "oil" -> SmallTile("Olej", d.oil?.toString() ?: "--", "°C", m, size) { UiState.go(Screen.VEHICLE) }
         "boost" -> SmallTile("Doład.", d.boostBar?.pl1() ?: "--", "bar", m, size) { UiState.go(Screen.VEHICLE) }
         "voltage" -> SmallTile("Napięcie", d.voltage?.pl1() ?: "--", "V", m, size) { UiState.go(Screen.VEHICLE) }
         "load" -> SmallTile("Obciąż.", d.load?.toString() ?: "--", "%", m, size) { UiState.go(Screen.VEHICLE) }
         "rpm" -> SmallTile("Obroty", d.rpm?.toString() ?: "--", "", m, size) { UiState.go(Screen.VEHICLE) }
-        "outside" -> SmallTile("Na zewnątrz", d.outside?.toString() ?: "--", "°C", m, size) { UiState.go(Screen.VEHICLE) }
+        "outside" -> SmallTile("Na zewnątrz", outsideTemp()?.toString() ?: "--", "°C", m, size) { UiState.go(Screen.VEHICLE) }
         "weather" -> {
             val temp by WeatherRepository.temperature.collectAsState()
             SmallTile("Pogoda", temp?.toString() ?: "--", "°C", m, size) { UiState.go(Screen.WEATHER) }

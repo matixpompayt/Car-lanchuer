@@ -3,7 +3,7 @@ package pl.mati.carlauncher.ui
 import kotlinx.coroutines.flow.MutableStateFlow
 import pl.mati.carlauncher.data.Prefs
 
-enum class Screen { HOME, NAV, MUSIC, PHONE, VEHICLE, APPS, SETTINGS, TRIPS, SERVICE, WEATHER, FUEL, PRICES }
+enum class Screen { HOME, NAV, MUSIC, PHONE, VEHICLE, APPS, SETTINGS, TRIPS, SERVICE, WEATHER, FUEL, PRICES, STORE }
 enum class Phase { BOOT, SETUP, MAIN }
 
 /** Globalny stan nawigacji po systemie. */
@@ -47,6 +47,12 @@ object UiState {
         bootMessage.value = message
         screen.value = Screen.HOME
         phase.value = Phase.BOOT
+    }
+
+    /** Zamknięcie kreatora bez zapisywania zmian. */
+    fun closeSetup() {
+        setupStep.value = 0
+        phase.value = Phase.MAIN
     }
 
     fun openSetup(step: Int) {

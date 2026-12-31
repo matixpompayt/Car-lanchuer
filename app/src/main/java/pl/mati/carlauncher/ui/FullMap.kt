@@ -1,5 +1,6 @@
 package pl.mati.carlauncher.ui
 
+import pl.mati.carlauncher.BuildConfig
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -31,10 +32,14 @@ import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Remove
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.rounded.ViewInAr
+import androidx.compose.material.icons.rounded.SwapVert
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,8 +74,13 @@ fun FullMapOverlay() {
     val full by UiState.mapFull.collectAsState()
     val test by UiState.clusterTest.collectAsState()
     val f by Prefs.clusterStretch.collectAsState()
+    val viewPref by Prefs.clusterView.collectAsState()
+    val routeNow by pl.mati.carlauncher.data.RouteRepository.route.collectAsState()
+    // automatycznie: z trasą klasyczny, bez trasy asystent
+    val view = ClusterView.effective(viewPref, routeNow != null, adasOn())
     BackHandler(enabled = full) {
         if (ClusterLayout.editing.value) { ClusterLayout.save(); ClusterLayout.editing.value = false; return@BackHandler }
+        if (TeslaLayout.editing.value) { TeslaLayout.save(); TeslaLayout.editing.value = false; UiState.recenter.value++; return@BackHandler }
         UiState.mapFull.value = false
         UiState.clusterTest.value = false
     }
@@ -79,13 +89,16 @@ fun FullMapOverlay() {
             Modifier.fillMaxSize().background(CarColors.MapBg)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
         ) {
+            val editing by ClusterLayout.editing.collectAsState()
             Box(Modifier.fillMaxSize().squeezeX(f)) {
-                ClusterMap()
+                // widok jak w Tesli (mapa 3D / asystent); klasyczny – elementy ustawiane palcem
+                if (view == ClusterView.CLASSIC || editing) ClusterMap() else TeslaCluster()
                 if (test) ClusterPattern()
             }
             if (test) ClusterControls(f)
-            val editing by ClusterLayout.editing.collectAsState()
             if (editing) LayoutEditorBar()
+            val teslaEditing by TeslaLayout.editing.collectAsState()
+            if (teslaEditing && !editing && view != ClusterView.CLASSIC) TeslaEditorBar()
         }
     }
 }
@@ -93,11 +106,38 @@ fun FullMapOverlay() {
 /** Układ elementów na mapie pełnoekranowej (licznik): pozycja (ułamek ekranu) i wielkość – ustawiane palcem. */
 object ClusterLayout {
     data class Item(val x: Float, val y: Float, val s: Float)
-    val NAMES = linkedMapOf("banner" to "Manewr", "eta" to "Przyjazd", "speed" to "Ograniczenie", "buttons" to "Przyciski")
+    val NAMES = linkedMapOf("car" to "Auto", "banner" to "Manewr", "eta" to "Przyjazd", "speed" to "Ograniczenie", "gear" to "Bieg", "adas" to "Asystent pasa", "buttons" to "Przyciski")
+    /** Widżety do dodania (Ustaw elementy → Dodaj widżet). */
+    val OPTIONAL = linkedMapOf("weather" to "Pogoda u celu i na trasie", "media" to "Mini odtwarzacz")
+    /** Dodane widżety (kolejność dodania). */
+    val added = androidx.compose.runtime.mutableStateListOf<String>()
+
+    /** Wszystkie elementy na liczniku: stałe + dodane widżety. */
+    fun names(): Map<String, String> = LinkedHashMap(NAMES).apply { if (BuildConfig.PLAY) remove("adas"); added.forEach { put(it, OPTIONAL[it] ?: it) } }
+
+    fun add(k: String) {
+        if (k !in OPTIONAL || k in added) return
+        added += k
+        selected.value = k
+        save()
+    }
+
+    fun remove(k: String) {
+        added.remove(k)
+        if (selected.value == k) selected.value = "car"
+        save()
+    }
+
     private val DEFAULT = mapOf(
+        // auto: (x, y) to ŚRODEK auta na ekranie, s – wielkość auta
+        "car" to Item(0.5f, 0.5f, 1f),
+        "weather" to Item(0.58f, 0.05f, 1f),
+        "media" to Item(0.58f, 0.74f, 1f),
         "banner" to Item(0.07f, 0.12f, 1f),
         "eta" to Item(0.36f, 0.56f, 1f),
-        "speed" to Item(0.07f, 0.42f, 1f),
+        "speed" to Item(0.07f, 0.45f, 1f),
+        "gear" to Item(0.07f, 0.79f, 1f),
+        "adas" to Item(0.2f, 0.68f, 1f),
         "buttons" to Item(0.88f, 0.26f, 1f),
     )
     val items = androidx.compose.runtime.mutableStateMapOf<String, Item>()
@@ -116,13 +156,20 @@ object ClusterLayout {
                 items[k] = Item(a.getDouble(0).toFloat(), a.getDouble(1).toFloat(), a.getDouble(2).toFloat())
             }
         } catch (_: Exception) {}
+        // auto nieruszane palcem (dawne domyślne 0,66) – z powrotem na środek, jak w pierwszej wersji
+        items["car"]?.let { if (it.x == 0.5f && it.y == 0.66f) items["car"] = it.copy(y = 0.5f) }
+        // dawne domyślne miejsca, w których bieg nachodził na prędkość
+        if (items["speed"] == Item(0.07f, 0.42f, 1f)) items["speed"] = DEFAULT.getValue("speed")
+        if (items["gear"] == Item(0.07f, 0.7f, 1f)) items["gear"] = DEFAULT.getValue("gear")
+        (Prefs.store?.getString("cluster_widgets", "") ?: "").split(',').filter { it in OPTIONAL }.distinct().forEach { added += it }
     }
 
     fun get(k: String): Item = items[k] ?: DEFAULT.getValue(k)
 
     fun move(k: String, dx: Float, dy: Float) {
         val i = get(k)
-        items[k] = i.copy(x = (i.x + dx).coerceIn(-0.05f, 0.98f), y = (i.y + dy).coerceIn(-0.05f, 0.98f))
+        items[k] = if (k == "car") i.copy(x = (i.x + dx).coerceIn(0.06f, 0.94f), y = (i.y + dy).coerceIn(0.08f, 0.94f))
+        else i.copy(x = (i.x + dx).coerceIn(-0.05f, 0.98f), y = (i.y + dy).coerceIn(-0.05f, 0.98f))
     }
 
     fun resize(k: String, d: Float) {
@@ -139,7 +186,7 @@ object ClusterLayout {
     fun save() {
         val o = org.json.JSONObject()
         items.forEach { (k, v) -> o.put(k, org.json.JSONArray().put(v.x.toDouble()).put(v.y.toDouble()).put(v.s.toDouble())) }
-        Prefs.store?.edit()?.putString("cluster_layout", o.toString())?.apply()
+        Prefs.store?.edit()?.putString("cluster_layout", o.toString())?.putString("cluster_widgets", added.joinToString(","))?.apply()
     }
 }
 
@@ -159,8 +206,23 @@ private fun ClusterMap() {
     val editing by ClusterLayout.editing.collectAsState()
     val selected by ClusterLayout.selected.collectAsState()
     remember { ClusterLayout.load(); 0 }
+    val res by Prefs.clusterRes.collectAsState()
+    val car = ClusterLayout.get("car")
+    val carAt = remember { { ClusterLayout.get("car").let { floatArrayOf(it.x, it.y) } } }
+    // tylko „są obroty / nie ma” – sama zmiana obrotów nie przelicza całego licznika kilka razy na sekundę
+    val vehicle = pl.mati.carlauncher.data.Vehicle.data.collectAsState()
+    val rpmOn by remember { androidx.compose.runtime.derivedStateOf { vehicle.value.rpm != null } }
+    FrameMeter("pełny ekran, mapa $res%")
     Box(Modifier.fillMaxSize()) {
-        VectorMap(Modifier.fillMaxSize(), full = true)
+        // auto tam, gdzie je ustawisz; rozdzielczość mapy z ustawień (mniej = płynniej na radiu)
+        androidx.compose.runtime.key(res) {
+            VectorMap(
+                Modifier.fillMaxSize(), full = true,
+                renderScale = (res / 100f).coerceIn(0.3f, 1f), plainBuildings = res < 100,
+                carAt = carAt,
+                carSize = car.s,
+            )
+        }
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
             val wPx = constraints.maxWidth.toFloat()
             val hPx = constraints.maxHeight.toFloat()
@@ -195,10 +257,44 @@ private fun ClusterMap() {
                 ) { content() }
             }
 
+            // auto: ramka do przeciągnięcia (środek ramki = środek auta); po puszczeniu mapa ustawia auto tam
+            if (editing) {
+                val sel = selected == "car"
+                Box(
+                    Modifier
+                        .layout { m, c ->
+                            val p = m.measure(c.copy(minWidth = 0, minHeight = 0))
+                            layout(p.width, p.height) { p.place((car.x * wPx - p.width / 2f).roundToInt(), (car.y * hPx - p.height / 2f).roundToInt()) }
+                        }
+                        .size(190.dp * car.s, 130.dp * car.s)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(Color.White.copy(alpha = 0.1f))
+                        .border(3.dp, if (sel) accent else Color.White.copy(alpha = 0.6f), RoundedCornerShape(18.dp))
+                        .pointerInput("car") {
+                            detectDragGestures(
+                                onDragStart = { ClusterLayout.selected.value = "car" },
+                                onDragEnd = { UiState.recenter.value++ },
+                            ) { ch, drag ->
+                                ch.consume()
+                                ClusterLayout.move("car", drag.x / wPx, drag.y / hPx)
+                            }
+                        }
+                        .clickable { ClusterLayout.selected.value = "car" },
+                    contentAlignment = Alignment.Center,
+                ) { Text("Auto ✥", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.White) }
+            }
+
             androidx.compose.runtime.CompositionLocalProvider(
                 androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density * scale, d.fontScale),
             ) {
-                val g = guide ?: if (editing) pl.mati.carlauncher.data.Guidance.State(0, "right", "Skręć w prawo", "Jana Pawła II", 300.0, null, null) else null
+                val g = guide ?: if (editing) pl.mati.carlauncher.data.Guidance.State(
+                    0, "right", "Skręć w prawo", "Jana Pawła II", 300.0, null, null,
+                    lanes = listOf(
+                        pl.mati.carlauncher.data.Guidance.Lane(listOf("left"), false, null),
+                        pl.mati.carlauncher.data.Guidance.Lane(listOf("straight"), false, null),
+                        pl.mati.carlauncher.data.Guidance.Lane(listOf("straight", "right"), true, "right"),
+                    ),
+                ) else null
                 if (g != null) Placed("banner") { GuidanceBanner(g, Modifier.width(bannerW)) }
 
                 Placed("speed") {
@@ -209,9 +305,13 @@ private fun ClusterMap() {
                     ) { Text("50", color = Color(0xFF111111), fontWeight = FontWeight.Bold, fontSize = 30.sp) }
                     else Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         SpeedLimitBadge(Modifier)
-                        CamSamPanel()
                     }
                 }
+
+                // wrzucony bieg (+ podpowiedź ↑/↓) – gdy są obroty z adaptera OBD
+                if (rpmOn || editing) Placed("gear") { GearBadge(72.dp) }
+                // dodatek ADAS: asystent pasa i odstęp od auta przed tobą
+                if (adasOn() || (editing && !BuildConfig.PLAY)) Placed("adas") { LaneAssist(96.dp) }
 
                 Placed("buttons") {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -224,8 +324,17 @@ private fun ClusterMap() {
                                 if (!editing) Prefs.setNavVoice(!voice)
                             }
                         }
-                        MapButton(Icons.Rounded.Edit, "Ustaw elementy") { ClusterLayout.editing.value = true }
+                        Box(Modifier.guide("clusterEdit")) { MapButton(Icons.Rounded.Edit, "Ustaw elementy") { ClusterLayout.editing.value = true } }
+                        // widok asystenta (droga z pasami z ADAS)
+                        if (!editing && !BuildConfig.PLAY) MapButton(Icons.Rounded.ViewInAr, "Widok asystenta") { Prefs.setClusterView(ClusterView.ADAS) }
                     }
+                }
+
+                // dodane widżety
+                if ("weather" in ClusterLayout.added) Placed("weather") { RouteWeatherWidget(editing) }
+                if ("media" in ClusterLayout.added) {
+                    val np = rememberNowPlaying()
+                    if (np.title != null || editing) Placed("media") { MiniPlayer(np, editing) }
                 }
 
                 val r = route
@@ -264,19 +373,85 @@ private fun ClusterMap() {
 private fun LayoutEditorBar() {
     val sel by ClusterLayout.selected.collectAsState()
     val it = ClusterLayout.get(sel)
-    Box(Modifier.fillMaxSize().padding(top = 18.dp), contentAlignment = Alignment.TopCenter) {
-        Row(
-            Modifier.clip(RoundedCornerShape(24.dp)).carSurface(RoundedCornerShape(24.dp), CarColors.Panel, heavy = true).padding(horizontal = 18.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+    var top by remember { androidx.compose.runtime.mutableStateOf(true) }
+    var adding by remember { androidx.compose.runtime.mutableStateOf(false) }
+    Box(Modifier.fillMaxSize().padding(vertical = 14.dp), contentAlignment = if (top) Alignment.TopCenter else Alignment.BottomCenter) {
+        Column(
+            Modifier.fillMaxWidth(0.96f).clip(RoundedCornerShape(24.dp)).carSurface(RoundedCornerShape(24.dp), CarColors.Panel, heavy = true)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text("Przeciągnij elementy palcem", fontSize = 17.sp, color = CarColors.Muted)
-            ClusterLayout.NAMES.forEach { (k, n) -> CarChip(n, sel == k, { ClusterLayout.selected.value = k }) }
-            RoundIconButton(Icons.Rounded.Remove, "Mniejszy", 48.dp, { ClusterLayout.resize(sel, -0.1f) })
-            Text(String.format(PL, "%.1f×", it.s), fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            RoundIconButton(Icons.Rounded.Add, "Większy", 48.dp, { ClusterLayout.resize(sel, 0.1f) })
-            SecondaryButton("Domyślne", { ClusterLayout.reset() }, height = 48.dp)
-            PrimaryButton("Gotowe", { ClusterLayout.save(); ClusterLayout.editing.value = false })
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                ClusterLayout.names().forEach { (k, n) -> CarChip(n, sel == k, { ClusterLayout.selected.value = k }) }
+            }
+            // Dodaj widżet: lista widżetów, których jeszcze nie ma na liczniku
+            if (adding) Row(
+                Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                val free = ClusterLayout.OPTIONAL.filterKeys { k -> k !in ClusterLayout.added }
+                if (free.isEmpty()) Text("Wszystkie widżety są już na liczniku", fontSize = 17.sp, color = CarColors.Muted)
+                free.forEach { (k, n) -> CarChip("+ $n", false, { ClusterLayout.add(k); adding = false }) }
+            }
+            Row(
+                Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(if (sel == "car") "Przeciągnij auto w dowolne miejsce" else "Przeciągnij elementy palcem", fontSize = 17.sp, color = CarColors.Muted)
+                RoundIconButton(Icons.Rounded.Remove, "Mniejszy", 48.dp, { ClusterLayout.resize(sel, -0.1f) })
+                Text(String.format(PL, "%.1f×", it.s), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                RoundIconButton(Icons.Rounded.Add, "Większy", 48.dp, { ClusterLayout.resize(sel, 0.1f) })
+                if (sel in ClusterLayout.OPTIONAL) SecondaryButton("Usuń widżet", { ClusterLayout.remove(sel) }, height = 48.dp)
+                SecondaryButton(if (adding) "Zamknij listę" else "Dodaj widżet", { adding = !adding }, height = 48.dp, icon = if (adding) null else Icons.Rounded.Add)
+                RoundIconButton(Icons.Rounded.SwapVert, if (top) "Pasek na dół" else "Pasek do góry", 48.dp, { top = !top })
+                SecondaryButton("Domyślne", { ClusterLayout.reset(); UiState.recenter.value++ }, height = 48.dp)
+                PrimaryButton("Gotowe", { ClusterLayout.save(); ClusterLayout.editing.value = false; UiState.recenter.value++ })
+            }
+        }
+    }
+}
+
+/** Pasek ustawiania elementów nowego licznika (na radiu, nie ściskany); można go przenieść na dół. */
+@Composable
+private fun TeslaEditorBar() {
+    val sel by TeslaLayout.selected.collectAsState()
+    val it = TeslaLayout.get(sel)
+    var top by remember { androidx.compose.runtime.mutableStateOf(true) }
+    Box(Modifier.fillMaxSize().padding(vertical = 14.dp), contentAlignment = if (top) Alignment.TopCenter else Alignment.BottomCenter) {
+        Column(
+            Modifier.fillMaxWidth(0.96f).clip(RoundedCornerShape(24.dp)).carSurface(RoundedCornerShape(24.dp), CarColors.Panel, heavy = true)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                TeslaLayout.DEFS.forEach { (k, d) -> CarChip(d.name, sel == k, { TeslaLayout.selected.value = k }) }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (sel == "car") {
+                    Text("Przeciągnij auto w górę / w dół", fontSize = 17.sp, color = CarColors.Muted)
+                } else {
+                    Text("Przeciągnij palcem", fontSize = 17.sp, color = CarColors.Muted)
+                    RoundIconButton(Icons.Rounded.Remove, "Mniejszy", 48.dp, { TeslaLayout.resize(sel, -0.1f) })
+                    Text(String.format(PL, "%.1f×", it.s), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    RoundIconButton(Icons.Rounded.Add, "Większy", 48.dp, { TeslaLayout.resize(sel, 0.1f) })
+                    SecondaryButton(if (it.hidden) "Pokaż" else "Ukryj", { TeslaLayout.toggleHidden(sel) }, height = 48.dp)
+                }
+                RoundIconButton(Icons.Rounded.SwapVert, if (top) "Pasek na dół" else "Pasek do góry", 48.dp, { top = !top })
+                SecondaryButton("Domyślne", { TeslaLayout.reset(); UiState.recenter.value++ }, height = 48.dp)
+                PrimaryButton("Gotowe", { TeslaLayout.save(); TeslaLayout.editing.value = false; UiState.recenter.value++ })
+            }
         }
     }
 }
@@ -325,6 +500,32 @@ private fun ClusterControls(f: Float) {
                 Text(String.format(PL, "%.1f×", ui), fontSize = 24.sp, fontWeight = FontWeight.Bold, fontFamily = Condensed)
                 RoundIconButton(Icons.Rounded.Add, "Większe", 52.dp, { Prefs.setClusterUiScale(ui + 0.1f) })
                 PrimaryButton("Gotowe", { UiState.clusterTest.value = false })
+            }
+        }
+    }
+}
+
+/** Pomiar płynności: co 30 s do dziennika średnia liczba klatek i najdłuższe przycięcie. */
+@Composable
+private fun FrameMeter(name: String) {
+    androidx.compose.runtime.LaunchedEffect(name) {
+        var start = 0L
+        var last = 0L
+        var n = 0
+        var slow = 0
+        var worst = 0L
+        while (true) {
+            val t = androidx.compose.runtime.withFrameNanos { it }
+            if (last != 0L) {
+                val d = t - last
+                n++
+                if (d > 50_000_000L) slow++
+                if (d > worst) worst = d
+            } else start = t
+            last = t
+            if (t - start > 30_000_000_000L) {
+                pl.mati.carlauncher.data.Diag.log("Płynność ($name): ${n * 1_000_000_000L / (t - start)} kl./s, przycięcia: $slow, najdłuższe ${worst / 1_000_000} ms")
+                start = t; n = 0; slow = 0; worst = 0
             }
         }
     }

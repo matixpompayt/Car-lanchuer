@@ -95,6 +95,10 @@ object CanRepository {
         appCtx = ctx.applicationContext
         load()
         Vehicle.start()
+        Gear.start(ctx.applicationContext)
+        Adas.start(ctx.applicationContext)
+        Events.start(EventsHost(ctx))
+        Store.start(ctx.applicationContext)
         FytToolkit.start(ctx.applicationContext)
         TsCarBridge.start(ctx.applicationContext)
         scope.launch { pollLoop() }
@@ -341,6 +345,14 @@ object CanRepository {
             } catch (_: Exception) {
                 sb.append('\n')
             }
+        }
+        sb.append("\n== Ekrany aplikacji radia (do odświeżania danych) ==\n")
+        try {
+            CarInfoRefresh.screens(ctx).forEach { a ->
+                sb.append(a.cn.flattenToShortString()).append("  „").append(a.label).append("”").append(if (a.exported) "" else " (nieeksportowany)").append('\n')
+            }
+            sb.append("Wybrany do odświeżania: ").append(CarInfoRefresh.target(ctx)?.let { it.cn.flattenToShortString() + " „" + it.label + "”" } ?: "brak").append('\n')
+        } catch (_: Exception) {
         }
         sb.append("\n== Inne aplikacje systemowe (nie Google/Android) ==\n")
         try {

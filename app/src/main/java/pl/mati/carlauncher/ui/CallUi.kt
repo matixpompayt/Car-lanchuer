@@ -38,7 +38,6 @@ import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MicOff
 import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -176,7 +175,7 @@ private fun CallFull(st: CallState.State, collapse: () -> Unit) {
                     Avatar(who.name, who.photo, 150.dp)
                 }
                 Column(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(who.name, fontSize = 46.sp, fontWeight = FontWeight.Bold, color = CarColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(pl.mati.carlauncher.data.Lang.raw(who.name).orEmpty(), fontSize = 46.sp, fontWeight = FontWeight.Bold, color = CarColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (who.sub.isNotBlank()) Text(who.sub, fontSize = 22.sp, color = CarColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Spacer(Modifier.height(6.dp))
                     val status = when (st.phase) {
@@ -247,7 +246,7 @@ private fun CallPill(st: CallState.State, expand: () -> Unit) {
     ) {
         Avatar(who.name, who.photo, 44.dp)
         Column(Modifier.weight(1f, fill = false)) {
-            Text(who.name, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(pl.mati.carlauncher.data.Lang.raw(who.name).orEmpty(), fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 when (st.phase) {
                     CallState.Phase.INCOMING -> "Dzwoni…"

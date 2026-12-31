@@ -32,7 +32,22 @@ object Guidance {
         val alongM: Double,
         /** Rondo: kąt zjazdu względem wjazdu (0 = prosto, +90 = w prawo, -90 = w lewo, 180 = zawracanie). */
         val angle: Double? = null,
+        /** Pasy ruchu przed manewrem (od lewej), gdy są w OpenStreetMap. */
+        val lanes: List<Lane>? = null,
+        /** Ile dróg schodzi się na skrzyżowaniu manewru (z OSRM). */
+        val arms: Int = 0,
+        /** Skrzyżowania z pasami ruchu po drodze do następnego manewru (jedziesz przez nie prosto). */
+        val junctions: List<Junction> = emptyList(),
     )
+
+    /** Skrzyżowanie po drodze: [alongM] – metry trasy, [lanes] – pasy (podświetlone te, którymi jedziesz dalej). */
+    data class Junction(val alongM: Double, val lanes: List<Lane>)
+
+    /**
+     * Pas ruchu: strzałki na jezdni ([ind] – jak w OSRM: straight, left, slight right, uturn, none…),
+     * [valid] – tym pasem da się wykonać manewr, [active] – strzałka do podświetlenia.
+     */
+    data class Lane(val ind: List<String>, val valid: Boolean, val active: String?)
 
     /** Co pokazuje baner. [kind] wybiera strzałkę. */
     data class State(
@@ -47,6 +62,16 @@ object Guidance {
         /** Rondo: kąt zjazdu (do rysowania strzałki). */
         val angle: Double? = null,
         val thenAngle: Double? = null,
+        /** Pasy ruchu do pokazania pod banerem (null = brak / jeszcze za daleko). */
+        val lanes: List<Lane>? = null,
+        /** Miejsce manewru. */
+        val lat: Double = 0.0,
+        val lon: Double = 0.0,
+        /** Większe skrzyżowanie (rondo, dużo dróg lub pasów, zjazd) – kamera oddala się bardziej. */
+        val big: Boolean = false,
+        /** Na postoju: [lanes] to pasy skrzyżowania tuż przed tobą (nie manewru), [aheadM] – odległość do niego. */
+        val lanesAhead: Boolean = false,
+        val aheadM: Double? = null,
     )
 
     val state = MutableStateFlow<State?>(null)
@@ -77,15 +102,29 @@ object Guidance {
                 val lon = loc.getDouble(0)
                 val lat = loc.getDouble(1)
                 // najbliższy punkt trasy (szukamy do przodu – trasa może wracać tą samą drogą)
-                var best = Double.MAX_VALUE
-                var idx = from
-                val end = minOf(pts.size, from + 4000)
-                for (k in from until end) {
-                    val d = RouteRepository.dist(lat, lon, pts[k].latitude, pts[k].longitude)
-                    if (d < best) { best = d; idx = k }
-                    if (best < 3 && d > 200) break
+                fun nearest(la: Double, lo: Double): Int {
+                    var best = Double.MAX_VALUE
+                    var idx = from
+                    val end = minOf(pts.size, from + 4000)
+                    for (k in from until end) {
+                        val d = RouteRepository.dist(la, lo, pts[k].latitude, pts[k].longitude)
+                        if (d < best) { best = d; idx = k }
+                        if (best < 3 && d > 200) break
+                    }
+                    return idx
                 }
+                val idx = nearest(lat, lon)
                 from = idx
+                // skrzyżowania po drodze (za manewrem, przed następnym) – pasy do pokazania na postoju
+                val junctions = ArrayList<Junction>()
+                val inter = s.optJSONArray("intersections")
+                if (inter != null) for (k in 1 until inter.length()) {
+                    val o = inter.optJSONObject(k) ?: continue
+                    val lanes = try { parseLaneArray(o.optJSONArray("lanes"), null) } catch (_: Exception) { null } ?: continue
+                    val jl = o.optJSONArray("location") ?: continue
+                    val ji = nearest(jl.getDouble(1), jl.getDouble(0))
+                    junctions += Junction(cum[ji], lanes)
+                }
                 out += Step(
                     type = m.optString("type"),
                     modifier = m.optString("modifier").ifBlank { null },
@@ -96,10 +135,84 @@ object Guidance {
                     lat = lat, lon = lon,
                     alongM = cum[idx],
                     angle = if (m.optString("type") in setOf("roundabout", "rotary", "roundabout turn")) roundaboutAngle(s, m) else null,
+                    lanes = try { parseLanes(s, m.optString("modifier").ifBlank { null }) } catch (_: Exception) { null },
+                    arms = s.optJSONArray("intersections")?.optJSONObject(0)?.optJSONArray("bearings")?.length() ?: 0,
+                    junctions = junctions,
                 )
             }
         }
         return out
+    }
+
+    // ---------- pasy ruchu ----------
+
+    /** Kąt strzałki pasa (0 = prosto, + w prawo); zawracanie w lewo (ruch prawostronny). */
+    private fun laneAngle(ind: String): Double = when (ind) {
+        "slight right" -> 45.0
+        "right" -> 90.0
+        "sharp right" -> 135.0
+        "slight left" -> -45.0
+        "left" -> -90.0
+        "sharp left" -> -135.0
+        "uturn" -> -180.0
+        else -> 0.0
+    }
+
+    /** Pasy z pierwszego skrzyżowania kroku (= miejsce manewru). Tylko gdy coś mówią: nie wszystkie pasy pasują. */
+    private fun parseLanes(step: JSONObject, mod: String?): List<Lane>? =
+        parseLaneArray(step.optJSONArray("intersections")?.optJSONObject(0)?.optJSONArray("lanes"), mod)
+
+    private fun parseLaneArray(arr: org.json.JSONArray?, mod: String?): List<Lane>? {
+        if (arr == null || arr.length() < 2) return null
+        val target = when (mod) { "uturn" -> -180.0; null -> 0.0; else -> modAngle(mod) ?: 0.0 }
+        val out = ArrayList<Lane>(arr.length())
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: return null
+            val ia = o.optJSONArray("indications")
+            val ind = buildList { if (ia != null) for (k in 0 until ia.length()) add(ia.optString(k)) }.filter { it.isNotBlank() }.ifEmpty { listOf("none") }
+            val valid = o.optBoolean("valid", false)
+            val active = if (!valid) null else {
+                val marked = ind.filter { it != "none" }
+                // pas bez strzałek – podświetl kierunek manewru
+                if (marked.isEmpty()) (mod?.takeIf { it != "uturn" } ?: "straight")
+                else marked.minByOrNull { kotlin.math.abs(laneAngle(it) - target) }
+            }
+            out += Lane(ind, valid, active)
+        }
+        val v = out.count { it.valid }
+        return if (v in 1 until out.size) out else null
+    }
+
+    private val NUM_GEN = listOf("", "jednego", "dwóch", "trzech", "czterech", "pięciu", "sześciu")
+    private val ORD_NOM = listOf("", "pierwszy", "drugi", "trzeci", "czwarty", "piąty", "szósty")
+
+    /** „Zajmij prawy pas”, „Zajmij jeden z dwóch lewych pasów”, „Zajmij drugi pas od prawej”… */
+    fun laneHint(lanes: List<Lane>?): String? {
+        if (lanes == null) return null
+        val n = lanes.size
+        val v = lanes.indices.filter { lanes[it].valid }
+        if (n < 2 || v.isEmpty() || v.size == n) return null
+        if (v.last() - v.first() + 1 != v.size) return null
+        val k = v.size
+        val left = v.first() == 0
+        val right = v.last() == n - 1
+        return when {
+            left && k == 1 -> "Zajmij lewy pas"
+            right && k == 1 -> "Zajmij prawy pas"
+            left && k < NUM_GEN.size -> "Zajmij jeden z ${NUM_GEN[k]} lewych pasów"
+            right && k < NUM_GEN.size -> "Zajmij jeden z ${NUM_GEN[k]} prawych pasów"
+            left -> "Zajmij lewe pasy"
+            right -> "Zajmij prawe pasy"
+            k == 1 && n == 3 -> "Zajmij środkowy pas"
+            k == 1 -> {
+                val fromLeft = v[0] + 1
+                val fromRight = n - v[0]
+                if (fromRight <= fromLeft && fromRight < ORD_NOM.size) "Zajmij ${ORD_NOM[fromRight]} pas od prawej"
+                else if (fromLeft < ORD_NOM.size) "Zajmij ${ORD_NOM[fromLeft]} pas od lewej"
+                else "Zajmij środkowy pas"
+            }
+            else -> "Zajmij środkowe pasy"
+        }
     }
 
     // ---------- teksty po polsku ----------
@@ -172,7 +285,15 @@ object Guidance {
     private val ORD = listOf("", "pierwszym", "drugim", "trzecim", "czwartym", "piątym", "szóstym", "siódmym", "ósmym")
 
     /** Czy manewr wymaga komunikatu (jazda prosto / zmiana nazwy ulicy – nie). */
+    /** Większe skrzyżowanie: rondo, 5+ dróg, 3+ pasy, 4 drogi z kilkoma pasami, rozwidlenie lub zjazd. */
+    fun isBig(s: Step): Boolean {
+        val lanes = s.lanes?.size ?: 0
+        return s.type == "roundabout" || s.type == "rotary" || s.type == "fork" || s.type == "off ramp" ||
+            s.arms >= 5 || lanes >= 3 || (s.arms >= 4 && lanes >= 2)
+    }
+
     fun silent(s: Step): Boolean =
+        (s.type == "use lane" && laneHint(s.lanes) == null) ||
         s.type == "depart" || s.type == "new name" || s.type == "notification" ||
             s.type == "exit roundabout" || s.type == "exit rotary" ||
             ((s.type == "continue" || s.type == "turn") && (s.modifier == null || s.modifier == "straight"))
@@ -206,6 +327,7 @@ object Guidance {
             "on ramp" -> "Wjedź " + d.removePrefix("lekko ")
             "off ramp" -> "Zjedź " + d.removePrefix("lekko ")
             "end of road" -> "Na końcu drogi skręć $d"
+            "use lane" -> laneHint(s.lanes) ?: "Jedź prosto"
             else -> if (s.modifier == "uturn") "Zawróć" else if (s.modifier == null || s.modifier == "straight") "Jedź prosto" else "Skręć $d"
         }
     }
@@ -223,6 +345,11 @@ object Guidance {
     private fun spokenStreet(s: Step): String {
         val st = street(s).substringBefore(" · ")
         if (st.isBlank() || s.type == "arrive") return ""
+        if (Lang.en) return when (s.type) {
+            "off ramp" -> " towards $st"
+            "roundabout", "rotary" -> ", $st"
+            else -> " onto $st"
+        }
         return when (s.type) {
             "on ramp" -> " na $st"
             "off ramp" -> " w kierunku $st"
@@ -247,9 +374,12 @@ object Guidance {
         }
     }
 
+    private fun low(action: String) = Lang.tr(action).replaceFirstChar { it.lowercase() }
+    private fun inDist(m: Double) = (if (Lang.en) "In " else "Za ") + Lang.tr(distancePl(m)) + " "
+
     fun distanceShort(m: Double): String =
         if (m < 1000) "${((m / 10).roundToInt() * 10).coerceAtLeast(0)} m"
-        else String.format(Locale("pl"), "%.1f km", m / 1000)
+        else String.format(Lang.locale, "%.1f km", m / 1000)
 
     // ---------- prowadzenie ----------
 
@@ -268,7 +398,7 @@ object Guidance {
         }
         else NavVoice.say(
             "Trasa do ${r.dest.name}. ${distancePl(r.distanceM)}, przyjazd około ${
-                java.text.SimpleDateFormat("H:mm", Locale("pl")).format(java.util.Date(System.currentTimeMillis() + (r.durationS * 1000).toLong()))
+                java.text.SimpleDateFormat("H:mm", Lang.locale).format(java.util.Date(System.currentTimeMillis() + (r.durationS * 1000).toLong()))
             }",
         )
     }
@@ -301,20 +431,38 @@ object Guidance {
         val s = steps[shown]
         val dist = (s.alongM - along).coerceAtLeast(0.0)
         val next = steps.getOrNull(shown + 1)?.takeIf { !silent(it) && it.alongM - s.alongM < 150 }
-        state.value = State(shown, kind(s), action(s), street(s), dist, s.exit, next?.let { kind(it) }, angle = s.angle, thenAngle = next?.angle)
+        val v = if (loc.hasSpeed()) loc.speed.toDouble().coerceAtLeast(8.0) else 13.0
+        // pasy: na szybkiej drodze z daleka (zjazdy), w mieście tuż przed skrzyżowaniem
+        val lanesOn = Prefs.navLanes.value && s.lanes != null
+        // na postoju (np. światła) – pasy manewru widać z dalszej odległości
+        val stopped = loc.hasSpeed() && loc.speed < 1.2f
+        val laneShowM = if (v > 19.0) 1600.0 else if (stopped) 1000.0 else 550.0
+        // na postoju przed skrzyżowaniem, przez które jedziesz prosto – jego pasy (którymi jechać dalej)
+        val ahead = if (stopped && Prefs.navLanes.value && i > 0) {
+            steps.subList(maxOf(0, i - 1), shown).asSequence().flatMap { it.junctions.asSequence() }
+                .firstOrNull { it.alongM - along in 3.0..130.0 && it.alongM < s.alongM - 15 }
+                ?.takeIf { dist > 150 || s.lanes == null }
+        } else null
+        state.value = State(
+            shown, kind(s), action(s), street(s), dist, s.exit, next?.let { kind(it) }, angle = s.angle, thenAngle = next?.angle,
+            lanes = ahead?.lanes ?: if (lanesOn && dist <= laneShowM) s.lanes else null,
+            lat = s.lat, lon = s.lon, big = isBig(s),
+            lanesAhead = ahead != null, aheadM = ahead?.let { it.alongM - along },
+        )
 
         // głos
-        val v = if (loc.hasSpeed()) loc.speed.toDouble().coerceAtLeast(8.0) else 13.0
         val far = (v * 25).coerceIn(350.0, 1500.0)
         val near = (v * 8).coerceIn(90.0, 320.0)
         val now = (v * 3 + 15).coerceIn(25.0, 80.0)
-        val then = next?.let { ", a potem " + action(it).replaceFirstChar { c -> c.lowercase() } } ?: ""
+        val then = next?.let { (if (Lang.en) ", then " else ", a potem ") + low(action(it)) } ?: ""
+        // „Zajmij prawy pas” po zapowiedzi (nie przy samym manewrze – wtedy już za późno)
+        val lane = if (lanesOn && s.type != "use lane") laneHint(s.lanes)?.let { ". " + Lang.tr(it) } ?: "" else ""
         val key = "${r.id}:$shown"
         when {
-            dist <= now -> if (spoken.add("$key:now")) NavVoice.say(action(s) + spokenStreet(s) + then)
-            dist <= near -> if (spoken.add("$key:near")) NavVoice.say("Za ${distancePl(dist)} " + action(s).replaceFirstChar { it.lowercase() } + spokenStreet(s))
+            dist <= now -> if (spoken.add("$key:now")) NavVoice.say(Lang.tr(action(s)) + spokenStreet(s) + then)
+            dist <= near -> if (spoken.add("$key:near")) NavVoice.say(inDist(dist) + low(action(s)) + spokenStreet(s) + lane)
             dist <= far && dist > near + 150 && s.alongM - (steps.getOrNull(shown - 1)?.alongM ?: 0.0) > near + 200 ->
-                if (spoken.add("$key:far")) NavVoice.say("Za ${distancePl(dist)} " + action(s).replaceFirstChar { it.lowercase() } + spokenStreet(s))
+                if (spoken.add("$key:far")) NavVoice.say(inDist(dist) + low(action(s)) + spokenStreet(s) + lane)
         }
     }
 }
@@ -326,6 +474,7 @@ object NavVoice : TextToSpeech.OnInitListener {
     private var appCtx: Context? = null
     private var focus: AudioFocusRequest? = null
     private var pending: String? = null
+    private var pendingForce = false
 
     /** Problem z głosem (np. brak polskiego) – do pokazania w ustawieniach. */
     val problem = MutableStateFlow<String?>(null)
@@ -347,9 +496,10 @@ object NavVoice : TextToSpeech.OnInitListener {
             problem.value = "Syntezator mowy nie działa – zainstaluj „Usługi mowy Google” ze Sklepu Play"
             return
         }
-        val r = t.setLanguage(Locale("pl", "PL"))
+        val r = t.setLanguage(Lang.locale)
         ready = r != TextToSpeech.LANG_MISSING_DATA && r != TextToSpeech.LANG_NOT_SUPPORTED
-        problem.value = if (ready) null else "Brak polskiego głosu – Ustawienia Androida → Zamiana tekstu na mowę → zainstaluj polski"
+        problem.value = if (ready) null else if (Lang.en) "No English voice – Android settings → Text-to-speech → install English"
+            else "Brak polskiego głosu – Ustawienia Androida → Zamiana tekstu na mowę → zainstaluj polski"
         t.setAudioAttributes(attrs)
         t.setSpeechRate(1.05f)
         t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
@@ -358,7 +508,12 @@ object NavVoice : TextToSpeech.OnInitListener {
             @Deprecated("Deprecated in Java")
             override fun onError(utteranceId: String?) = release()
         })
-        pending?.let { pending = null; say(it) }
+        pending?.let { pending = null; say(it, pendingForce) }
+    }
+
+    /** Po zmianie języka aplikacji – głos w tym samym języku. */
+    fun languageChanged() {
+        if (tts != null) onInit(TextToSpeech.SUCCESS)
     }
 
     fun say(text: String, force: Boolean = false) {
@@ -366,6 +521,7 @@ object NavVoice : TextToSpeech.OnInitListener {
         val t = tts
         if (t == null || !ready) {
             pending = text
+            pendingForce = force
             return
         }
         val am = appCtx?.getSystemService(AudioManager::class.java)
@@ -374,7 +530,7 @@ object NavVoice : TextToSpeech.OnInitListener {
             focus = req
             try { am.requestAudioFocus(req) } catch (_: Exception) {}
         }
-        t.speak(text, TextToSpeech.QUEUE_FLUSH, Bundle(), "nav${System.nanoTime()}")
+        t.speak(Lang.tr(text), TextToSpeech.QUEUE_FLUSH, Bundle(), "nav${System.nanoTime()}")
     }
 
     private fun release() {

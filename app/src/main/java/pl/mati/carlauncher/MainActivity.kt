@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
@@ -41,9 +42,14 @@ class MainActivity : ComponentActivity() {
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Android 15+ rysuje aplikację pod paskami systemu i aparatem; na starszych (radio) bez zmian
+        if (Build.VERSION.SDK_INT >= 35 || BuildConfig.PLAY) enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         pl.mati.carlauncher.data.CrashLog.install(this)
         Prefs.init(this)
+        pl.mati.carlauncher.data.Lang.init(this)
+        // dziennik błędów: zacięcia, internet (Wi-Fi / karta SIM), mapa, pamięć
+        pl.mati.carlauncher.data.Diag.start(this)
         pl.mati.carlauncher.data.Changelog.init(this)
         // tryb dzień/noc znany od pierwszej klatki (także ekran startowy)
         pl.mati.carlauncher.data.ThemeManager.start(this)
@@ -82,13 +88,18 @@ class MainActivity : ComponentActivity() {
         TripRepository.dir = File(filesDir, "trips")
         TripRepository.start()
         pl.mati.carlauncher.data.CarCare.start(this)
+        pl.mati.carlauncher.data.CarAlarms.start(this)
         ForecastRepository.start()
         pl.mati.carlauncher.data.OfflineSpeed.init(this)
         pl.mati.carlauncher.data.SpeedLimitRepository.start()
         pl.mati.carlauncher.data.RoadWatch.start(this)
         pl.mati.carlauncher.data.TrafficRepository.start(this)
         pl.mati.carlauncher.data.ThemeManager.start(this)
-        pl.mati.carlauncher.data.ConnectRepository.init()
+        pl.mati.caros.core.StationPrices.init(this)
+        pl.mati.carlauncher.data.ConnectRepository.init(this)
+        pl.mati.carlauncher.data.LookSync.start()
+        pl.mati.carlauncher.data.TripShare.init()
+        pl.mati.carlauncher.data.LastMile.init()
         pl.mati.carlauncher.data.ParkingRepository.start()
         pl.mati.carlauncher.data.PlacesRepository.load()
         pl.mati.carlauncher.data.FuelPrices.start(this)
@@ -143,9 +154,15 @@ class MainActivity : ComponentActivity() {
 
     private var probeStarted = false
 
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        pl.mati.carlauncher.data.Diag.onTrim(level)
+    }
+
     override fun onResume() {
         super.onResume()
         pl.mati.carlauncher.data.ShadeGuard.launcherResumed = true
+        pl.mati.carlauncher.data.CarInfoRefresh.attach(this)
         SystemControls.attach(this)
         watchSources()
         hideSystemBars()

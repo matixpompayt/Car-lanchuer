@@ -169,7 +169,7 @@ object CarCare {
         ConnectRepository.publishStatusSoon()
     }
 
-    private fun fmt(v: Float) = String.format(java.util.Locale("pl", "PL"), "%.1f", v)
+    private fun fmt(v: Float) = String.format(Lang.locale, "%.1f", v)
 
     fun batteryJson(): Any = battery.value?.toJson() ?: JSONObject.NULL
 

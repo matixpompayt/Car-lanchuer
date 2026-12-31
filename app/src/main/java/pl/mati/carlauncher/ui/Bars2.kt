@@ -26,7 +26,6 @@ import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material.icons.rounded.VolumeDown
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -54,15 +53,15 @@ fun BottomBar2(current: Screen) {
     val startVoice = rememberVoiceStarter()
     val glass = GlassUi.on
     val nav = rememberLiquidNav(vertical = false)
-    val appsGroup = setOf(Screen.APPS, Screen.SETTINGS, Screen.TRIPS, Screen.SERVICE, Screen.WEATHER, Screen.FUEL, Screen.PRICES)
+    val appsGroup = setOf(Screen.APPS, Screen.SETTINGS, Screen.TRIPS, Screen.SERVICE, Screen.WEATHER, Screen.FUEL, Screen.PRICES, Screen.STORE)
     val sel = when (current) { Screen.HOME -> 0; Screen.NAV -> 1; Screen.MUSIC -> 2; Screen.PHONE -> 3; in appsGroup -> 4; else -> -1 }
     val bar = RoundedCornerShape(34.dp)
     Row(
-        Modifier.fillMaxWidth().height(84.dp)
+        Modifier.guide("nav").fillMaxWidth().height(84.dp)
             .then(
                 // Glass: pływająca szklana kapsuła z kroplą
-                if (glass) Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp).clip(bar).carSurface(bar, CarColors.Dock).liquidNavHost(nav, sel, inset = 4.dp)
-                else Modifier.background(CarColors.Dock),
+                if (glass) Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp).snowCap(34.dp).clip(bar).carSurface(bar, CarColors.Dock).liquidNavHost(nav, sel, inset = 4.dp)
+                else Modifier.snowCap(0.dp).background(CarColors.Dock),
             )
             .padding(horizontal = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -74,7 +73,7 @@ fun BottomBar2(current: Screen) {
         ) {
             Icon(Icons.Rounded.DirectionsCar, "Pojazd", tint = if (current == Screen.VEHICLE) accent else CarColors.Text, modifier = Modifier.size(34.dp))
             Column {
-                Text((d.outside ?: temp)?.let { "$it°C" } ?: "--", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text(pl.mati.carlauncher.data.OutsideTemp.pick(d.outside, temp)?.let { "$it°C" } ?: "--", fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 Text("na zewnątrz", fontSize = 13.sp, color = CarColors.Muted)
             }
         }

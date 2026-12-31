@@ -1,5 +1,13 @@
 package pl.mati.carlauncher.ui
 
+import pl.mati.carlauncher.BuildConfig
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.rounded.Storefront
+import androidx.compose.material.icons.rounded.Videocam
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +51,7 @@ import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -109,13 +118,30 @@ private fun Shell() {
     val cc by UiState.controlCenter.collectAsState()
     val wall by Prefs.wallpaper.collectAsState()
     val settingsPage by UiState.settingsPage.collectAsState()
+    // zima: stan eventu równo co minutę (północ w Sylwestra co do minuty) i od razu po zmianie w ustawieniach
+    val winterMode by Prefs.winter.collectAsState()
+    LaunchedEffect(winterMode) {
+        while (true) {
+            pl.mati.carlauncher.data.Winter.tick()
+            delay(60_000 - System.currentTimeMillis() % 60_000 + 200)
+        }
+    }
+    // …i po każdym włączeniu ekranu / wybudzeniu radia (noworoczny pokaz przy pierwszym włączeniu w nowym roku)
+    val lifecycle = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) pl.mati.carlauncher.data.Winter.tick()
+        }
+        lifecycle.addObserver(obs)
+        onDispose { lifecycle.removeObserver(obs) }
+    }
 
     // Launcher: wstecz nigdy nie zamyka aplikacji.
     BackHandler(enabled = true) {
         when {
             cc -> UiState.controlCenter.value = false
-            screen == Screen.SETTINGS && settingsPage == "update" -> UiState.settingsPage.value = "sys"
-            screen == Screen.SETTINGS || screen == Screen.TRIPS || screen == Screen.SERVICE || screen == Screen.WEATHER || screen == Screen.FUEL || screen == Screen.PRICES -> UiState.go(Screen.APPS)
+            screen == Screen.SETTINGS && settingsPage == "connect" -> UiState.settingsPage.value = "conn"
+            screen == Screen.SETTINGS || screen == Screen.TRIPS || screen == Screen.SERVICE || screen == Screen.WEATHER || screen == Screen.FUEL || screen == Screen.PRICES || screen == Screen.STORE -> UiState.go(Screen.APPS)
             else -> UiState.go(Screen.HOME)
         }
     }
@@ -141,17 +167,20 @@ private fun Shell() {
                     Screen.SERVICE -> ServiceScreen()
                     Screen.WEATHER -> WeatherScreen()
                     Screen.PRICES -> FuelPricesScreen()
+                    Screen.STORE -> StoreScreen()
                     Screen.FUEL -> FuelScreen()
                 }
                 }
             }
         }
     }
-    Box(Modifier.fillMaxSize().background(bgBrush)) {
-        if (th.bg == BgStyle.SPORT) CarbonPattern()
-        if (th.bg == BgStyle.RETRO) RetroBackground()
-        if (th.bg == BgStyle.MIAMI) MiamiBackground()
-        when (th.nav) {
+    Box(Modifier.fillMaxSize().background(bgBrush).frostWipe()) {
+        // mapa na pełnym ekranie: ekran główny (mapa, kafle, animacje, tło) całkiem wyłączony, nie tylko zasłonięty
+        val mapFull by UiState.mapFull.collectAsState()
+        if (!mapFull && th.bg == BgStyle.SPORT) CarbonPattern()
+        if (!mapFull && th.bg == BgStyle.RETRO) RetroBackground()
+        if (!mapFull && th.bg == BgStyle.MIAMI) MiamiBackground()
+        if (!mapFull) when (th.nav) {
             NavStyle.BOTTOM -> Column(Modifier.fillMaxSize()) {
                 // Minimal: pasek stanu u góry, ekran na całą szerokość, pasek aplikacji na dole
                 StatusBar()
@@ -197,20 +226,41 @@ private fun Shell() {
             }
         }
         FullMapOverlay()
-        RoadAlertBanner()
         FasterRouteBanner()
         RoadWatchBanner()
         HomeSuggestionBanner()
         DestinationBanner()
         TireBanner()
         TurboBanner()
+        IceWarningBanner()
+        // panele (tankowanie, udostępnianie, kafle…) nad całym systemem
+        PanelHost()
         ControlCenter()
         VolumeHud()
         ServiceAlertOverlay()
         CanScannerOverlay()
+        ObdViewerOverlay()
         VoiceOverlay()
         WhatsNewOverlay()
+        // samouczek i podpowiedzi (tylko na postoju)
+        GuideOverlay()
         CallOverlay()
+        // pogoda na ekranie (deszcz na szybie, burza, mgła, słońce, gwiazdy), szron w rogach (mróz),
+        // petardy i fajerwerki w Nowy Rok, śnieg nad wszystkim
+        // na pełnym ekranie mapy efekty ozdobne wyłączone – rysowały się na całym ekranie nad mapą
+        if (!mapFull) WeatherFxOverlay()
+        // eventy (Walentynki, Wielkanoc, Halloween…): spadające emoji, ozdoby, baner
+        if (!mapFull) {
+            EventFxOverlay()
+            FrostOverlay()
+        } else androidx.compose.runtime.SideEffect { Glass.on = false; Frost.on = false }
+        FireworksOverlay()
+        if (!mapFull) SnowOverlay()
+        EventBanner()
+        // alarm auta z OBD: cały ekran na czerwono, potem pasek
+        CarAlarmOverlay()
+        // ostrzeżenia dodatku CAR OS ADAS – nad wszystkim
+        AdasAlertOverlay()
     }
 }
 
@@ -218,46 +268,67 @@ private fun Shell() {
 private fun Dock(current: Screen) {
     val glass = GlassUi.on
     val nav = rememberLiquidNav(vertical = true)
-    val appsGroup = setOf(Screen.APPS, Screen.SETTINGS, Screen.TRIPS, Screen.SERVICE, Screen.WEATHER, Screen.FUEL, Screen.PRICES)
+    val appsGroup = setOf(Screen.APPS, Screen.SETTINGS, Screen.TRIPS, Screen.SERVICE, Screen.WEATHER, Screen.FUEL, Screen.PRICES, Screen.STORE)
     val sel = when (current) {
         Screen.HOME -> 0; Screen.NAV -> 1; Screen.MUSIC -> 2; Screen.PHONE -> 3; Screen.VEHICLE -> 4
         in appsGroup -> 6
         else -> -1
     }
     val panel = RoundedCornerShape(34.dp)
+    // dużo ikon (ADAS + sklep) – mniejsze przyciski, żeby zmieściły się na 720 px
+    val btn = if (adasOn()) 60.dp else 66.dp
+    val gap = if (adasOn()) 8.dp else 10.dp
     Column(
         Modifier
+            .guide("nav")
             .width(99.dp)
             .fillMaxHeight()
             .then(
                 // Glass: dok to pływający szklany panel, a zaznaczenie – kropla
-                if (glass) Modifier.padding(start = 10.dp, top = 10.dp, bottom = 10.dp).clip(panel).carSurface(panel, CarColors.Dock).liquidNavHost(nav, sel)
-                else Modifier.background(CarColors.Dock),
+                if (glass) Modifier.padding(start = 10.dp, top = 10.dp, bottom = 10.dp).snowCap(34.dp).clip(panel).carSurface(panel, CarColors.Dock).liquidNavHost(nav, sel)
+                else Modifier.snowCap(0.dp).background(CarColors.Dock),
             )
             .padding(vertical = if (glass) 12.dp else 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.liquidNavItem(nav, 0)) { DockButton(Icons.Rounded.GridView, "Ekran główny", current == Screen.HOME) { UiState.go(Screen.HOME) } }
-            Box(Modifier.liquidNavItem(nav, 1)) { DockButton(Icons.Rounded.Navigation, "Nawigacja", current == Screen.NAV) { UiState.go(Screen.NAV) } }
-            Box(Modifier.liquidNavItem(nav, 2)) { DockButton(Icons.Rounded.MusicNote, "Muzyka", current == Screen.MUSIC) { UiState.go(Screen.MUSIC) } }
-            Box(Modifier.liquidNavItem(nav, 3)) { DockButton(Icons.Rounded.Phone, "Telefon", current == Screen.PHONE) { UiState.go(Screen.PHONE) } }
-            Box(Modifier.liquidNavItem(nav, 4)) { DockButton(Icons.Rounded.Speed, "Pojazd", current == Screen.VEHICLE) { UiState.go(Screen.VEHICLE) } }
+        Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+            Box(Modifier.liquidNavItem(nav, 0)) { DockButton(Icons.Rounded.GridView, "Ekran główny", current == Screen.HOME, size = btn) { UiState.go(Screen.HOME) } }
+            Box(Modifier.liquidNavItem(nav, 1)) { DockButton(Icons.Rounded.Navigation, "Nawigacja", current == Screen.NAV, size = btn) { UiState.go(Screen.NAV) } }
+            Box(Modifier.liquidNavItem(nav, 2)) { DockButton(Icons.Rounded.MusicNote, "Muzyka", current == Screen.MUSIC, size = btn) { UiState.go(Screen.MUSIC) } }
+            Box(Modifier.liquidNavItem(nav, 3)) { DockButton(Icons.Rounded.Phone, "Telefon", current == Screen.PHONE, size = btn) { UiState.go(Screen.PHONE) } }
+            Box(Modifier.liquidNavItem(nav, 4)) { DockButton(Icons.Rounded.Speed, "Pojazd", current == Screen.VEHICLE, size = btn) { UiState.go(Screen.VEHICLE) } }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+            // dodatek CAR OS ADAS: podgląd kamery z wykrywaniem
+            if (adasOn()) {
+                val ctx = androidx.compose.ui.platform.LocalContext.current
+                val live = adasState()?.live == true
+                DockButton(Icons.Rounded.Videocam, "ADAS – podgląd kamery", live, size = btn) { pl.mati.carlauncher.data.Adas.openPreview(ctx) }
+            }
+            // sklep z aplikacjami – z liczbą aktualizacji (nie w wersji z Google Play)
+            if (!BuildConfig.PLAY) {
+                val upd by pl.mati.carlauncher.data.Store.updates.collectAsState()
+                Box {
+                    DockButton(Icons.Rounded.Storefront, "Sklep z aplikacjami", current == Screen.STORE, size = btn) { UiState.go(Screen.STORE) }
+                    if (upd.isNotEmpty()) Box(
+                        Modifier.align(Alignment.TopEnd).size(24.dp).clip(CircleShape).background(CarColors.Red),
+                        contentAlignment = Alignment.Center,
+                    ) { Text("${upd.size}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White) }
+                }
+            }
             val voice by pl.mati.carlauncher.data.VoiceCommands.state.collectAsState()
             val startVoice = rememberVoiceStarter()
-            Box(Modifier.liquidNavItem(nav, 5)) { DockButton(Icons.Rounded.Mic, "Komenda głosowa", voice.phase == pl.mati.carlauncher.data.VoiceCommands.Phase.LISTENING) { startVoice() } }
+            Box(Modifier.liquidNavItem(nav, 5)) { DockButton(Icons.Rounded.Mic, "Komenda głosowa", voice.phase == pl.mati.carlauncher.data.VoiceCommands.Phase.LISTENING, size = btn) { startVoice() } }
             Box(Modifier.liquidNavItem(nav, 6)) {
-                DockButton(Icons.Rounded.Apps, "Aplikacje", current in appsGroup) { UiState.go(Screen.APPS) }
+                DockButton(Icons.Rounded.Apps, "Aplikacje", current in appsGroup, size = btn) { UiState.go(Screen.APPS) }
             }
         }
     }
 }
 
 @Composable
-private fun DockButton(icon: ImageVector, label: String, active: Boolean, onClick: () -> Unit) {
+private fun DockButton(icon: ImageVector, label: String, active: Boolean, size: Dp = 72.dp, onClick: () -> Unit) {
     val accent = LocalAccent.current
     val anim by Prefs.animations.collectAsState()
     val src = remember { MutableInteractionSource() }
@@ -271,13 +342,13 @@ private fun DockButton(icon: ImageVector, label: String, active: Boolean, onClic
         Box(
             Modifier
                 .pressScale(src, 0.88f)
-                .size(72.dp)
+                .size(size)
                 .clip(RoundedCornerShape(18.dp))
                 .background(bg)
                 .clickable(interactionSource = src, indication = LocalIndication.current, onClickLabel = label, onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(34.dp).graphicsLayer { scaleX = scale; scaleY = scale })
+            Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(size * 0.47f).graphicsLayer { scaleX = scale; scaleY = scale })
         }
         // pasek przy aktywnej ikonie
         Box(

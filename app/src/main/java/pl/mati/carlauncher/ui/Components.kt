@@ -27,6 +27,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -56,7 +57,6 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -71,6 +71,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.onFocusChanged
@@ -106,9 +108,9 @@ import java.util.Locale
 
 // ---------- formatowanie ----------
 
-val PL = Locale("pl", "PL")
-private val TIME_FMT = SimpleDateFormat("HH:mm", PL)
-private val DATE_FMT = SimpleDateFormat("EEE, d MMM", PL)
+val PL: Locale get() = pl.mati.carlauncher.data.Lang.locale
+private val TIME_FMT get() = SimpleDateFormat("HH:mm", PL)
+private val DATE_FMT get() = SimpleDateFormat("EEE, d MMM", PL)
 
 fun formatTime(ms: Long): String = TIME_FMT.format(Date(ms))
 fun formatDate(ms: Long): String = DATE_FMT.format(Date(ms))
@@ -228,6 +230,8 @@ fun CarCard(
     Box(
         modifier
             .stagger()
+            // zima: czapa śniegu na górnej krawędzi karty
+            .snowCap(th.radius(radius))
             .clip(shape)
             .carSurface(shape, color)
             .then(if (!border) Modifier else Modifier.border(th.borderWidth, CarColors.Border, shape)),
@@ -261,7 +265,7 @@ fun ValueText(value: String, unit: String, size: TextUnit, modifier: Modifier = 
             }
             if (unit.isNotBlank()) {
                 withStyle(SpanStyle(fontSize = s * 0.36f, color = CarColors.Muted, fontWeight = FontWeight.Medium)) {
-                    append(" $unit")
+                    append(pl.mati.carlauncher.data.Lang.tr(" $unit"))
                 }
             }
         },
@@ -354,7 +358,7 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
             .clickable(interactionSource = src, indication = LocalIndication.current, enabled = enabled, onClick = onClick)
             .padding(horizontal = 32.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
     ) {
         if (icon != null) Icon(icon, null, tint = CarColors.Bg, modifier = Modifier.size(24.dp))
         Text(text, fontSize = 21.sp, fontWeight = FontWeight.SemiBold, color = CarColors.Bg)
@@ -373,7 +377,7 @@ fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modi
             .clickable(interactionSource = src, indication = LocalIndication.current, onClick = onClick)
             .padding(horizontal = 28.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
     ) {
         if (icon != null) Icon(icon, null, tint = CarColors.Text, modifier = Modifier.size(24.dp))
         Text(text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
@@ -440,6 +444,23 @@ fun Spinner(size: Dp = 28.dp) {
     }
 }
 
+/** Wiersz znaleziony w wyszukiwarce ustawień: przewija się na ekran i miga ramką. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+private fun Modifier.settingFocus(title: String): Modifier = composed {
+    val f by SettingsNav.focus.collectAsState()
+    if (f == null || !title.startsWith(f!!)) return@composed Modifier
+    val req = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    val glow = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(f) {
+        SettingsNav.found = true
+        kotlinx.coroutines.delay(160)
+        try { req.bringIntoView() } catch (_: Exception) {}
+        repeat(3) { glow.animateTo(1f, tween(280)); glow.animateTo(0.25f, tween(380)) }
+        glow.animateTo(0f, tween(300))
+    }
+    Modifier.bringIntoViewRequester(req).border(3.dp, LocalAccent.current.copy(alpha = glow.value), RoundedCornerShape(CarColors.theme.radius(18.dp)))
+}
+
 /** Wiersz ustawień: tytuł, opis, element po prawej. */
 @Composable
 fun SettingRow(
@@ -454,6 +475,7 @@ fun SettingRow(
     val src = remember { MutableInteractionSource() }
     Row(
         modifier
+            .settingFocus(title)
             .stagger()
             .pressScale(src, 0.98f)
             .fillMaxWidth()
@@ -521,22 +543,29 @@ fun CarTextField(
     keyboardType: KeyboardType = KeyboardType.Text,
     imeAction: ImeAction = ImeAction.Next,
     onDone: () -> Unit = {},
+    /** > 0 i puste pole = czerwona ramka; każda zmiana potrząsa polem (nieudane „Dalej”). */
+    error: Int = 0,
 ) {
     val accent = LocalAccent.current
     var focused by remember { mutableStateOf(false) }
+    val shake = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(error) {
+        if (error > 0) for (x in intArrayOf(14, -12, 9, -6, 0)) shake.animateTo(x.toFloat(), tween(55))
+    }
     BasicTextField(
         value = value,
         onValueChange = onChange,
         singleLine = true,
-        textStyle = TextStyle(color = CarColors.Text, fontSize = 24.sp),
+        textStyle = TextStyle(color = CarColors.Text, fontSize = 24.sp, fontFamily = AppFont),
         cursorBrush = SolidColor(accent),
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
         keyboardActions = KeyboardActions(onDone = { onDone() }, onNext = { onDone() }, onSearch = { onDone() }, onGo = { onDone() }),
         modifier = modifier
+            .graphicsLayer { translationX = shake.value.dp.toPx() }
             .height(64.dp)
             .clip(RoundedCornerShape(18.dp))
             .background(CarColors.Card)
-            .border(2.dp, if (focused) accent else CarColors.Border, RoundedCornerShape(18.dp))
+            .border(2.dp, if (error > 0) CarColors.Red else if (focused) accent else CarColors.Border, RoundedCornerShape(18.dp))
             .onFocusChanged { focused = it.isFocused },
         decorationBox = { inner ->
             Box(Modifier.fillMaxSize().padding(horizontal = 20.dp), contentAlignment = Alignment.CenterStart) {
@@ -580,23 +609,27 @@ fun ToastHost(modifier: Modifier = Modifier) {
 fun MiniPlayer(modifier: Modifier = Modifier) {
     val m = rememberNowPlaying()
     CarCard(modifier, color = CarColors.Card2, radius = 20.dp) {
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+        // wąsko: mniejsza okładka i bez „Poprzedni”, żeby zmieścił się tytuł
+        val narrow = maxWidth < 440.dp
         Row(
-            Modifier.fillMaxSize().padding(horizontal = 14.dp),
+            Modifier.fillMaxSize().padding(horizontal = if (narrow) 12.dp else 14.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (narrow) 10.dp else 14.dp),
         ) {
-            AlbumArt(m.art, 60.dp, 12.dp)
+            AlbumArt(m.art, if (narrow) 52.dp else 60.dp, 12.dp)
             Column(Modifier.weight(1f)) {
-                Text(m.title ?: "Nic nie gra", fontSize = 19.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(m.artist ?: m.appName ?: "", fontSize = 16.sp, color = CarColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(pl.mati.carlauncher.data.Lang.raw(m.title) ?: "Nic nie gra", fontSize = 19.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(pl.mati.carlauncher.data.Lang.raw(m.artist ?: m.appName) ?: "", fontSize = 16.sp, color = CarColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            RoundIconButton(Icons.Rounded.SkipPrevious, "Poprzedni", 56.dp, { Player.previous(m) })
+            if (!narrow) RoundIconButton(Icons.Rounded.SkipPrevious, "Poprzedni", 56.dp, { Player.previous(m) })
             RoundIconButton(
                 if (m.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                 if (m.playing) "Pauza" else "Odtwórz",
                 56.dp, { Player.playPause(m) }, filled = true, iconSize = 28.dp,
             )
             RoundIconButton(Icons.Rounded.SkipNext, "Następny", 56.dp, { Player.next(m) })
+        }
         }
     }
 }
@@ -625,7 +658,7 @@ fun CarOsLogo(size: Dp, modifier: Modifier = Modifier, arc: Float = 1f, needleDe
 
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier) {
-    Caption(text, modifier.padding(top = 10.dp, bottom = 2.dp), size = 15.sp)
+    Caption(text, modifier.settingFocus(text).padding(top = 10.dp, bottom = 2.dp), size = 15.sp)
 }
 
 @Composable

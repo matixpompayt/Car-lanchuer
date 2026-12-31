@@ -1,0 +1,110 @@
+name: Google Play
+
+# Wersja do Google Play (.aab). Zmiana w app/src/play/** (np. historia zmian) = próbne budowanie bez wysyłania.
+# Ręcznie: build = tylko paczka, internal = test wewnętrzny, alpha = test zamknięty, production = dla wszystkich.
+# Sekrety repo: PLAY_SERVICE_ACCOUNT (JSON konta usługi), UPLOAD_KEYSTORE (base64), UPLOAD_PASSWORD.
+on:
+  push:
+    branches: [beta]
+    paths: [".github/workflows/play.yml", "app/src/play/**"]
+  workflow_dispatch:
+    inputs:
+      track:
+        type: choice
+        options: [build, internal, alpha, production]
+        default: build
+
+permissions:
+  contents: write
+
+concurrency:
+  group: play
+
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    env:
+      BUILD_NUMBER: ${{ github.run_number }}
+      BETA: "0"
+      TRACK: ${{ inputs.track || 'build' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+
+      # numer z playVersion musi być na górze historii; z pierwszego wpisu powstają „Informacje o wersji”
+      - name: Wersja i opis
+        run: |
+          VER=$(grep "^playVersion=" gradle.properties | cut -d= -f2)
+          echo "VER=$VER" >> "$GITHUB_ENV"
+          echo "CODE=$((200000 + BUILD_NUMBER))" >> "$GITHUB_ENV"
+          python3 play/notes.py "$VER" | tee "$RUNNER_TEMP/notes.txt"
+          # lista sklepu z aplikacjami nie trafia do wersji z Play
+          mv app/src/main/assets/store.json "$RUNNER_TEMP/"
+
+      - name: Build
+        run: |
+          chmod +x gradlew
+          set -o pipefail
+          if ! ./gradlew :core:testReleaseUnitTest :app:bundleRelease -Pplay --no-daemon 2>&1 | tee build.log; then
+            { grep -E "^e: " build.log; awk '/What went wrong/{f=1} /\* Try:/{f=0} f' build.log; grep -iE "^ERROR:|AAPT: error|Error:" build.log; } | grep -v "^\s*$" | head -40 | while IFS= read -r l; do echo "::error::$l"; done
+            exit 1
+          fi
+          mkdir -p out && cp app/build/outputs/bundle/release/app-release.aab "out/CarOS-Play-$CODE.aab"
+
+      - name: Sprawdzenie zasad Play
+        run: |
+          mkdir x && unzip -q out/*.aab -d x
+          H=$(find x -name changelog.txt); cmp "$H" app/src/play/assets/changelog.txt || { echo "::error::W paczce nie ma historii dla Google Play"; exit 1; }
+          M=$(find app/build/intermediates -path '*release*' -name AndroidManifest.xml | grep -E "merged_manifest" | head -1)
+          echo "manifest: $M"; grep -oE 'permission\.[A-Z_]+' "$M" | sort -u
+          grep -E "targetSdkVersion|versionCode|uses-feature|required=" "$M"
+          if unzip -l out/*.aab | grep -q store.json; then echo "::error::Lista sklepu w paczce"; exit 1; fi
+          # Google wymaga min. 25 % skróconych nazw; plik mapping.txt odtwarza nazwy w raportach błędów
+          DX=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)/dexdump
+          for f in $(find x -name '*.dex'); do "$DX" "$f" | grep "Class descriptor"; done | sed "s/.*'L//; s/;'//" \
+            | awk -F/ '{if (length($NF)<=3) o++; t++} END {printf "klasy: %d, zaciemnione: %d %%\n", t, 100*o/t; exit (t==0 || o/t<0.5)}' || { echo "::error::Kod nie jest zoptymalizowany (R8)"; exit 1; }
+          find x -name '*.map' | grep -q proguard || { echo "::error::Brak mapping w paczce"; exit 1; }
+          grep -q 'package="com.caros.launcher"' "$M" || { echo "::error::Zła nazwa pakietu"; grep package= "$M"; exit 1; }
+          for p in REQUEST_INSTALL_PACKAGES READ_CALL_LOG BIND_ACCESSIBILITY_SERVICE QUERY_ALL_PACKAGES ACCESS_BACKGROUND_LOCATION; do
+            if grep -q "permission\.$p\"" "$M"; then echo "::error::Uprawnienie $p w wersji do Play"; exit 1; fi
+          done
+          for f in $(find x -path '*arm64-v8a*' -name '*.so'); do
+            A=$(readelf -lW "$f" | awk '/LOAD/{print $NF}' | sort -u | tr '\n' ' '); echo "$f $A"
+            for a in $A; do if [ $((a)) -lt 16384 ]; then echo "::error::$f bez obsługi stron 16 KB ($A)"; exit 1; fi; done
+          done
+
+      - name: Podpis kluczem wysyłania
+        env:
+          UPLOAD_KEYSTORE: ${{ secrets.UPLOAD_KEYSTORE }}
+          UPLOAD_PASSWORD: ${{ secrets.UPLOAD_PASSWORD }}
+        run: |
+          if [ -z "$UPLOAD_KEYSTORE" ]; then
+            if [ "$TRACK" != build ]; then echo "::error::Brak sekretu UPLOAD_KEYSTORE"; exit 1; fi
+            echo "Bez klucza – paczka niepodpisana"; exit 0
+          fi
+          echo "$UPLOAD_KEYSTORE" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          jarsigner -keystore "$RUNNER_TEMP/upload.jks" -storepass:env UPLOAD_PASSWORD -keypass:env UPLOAD_PASSWORD -sigalg SHA256withRSA -digestalg SHA-256 out/*.aab upload > /dev/null
+          jarsigner -verify out/*.aab | head -2
+
+      # Paczka do obejrzenia i do pierwszego ręcznego wgrania; aktualizator z GitHuba pomija takie wydania
+      - name: Paczka w wydaniach (build)
+        if: env.TRACK == 'build'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          { echo "Plik dla Play Console. Na telefonie się nie zainstaluje, pobierz CarOS-*.apk z innego wydania."; echo; echo "Informacje o wersji:"; echo '```'; cat "$RUNNER_TEMP/notes.txt"; echo '```'; } > "$RUNNER_TEMP/body.md"
+          gh release create "play-$CODE" out/*.aab --title "Paczka do Google Play $VER ($CODE)" \
+            --notes-file "$RUNNER_TEMP/body.md" \
+            --target "$GITHUB_SHA" --prerelease --latest=false
+
+      - name: Wysłanie do Google Play
+        if: env.TRACK != 'build'
+        env:
+          PLAY_SERVICE_ACCOUNT: ${{ secrets.PLAY_SERVICE_ACCOUNT }}
+        run: |
+          pip install -q google-auth requests
+          python3 play/upload.py com.caros.launcher out/*.aab "$TRACK" "$VER"

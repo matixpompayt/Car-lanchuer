@@ -2,9 +2,444 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
-## 1.141 · 2026-11-22
-Wersja testowa 2.0
-- Ustawienia → Aktualizacja: przełącznik „Wersja testowa 2.0 (beta)” – po włączeniu aktualizacja pobierze wersję beta 2.0 (nowe funkcje wcześniej, mogą mieć błędy)
+## 2.0.6 · 2026-12-31
+Alarmy auta i cała seria 2.0 ¦ Car alarms and the whole 2.0 series
+- Czerwony alarm na cały ekran, gdy silnik lub olej się przegrzewa, brakuje ładowania albo doładowania (z adaptera OBD2) ¦ Full-screen red alarm when the engine or oil overheats, or there is no charging or no boost (from an OBD2 adapter)
+- Alarm z sygnałem i głosem, po 10 sekundach zwija się do paska, a wartości zostają w historii ¦ The alarm comes with sound and voice, folds into a strip after 10 seconds and is kept in the history
+- Nowe przywitanie z animacjami, konfiguracja krok po kroku i samouczek na prawdziwym ekranie ¦ New welcome with animations, step-by-step setup and a tutorial on the real screen
+- Język polski albo angielski, razem z głosem nawigacji ¦ Polish or English, including the navigation voice
+- Ustawienia w krótkich stronach i wyszukiwarka, która podświetla znaleziony wiersz ¦ Settings in short pages with a search that highlights the row it finds
+- Wirtualny licznik od nowa: widok klasyczny z mapą albo asystent, elementy i widżety układasz palcem ¦ Virtual cluster rebuilt: classic view with a map or the assistant, arrange elements and widgets with your finger
+- Realistyczne auta 3D, szkło gładkie albo matowe ¦ Realistic 3D cars, clear or frosted glass
+- Kamera sama oddala się przed skrętem, a nawigacja pokazuje pasy ruchu ¦ The camera zooms out before turns and navigation shows lanes
+- Trasa do 100 przystanków i plan trasy z cenami paliw, wspólny z telefonem ¦ Up to 100 stops and a trip plan with fuel prices, shared with your phone
+- Jazda na żywo: bliscy widzą auto na mapie w przeglądarce, z szyfrowanego linku ¦ Live drive: people you choose see your car on a map in a browser, from an encrypted link
+- Adapter OBD2: wrzucony bieg z podpowiedzią zmiany i więcej danych z auta ¦ OBD2 adapter: current gear with a shift hint and more data from the car
+- Pogoda, zima i 39 eventów na ekranie w ciągu roku ¦ Weather, winter and 39 events on screen through the year
+- Sklep z darmowymi aplikacjami do auta, także z F-Droid ¦ A store with free car apps, F-Droid included
+- Dodatek CAR OS ADAS (wersja testowa): ostrzeżenia z kamery na całym ekranie ¦ CAR OS ADAS add-on (test version): camera warnings on the whole screen
+- CamSam usunięty, fotoradary i odcinkowe pomiary z OpenStreetMap zostają ¦ CamSam removed, speed cameras and average speed zones from OpenStreetMap stay
+- Najlepiej działa z CAR OS Connect 2.0.6 na telefonie ¦ Works best with CAR OS Connect 2.0.6 on your phone
+
+## 2.0-beta.91 · 2026-12-30
+„Co nowego”: pełna historia
+- „Drobne zmiany i poprawki” pokazują wszystkie wersje, a na górze to, co doszło od ostatniej aktualizacji
+- Otworzysz to też sam: Ustawienia → Aktualizacje → Co nowego
+
+## 2.0-beta.90 · 2026-12-30
+Porządek na ekranach
+- Pełna mapa: kafle nie zasłaniają ograniczenia prędkości
+- Licznik: wskaźnik biegu nie nachodzi na prędkość
+- Pogoda na trasie nie zasłania przycisków mapy
+- Retro 80s i Minimal: widać cały tytuł utworu
+- Poprawione angielskie teksty w serwisie, dzienniku i cenach paliw
+
+## 2.0-beta.86 · 2026-12-27
+Ostatnia prosta przed 2.0
+- Wersja testowa zobaczy też gotową 2.0 i zaproponuje ją jak zwykłą aktualizację
+- „Wersja testowa 2.0” nazywa się teraz „Wersje testowe (beta)”
+
+## 2.0-beta.84 · 2026-12-27
+Przywitanie: marka auta też wymagana
+- Marka nie jest już z góry ustawiona na Volkswagen, trzeba ją wybrać, żeby przejść dalej
+- Po angielsku: nazwy krajów przy cenach paliw i miejsca na przerwę
+
+## 2.0-beta.83 · 2026-12-27
+Przywitanie: ekran główny, poprawiona czcionka
+- Własna czcionka z polskimi literami w całym CAR OS: „ś”, „ć” i „ę” są równe z resztą, także gdy system ma inną czcionkę
+- Nowy krok w przywitaniu: układ ekranu głównego i dane na kaflach
+- Bez imienia, modelu, silnika i rocznika nie przejdziesz dalej, brakujące pola robią się czerwone
+- „Wróć” w przywitaniu zamyka je bez zapisywania zmian
+
+## 2.0-beta.81 · 2026-12-27
+Nowe przywitanie, poukładane ustawienia
+- Przywitanie jak w nowym telefonie: „Cześć” w kilku językach nad nocną drogą, Twoje auto odjeżdża po „Zaczynamy”
+- Każdy krok ma swoją animację: auto obracasz palcem, wtyczka OBD wsuwa się do gniazda, telefon wysyła dane do radia
+- Pierwszy krok to wybór języka: Polski albo English
+- Ustawienia podzielone na krótkie strony w grupach: Ekran, Jazda, Samochód, System
+- Wyszukiwarka ustawień: wpisz np. „jasność” albo „fotoradar”, znaleziony wiersz sam się podświetli
+- Język jest teraz pierwszy na liście ustawień
+- CamSam usunięty całkowicie. Fotoradary i odcinkowe pomiary z OpenStreetMap zostają
+
+## 2.0-beta.79 · 2026-12-27
+Wybór języka: polski i angielski
+- Na ekranie przywitania wybierasz Polski albo English, cały CAR OS zmienia się od razu
+- Później zmienisz to w Ustawieniach → System → Język
+- Po angielsku mówi też nawigacja (radio musi mieć angielski głos)
+- Po polsku zostają komendy głosowe i ta lista zmian
+
+## 2.0-beta.78 · 2026-12-25
+Przywitanie i nowości: poprawki wyglądu
+- Czytelne napisy na tle motywów Miami i Retro
+- Przyciski na kartach nowości odcinają się od karty na każdym motywie
+- Podgląd auta w konfiguracji pokazuje całe auto, z dachem
+
+## 2.0-beta.76 · 2026-12-25
+Nowe przywitanie, samouczek i nowości
+- Przywitanie z dużym zegarem CAR OS i konfiguracja w sześciu krokach: Ty, Auto, OBD2, Telefon, Dodatki, Wygląd – każdy można pominąć
+- Podgląd auta 3D z nadwoziem i lakierem; motyw wybrany w konfiguracji zmienia ją od razu
+- Samouczek na prawdziwym ekranie: podświetla elementy po kolei, włącza się po pierwszej konfiguracji i z Ustawienia → System
+- Podpowiedzi przy pierwszym wejściu na licznik, sklep, pojazd i dziennik (do wyłączenia w Ustawienia → System)
+- Nowości po aktualizacji jako karty z przyciskiem „Dodaj” / „Pokaż”; po przeskoczeniu kilku wersji zebrane razem
+- Samouczek, podpowiedzi i nowości pokazują się tylko na postoju
+
+## 2.0-beta.74 · 2026-12-23
+Pełny ekran: naprawa przycinania
+- Po włączeniu pełnego ekranu ekran główny jest całkiem wyłączany (mapa, kafle, animacje, tło) – wcześniej poza mapą działał dalej pod spodem
+- Auto w widoku klasycznym wraca domyślnie na środek; ustawione niżej – kamera mniej pochylona (mniej mapy do rysowania)
+- Pozycja auta nie idzie już do mapy w każdej klatce, zmiana obrotów nie przelicza całego licznika
+- Budynki nieprzezroczyste (przezroczyste mapa rysowała dwa razy), bez skośnych dachów i bez przeglądania warstw mapy co 5 s
+- Na pełnym ekranie bez efektów ozdobnych: śnieg, deszcz, mgła, szron, eventy, sanie (na ekranie głównym zostają)
+- Asystent pasa animuje się tylko przy ostrzeżeniu
+- W dzienniku co 30 s pomiar płynności pełnego ekranu
+
+## 2.0-beta.73 · 2026-12-23
+Pełny ekran bez numerów domów
+- Na mapie pełnoekranowej (liczniku) nie ma już numerów domów; na zwykłej mapie dalej według ustawienia „Numery domów”
+
+## 2.0-beta.72 · 2026-12-21
+Licznik klasyczny: widżety
+- Ustaw elementy → „Dodaj widżet”: lista widżetów do położenia na liczniku; każdy przeciągasz palcem, powiększasz i możesz usunąć („Usuń widżet”)
+- Widżet „Pogoda u celu i na trasie”: pogoda u celu o godzinie przyjazdu, pasek punktów po drodze (ikona, temperatura, km – na godzinę, o której tam dojedziesz) i najważniejsze ostrzeżenie (deszcz, śnieg, burza, mgła, mróz); bez trasy – pogoda teraz
+- Widżet „Mini odtwarzacz”: okładka, tytuł, wykonawca, postęp, poprzedni / pauza / następny (gdy coś gra)
+- Pasek ustawiania: przewijane przyciski, żeby wszystko mieściło się na radiu
+
+## 2.0-beta.71 · 2026-12-21
+Licznik: automatyczny widok, postój na światłach
+- Wrócił widok „Automatycznie” (domyślny): z trasą licznik pokazuje widok klasyczny z mapą, bez trasy – asystenta (gdy jest dodatek ADAS); przełącza się sam przy starcie i końcu trasy
+- Postój (np. na światłach): po 3 s kamera wolno się przybliża, a po ruszeniu szybko wraca
+- Na postoju przed skrzyżowaniem, przez które jedziesz prosto, baner pokazuje jego pasy ruchu (podświetlone te, którymi jechać dalej) z dopiskiem „Pasy na skrzyżowaniu przed tobą”, a kamera ustawia się tak, żeby to skrzyżowanie było widać
+- Na postoju pasy najbliższego manewru widać już z 1 km
+
+## 2.0-beta.70 · 2026-12-21
+Licznik: klasyczny i asystent, kamera adaptacyjna
+- Zostały dwa widoki licznika: Klasyczny (mapa) i Asystent (droga z pasami z ADAS); dawne „Mapa 3D” i „Automatycznie” przechodzą na klasyczny
+- Widok klasyczny: auto można przeciągnąć w dowolne miejsce ekranu i powiększyć / zmniejszyć (Ustaw elementy → Auto); kamera trzyma auto w tym miejscu
+- Kamera adaptacyjna (na każdej mapie): przybliżenie od prędkości, a przed skrętem płynnie się oddala, żeby było widać miejsce manewru i drogę za nim
+- Na większych skrzyżowaniach (rondo, 5+ dróg, 3+ pasy, rozwidlenie, zjazd) oddala się wcześniej i bardziej, kamera mniej pochylona, budynki półprzezroczyste – nic nie zasłania, gdzie skręcić; dwa manewry tuż po sobie – widać oba
+- Po manewrze kamera wolno wraca do zwykłego widoku; wyłącznik w Ustawienia → Mapa → „Kamera adaptacyjna”
+- Widok klasyczny korzysta z ustawienia „Rozdzielczość mapy na liczniku”
+- Pasek ustawiania elementów: przewijane nazwy, można go przenieść na dół
+
+## 2.0-beta.69 · 2026-12-21
+Licznik – niższa rozdzielczość mapy
+- Mapa na liczniku rysowana domyślnie w połowie rozdzielczości (960 × 360 zamiast 1920 × 720) – 4 razy mniej pikseli dla radia
+- Rozdzielczość do wyboru w Ustawienia → Wyświetlacz → Wirtualny licznik: 35%, 40%, 50%, 60%, 75%, 100%
+- Prędkość, auto, karty i napisy dalej ostre (rysowane osobno nad mapą)
+
+## 2.0-beta.68 · 2026-12-21
+Licznik – jeszcze lżej
+- Nowe ustawienie „Jakość mapy na liczniku” (Ustawienia → Wyświetlacz → Wirtualny licznik): Niska / Średnia / Wysoka
+- Średnia (domyślnie): mapa rysowana w 3/4 rozdzielczości i powiększana – prawie o połowę mniej pikseli dla radia; budynki jako proste bryły (jedna warstwa zamiast ścian z oknami, witryn i dachów)
+- Niska: mapa w 60% rozdzielczości – najlżej; Wysoka: jak dotąd (pełna rozdzielczość, budynki jak na mapie)
+- Auto, napisy i karty zostają ostre w każdej jakości; śnieg na dachach brył dalej widoczny
+- Węższe przyciemnienia po bokach i u góry (mniej rysowania w każdej klatce)
+
+## 2.0-beta.67 · 2026-12-21
+Licznik – płynniej na radiu
+- Mapa na pełnym ekranie rysuje równe 30 klatek/s zamiast rwanych 40–60 (do włączenia 60 kl./s w Ustawienia → Wyświetlacz → Wirtualny licznik)
+- Auto na liczniku rysowane nad mapą w stałym miejscu – wcześniej jego pozycja szła do mapy w każdej klatce ruchu kamery
+- Na liczniku wyłączone rzeczy, które co chwilę czytały budynki z kafelków: skośne dachy z kominami i numery domów (płaskie dachy i śnieg na budynkach zostają)
+- Bez niewidocznej kropki pozycji, która animowała się w tle
+- Widok asystenta: droga rysowana 30 razy na sekundę, obroty bez animowania napisu (pasek dalej płynny)
+
+## 2.0-beta.66 · 2026-12-21
+Śnieg według pogody
+- Zaśnieżona mapa, budynki, auto i czapy śniegu na kartach pokazują się teraz wtedy, gdy w okolicy pada albo leży śnieg (z prognozy: opad i grubość pokrywy), przez cały rok – nie tylko od 1 grudnia do 6 stycznia
+- Po opadach śnieg zostaje jeszcze kilka godzin (chyba że jest powyżej 4 °C); gdy leży – do stopnienia
+- Budynki w śniegu lepiej widać przy niskiej kamerze 3D: grubsza biała czapa na dachach (widoczna z boku), białe attyki; zwykłe bryły też dostały śnieg na dachu
+- Licznik: karty z czapami śniegu, a w widoku asystenta białe pobocza z zaspami i rozjeżdżony śnieg przy krawężniku
+- Lampki i sanie Mikołaja dalej z kalendarza (1.12 – 6.01); w Ustawienia → Zima widać, czy pada i ile śniegu leży
+- „Zawsze” – śnieg zawsze, „Wyłączona” – bez śniegu i świąt
+
+## 2.0-beta.65 · 2026-12-20
+Licznik – elementy do przestawiania
+- Nowy licznik (mapa 3D i asystent): każdy element można przeciągnąć palcem, powiększyć, zmniejszyć albo ukryć – godzina, prędkość, bieg i silnik, manewr / ADAS, muzyka, asystent / ta jazda, przyjazd
+- Auto też: przeciągnięte w górę lub w dół zmienia kamerę mapy i scenę asystenta (więcej drogi przed autem albo auto bliżej)
+- Tryb ustawiania: przycisk z ołówkiem po dotknięciu licznika albo Ustawienia → Wyświetlacz → „Ustaw elementy na liczniku”; elementy bez danych (np. nic nie gra, brak trasy) pokazują się wtedy jako ramki
+- Pasek ustawiania można przenieść na dół ekranu, „Domyślne” przywraca pierwotny układ
+
+## 2.0-beta.63 · 2026-12-20
+Licznik jak w Tesli
+- Mapa na pełnym ekranie (licznik 1920 × 720) ma nowy wygląd: kamera nisko za autem, mapa 3D z budynkami, trasa świeci jak neon, horyzont znika we mgle
+- Nowy widok „Asystent”: droga w perspektywie z pasami z ADAS (wykryte linie świecą, przy zjeżdżaniu z pasa migają na pomarańczowo), auto przed tobą w 3D z odległością i czasem (pomarańczowe – za blisko, czerwone – hamuj); linie przerywane jadą z prędkością auta, droga wygina się na zakrętach
+- Po lewej: godzina, temperatura, duża prędkość ze znakiem ograniczenia, bieg z podpowiedzią, pasek obrotów, płyn / olej / akumulator; po prawej: muzyka ze sterowaniem i asystent pasa albo podsumowanie jazdy
+- U góry manewr ze strzałkami pasów, w rogu czas, odległość i godzina przyjazdu
+- Przyciski (zamknij, do auta, głos, widok, zakończ trasę) pokazują się po dotknięciu ekranu – licznik zostaje czysty
+- Widok do wyboru: automatycznie (z trasą mapa, bez trasy asystent), mapa 3D, asystent albo klasyczny z elementami do przeciągania – w Ustawienia → Wyświetlacz → Wirtualny licznik albo po dotknięciu ekranu
+- Kolory dzień / noc zgodne z motywem
+
+## 2.0-beta.60 · 2026-12-18
+OBD – płynniej i olej
+- Płynniejsze odczyty: kostka wraca po pierwszej odpowiedzi (zapytania „01xx1”), na linii K szybsze dopasowanie czasu (ATAT2), prędkość i obroty w każdym obiegu, doładowanie co drugi
+- Wskazówka obrotomierza i liczby prędkości / obrotów przechodzą płynnie między odczytami zamiast skakać
+- Temperatura oleju: auta z ogólnym OBD na linii K (Touran 1T) – bloki VAG najpierw przez bramkę CAN (zegary i silnik często są tylko na CAN), dopiero potem linia K
+- Nowe miejsce szukania oleju: zegary, blok 003, pole 4 (PQ35: płyn, paliwo, czujnik paliwa, olej)
+
+## 2.0-beta.59 · 2026-12-18
+Poprawki – OBD
+- Kostka OBD nie rozłącza się już co jakiś czas w trasie: gdy ECU przestaje odpowiadać (linia K po odczycie oleju z VAG, zerwana sesja), CAR OS najpierw inicjuje ECU od nowa, bez rozłączania Bluetooth
+- Linia K: dłuższy czas na odpowiedź; powrót do OBD po odczycie bloków VAG z ponawianiem
+- Temperatura oleju z VAG na linii K co 5 min (było co 2); gdy psuje połączenie – wstrzymana do następnego połączenia
+- Chwilowe błędy magistrali nie wyłączają już na stałe odczytu prędkości i obrotów
+- Szybsze ponowne łączenie po prawdziwym rozłączeniu; przyczyna każdego rozłączenia w dzienniku zdarzeń
+
+## 2.0-beta.57 · 2026-12-17
+Sklep z aplikacjami
+- Nowy ekran Sklep (ikona w docku z liczbą aktualizacji, kafel w Aplikacjach): Polecane / Szukaj / Aktualizacje / Zainstalowane
+- Polecane do auta: muzyka i radio (VLC, Auxio, Transistor, RadioDroid), podcasty i wideo (AntennaPod, NewPipe), nawigacja offline (Organic Maps, OsmAnd~), OBD (AndrOBD), narzędzia – lista na GitHubie, nowe apki dochodzą same
+- Dodatki CAR OS (ADAS) – instalacja i aktualizacje w sklepie
+- Szukaj w F-Droid: tysiące darmowych aplikacji, instalacja prosto z ich repozytorium
+- Strona aplikacji: ikona, zrzuty ekranu (dotknij – powiększ), opis, wersja, rozmiar, co nowego
+- Plakietki „pod auto”: działa w poziomie, duże przyciski, bez internetu, przyciski kierownicy
+- Aktualizacje sprawdzane raz dziennie, powiadomienie i „Aktualizuj wszystko” (instalacje po kolei)
+- Zainstalowane: otwórz, ukryj z listy aplikacji, dane (wyczyść / uprawnienia), odinstaluj, rozmiar
+- Instalacja zlecona w CAR OS Connect – radio pobiera i otwiera instalator samo
+
+## 2.0-beta.50 · 2026-12-15
+Poprawki
+- Ustawienia nie wyłączają już aplikacji – sortowanie listy eventów mieszało dwa typy liczb
+
+## 2.0-beta.49 · 2026-12-14
+Eventy
+- Nowy mechanizm eventów: święta, rocznice i niespodzianki przez cały rok – z pliku na GitHubie, nowe eventy przychodzą same raz dziennie (bez aktualizacji)
+- 39 eventów: Trzech Króli, tłusty czwartek (licznik pączków na kaflu), Walentynki, Dzień Kobiet, wiosna (rosnące kwiaty), prima aprilis (żart z kontrolką), Wielkanoc (pisanki, zajączek), śmigus-dyngus (krople na ekranie), Dzień Ziemi, majówka, Dzień Matki, Dzień Dziecka (balony do przebijania palcem), Noc Świętojańska (świetliki), wakacje, Perseidy (więcej spadających gwiazd), Halloween (nietoperze i dynie), Wszystkich Świętych, 11 listopada, Andrzejki (lanie wosku), Mikołajki (prezent), zmiany czasu, przesilenia, Dzień bez samochodu, Dzień Kawy i inne
+- Wyzwalane: pierwszy śnieg w sezonie, sezon na zimówki / letnie (kilka dni poniżej / powyżej 7 °C), okrągły przebieg co 10 000 km, pierwsza jazda w nowym roku
+- Osobiste: Twoje urodziny i imieniny, urodziny auta (z pierwszej rejestracji), rocznica zakupu auta, rocznica z CAR OS
+- Efekty: spadające / unoszące się / przelatujące emoji, ozdoby przy dole ekranu, wybuch przy starcie, kolor akcentu eventu, lampki w kolorach eventu, plakietka na pasku stanu, życzenia (raz dziennie)
+- Kafel „Eventy – dziś i najbliższy” z odliczaniem
+- Ustawienia → Wygląd → Eventy: włącz / wyłącz wszystkie, każdy osobno z podglądem, kolor akcentu, Twoje daty, odświeżenie pliku
+
+## 2.0-beta.42 · 2026-12-13
+Dodatek CAR OS ADAS
+- CAR OS ADAS (asystent kierowcy z kamerą) działa teraz jako dodatek: w tle, bez swojego ekranu – ostrzeżenia pokazuje CAR OS
+- Ostrzeżenia na całym interfejsie: baner u góry i pulsująca ramka przy krawędziach – czerwona przy kolizji i pieszym, pomarańczowa przy zjeździe z pasa (po tej stronie) i za małym odstępie, zielona, gdy auto przed tobą ruszyło
+- Asystent pasa jak na liczniku VW: linie pasa (zielone – wykryte, migające pomarańczowe – zjeżdżasz) i auto przed tobą z odległością – na ekranie Auto i na mapie pełnoekranowej (licznik, do przesunięcia w „Ustaw elementy”)
+- Kafel „ADAS – auto przed tobą” na ekranie głównym i przycisk ADAS w docku (podgląd kamery z wykrywaniem)
+- Ustawienia → Samochód → Dodatki: instalacja i aktualizacje ADAS z CAR OS, włącz/wyłącz, kiedy działa (przy jeździe – gaśnie po postoju, zawsze, ręcznie), ostrzeżenia na ekranie
+- CAR OS podaje ADAS prędkość z auta (OBD) i swój kolor akcentu
+
+## 2.0-beta.40 · 2026-12-13
+Poprawki
+- Aplikacja nie wyłącza się już w pogodną noc – spadająca gwiazda na końcu przelotu dawała ujemną przezroczystość
+
+## 2.0-beta.39 · 2026-12-11
+Wrzucony bieg
+- Podpowiedź zmiany biegu: ↑ od 2500 obr/min w górę, ↓ od 1800 obr/min w dół (↓ tylko gdy po redukcji silnik nie wejdzie na obroty „w górę” – bez skakania strzałek)
+- Oba progi do ustawienia: Ustawienia → Samochód → Wrzucony bieg
+
+## 2.0-beta.38 · 2026-12-11
+Mapa na pełnym ekranie
+- Wrzucony bieg z podpowiedzią ↑ / ↓ na mapie pełnoekranowej (licznik) – gdy są obroty z adaptera OBD; można go przesunąć i powiększyć w „Ustaw elementy”
+
+## 2.0-beta.37 · 2026-12-10
+Poprawki – wrzucony bieg
+- Dobre numery biegów: 4 nie pokazuje się już jako 5, 5 jako 6, a 6 jako „–” – numeracja według proporcji skrzyni 02Q (Touran 2.0 TDI), rozmiar kół dopasowuje się sam
+- Biegi, na których jeszcze nie jechałeś równo, są wyliczane z proporcji skrzyni – szósty działa od razu
+- Pod uwagę bierze najwyżej 6 najpewniejszych nauczonych biegów (przypadkowe odczyty odpadają)
+- Ustawienia → Samochód → Wrzucony bieg: pełna tabela 1–6 (~ = wyliczony)
+
+## 2.0-beta.36 · 2026-12-10
+Poprawki
+- Temperatura na zewnątrz: czujnik auta z CAN jest sprawdzany z pogodą – gdy odbiega o ponad 4 °C (np. stałe 0 °C), radio go pomija i pokazuje temperaturę z pogody (pasek, kafel, motyw VW, ostrzeżenie)
+- „Uwaga, ślisko” wyświetla się najwyżej minutę (dotknij, żeby zamknąć) i nie częściej niż raz na 6 godzin
+
+## 2.0-beta.35 · 2026-12-09
+Zima
+- Szron dokładnie od 0 °C w dół (0, −1, −2…) – powyżej zera znika
+- Im zimniej, tym większy szron w rogach: przy 0 °C mały, od −8 °C pełny (rośnie powoli przy spadku temperatury)
+
+## 2.0-beta.32 · 2026-12-09
+Pogoda na ekranie
+- Śnieg pada tylko wtedy, gdy w pogodzie jest śnieg – gęstość według pogody (lekki / gęsty)
+- Deszcz: krople na szybie – większe spływają, zbierają mniejsze i zostawiają ślad; w jeździe pęd powietrza spycha je do góry i na boki; zetrzyj palcem; mżawka / deszcz / ulewa
+- Burza: deszcz z błyskawicami (błysk ekranu i zygzak pioruna)
+- Mgła: mglista poświata przy dole ekranu i płynące kłęby
+- Słońce w dzień: ciepła poświata w rogu, obracające się promienie i odblask obiektywu
+- Pogodna noc: migoczące gwiazdy u góry i co jakiś czas spadająca gwiazda (w ciemnym motywie)
+- Działa cały rok, według pogody z Open-Meteo tam, gdzie jesteś; Ustawienia → Wygląd → Pogoda na ekranie (przełącznik i podgląd każdego efektu)
+
+## 2.0-beta.31 · 2026-12-09
+Poprawki
+- Pokaz petard i fajerwerków nie wyłącza już aplikacji po 2 sekundach (przy pierwszym wybuchu rakiety)
+
+## 2.0-beta.30 · 2026-12-09
+Zima
+- Sanie Mikołaja lecą niżej, przez środek mapy – u góry zasłaniały je pasek i karty
+
+## 2.0-beta.28 · 2026-12-09
+Zima: szron i Nowy Rok
+- Szron w rogach ekranu tylko przy 0 °C i mrozie (czujnik auta, a bez niego pogoda) – narasta powoli, znika od +2 °C
+- Nowy Rok po nowemu: petardy z palącym się lontem, huk z błyskiem i falą uderzeniową, iskry, strzępy czerwonego papieru, dym, drżenie ekranu, taśmy petard i fajerwerki w tle (kule, trzaskające gwiazdy, złota wierzba)
+- Dźwięki huków i wystrzałów (tylko na postoju), można wyłączyć w Ustawienia → Wygląd → Zima
+- Pokaz raz w roku: o północy 1 stycznia, a jeśli radio było wtedy wyłączone – przy pierwszym włączeniu po Nowym Roku; w czasie jazdy czeka na postój
+- Dotknij, aby zamknąć; w ustawieniach podgląd „Pokaż petardy” i „Pokaż szron”
+
+## 2.0-beta.27 · 2026-12-09
+Wrzucony bieg
+- Wskazanie biegu jak w nowych autach: liczone z obrotów (adapter OBD) i prędkości; N na luzie i postoju, R na wstecznym, „–” przy wciśniętym sprzęgle
+- CAR OS sam uczy się przełożeń Twojej skrzyni w czasie jazdy (równa jazda na każdym biegu) – do tego czasu liczy z typowych przełożeń; nauczone zapisują się w radiu
+- Podpowiedź zmiany biegu ↑ / ↓ jak w VW: wyższy przy wysokich obrotach (gdy po zmianie silnik nie spadnie za nisko), niższy, gdy silnik się dusi; można wyłączyć
+- Bieg na ekranie Auto (nad prędkością), w motywie Sport (przy prędkości), w motywie VW (wiersz BIEG) i jako kafel „Wrzucony bieg” na ekranie głównym
+- Ustawienia → Samochód → Wrzucony bieg: nauczone przełożenia, podpowiedź, „Ucz przełożeń od nowa”
+
+## 2.0-beta.26 · 2026-12-07
+Bloki VAG po linii K
+- Podgląd adaptera OBD → Bloki VAG działa też w autach z diagnostyką po linii K (KWP2000, np. Touran do ok. 2005) – wcześniej tylko CAN („protokół A4 – nie CAN 500k”)
+- Na linii K połączenie ze sterownikiem trwa kilka sekund, potem bloki co ok. 0,3 s; „Silnik na żywo” i skanowanie bloków działają w jednym połączeniu
+- Temperatura oleju po linii K: szukanie jednym połączeniem na sterownik, odczyt co 2 min (każde łączenie zatrzymuje zwykłe OBD na kilka sekund)
+
+## 2.0-beta.25 · 2026-12-07
+Zima ❄
+- Ustawienia → Wygląd → „Zima”: Auto (1 grudnia – 6 stycznia), Zawsze albo Wyłączona
+- Śnieg pada na całym ekranie; w czasie jazdy leci w ekran jak na szybę – im szybciej, tym mocniej
+- Zaśnieżona mapa: biały teren i parki, śnieg na dachach budynków 3D, lód na wodzie, odśnieżone drogi z zaspami na poboczach; w dzień i w nocy
+- Auto 3D na mapie ze śniegiem na dachu, masce i klapie
+- Czapy śniegu z soplami na kartach, doku i dolnym pasku
+- Szron w rogach ekranu – zetrzyj palcem, po półtorej minuty odrasta
+- Migające lampki choinkowe wzdłuż górnego paska
+- Sanie Mikołaja z reniferami przelatują co kilka minut nad mapą (albo od razu: Ustawienia → Zima → „Puść sanie nad mapą”)
+- Kafel „Odliczanie do Świąt i Sylwestra” (do wybrania na ekranie głównym)
+- O północy w Sylwestra fajerwerki na cały ekran i życzenia (podgląd: „Pokaż fajerwerki”)
+- „Uwaga, ślisko!” przy 4 °C i mniej: komunikat z sygnałem i płatek śniegu na pasku (temperatura z auta, a bez niej – z pogody); można wyłączyć
+
+## 2.0-beta.24 · 2026-12-06
+Więcej danych z adaptera OBD
+- Podgląd adaptera → Bloki VAG → „Silnik na żywo”: doładowanie zadane i rzeczywiste, N75, MAF zadany i rzeczywisty, EGR, dawka paliwa i jej limity, ciśnienia, pedał gazu, równomierność pracy cylindrów – odświeżanie ok. co 1 s, z opisami pól
+- „Skanuj wszystkie bloki”: przegląda bloki 001–255 wybranego sterownika (silnik, zegary, ABS, klima…) i pokazuje wszystkie, które odpowiadają; postęp i liczba znalezionych
+- Bloki czytane w jednym otwartym kanale – ok. 0,2 s na blok zamiast 1 s
+- OBD2: VIN, nazwa sterownika, numer kalibracji, kody błędów silnika (zapisane i oczekujące) i kasowanie błędów (z potwierdzeniem)
+
+## 2.0-beta.23 · 2026-12-06
+Podgląd danych z adaptera OBD
+- Ustawienia → Samochód → „Podgląd danych z adaptera”: wszystko, co przychodzi przez kostkę ELM327
+- OBD2 na żywo: wersja adaptera, protokół auta i wszystkie wartości, które sterownik silnika podaje (nazwa, wartość, surowe bajty)
+- Bloki VAG jak w VCDS: wybierz sterownik (silnik, zegary, ABS, klima…) i numer bloku – odczyt raz albo na żywo; wartości liczone wzorami VAG, pod spodem surowy wzór i bajty
+- Konsola: komendy wysyłane do ELM327 i jego odpowiedzi
+
+## 2.0-beta.22 · 2026-12-06
+Temperatura oleju z adaptera OBD
+- Nowy wskaźnik „Olej” na ekranie Auto (pojawia się, gdy adapter odczytuje temperaturę), kafel „Temperatura oleju (OBD)” do wyboru na ekranie głównym, wiersz w motywach VW i Sport
+- Najpierw standardowy odczyt OBD2 (PID 5C); gdy auto go nie ma (VW), adapter czyta bloki pomiarowe VAG jak VCDS – zegary (czujnik oleju jest podłączony do zegarów), a potem sterownik silnika. Znalezione miejsce się zapamiętuje
+- Odczyt co 20 s (temperatura oleju zmienia się powoli), w tym czasie inne wskazania stoją ok. 1 s
+- Ustawienia → Samochód → „Temperatura oleju”: skąd jest odczyt, „Szukaj od nowa”; kroki wyszukiwania w dzienniku błędów
+
+## 2.0-beta.21 · 2026-11-30
+Naprawione wyłączanie się CAR OS
+- CAR OS wyłączał się, gdy ekran z mapą zamknął się (albo szybko przełączyło się ekrany), zanim dorysował się model auta 3D (ok. 1–2 s) – ten sam błąd był w 2.0-beta.18, 19 i 20. Teraz zamknięta mapa porzuca wszystko, co jeszcze na nią czekało
+- Zamknięta mapa nie zostawia w tle wątku do rysowania auta
+
+## 2.0-beta.20 · 2026-11-30
+Powrót do 2.0-beta.18
+- Cofnięte zmiany z 2.0-beta.19 (optymalizacja) – na radiu zacinała się i wyłączała; aplikacja działa dokładnie jak w 2.0-beta.18
+
+## 2.0-beta.19 · 2026-11-26
+Płynniej na radiu – nic nie usunięte
+- Cała aplikacja zbudowana z optymalizacją (R8): szybszy start, płynniejsze przewijanie i animacje, mniejszy plik aktualizacji
+- Numery domów na mapie 3D: liczone dla najbliższych ok. 450 numerów i wszystkie naraz jednym przeliczeniem – wcześniej przy każdym ruchu mapy nawet 1500 osobnych przeliczeń (główna przyczyna szarpania mapy w mieście)
+- Palmy w stylu Miami: to samo – jedno przeliczenie na klatkę zamiast setek
+- „Budynki jak prawdziwe” (dachy): przeliczanie obrysów w tle, ekran nie staje co 1,5 s w czasie jazdy
+- Mapa pod mapą na pełnym ekranie (licznik) nie rysuje się, gdy jest zasłonięta – zamiast dwóch map naraz rysuje się jedna
+- Zegar i pasek stanu odświeżają się raz na minutę zamiast co sekundę (zegar pokazuje godziny i minuty – wygląda tak samo)
+- Migające ostrzeżenia (fotoradar, przekroczenie prędkości, serwis, kafle, shift-light) rysowane bez przeliczania całej karty co klatkę; animacje stoją, gdy nic nie miga (np. kaseta w pauzie)
+- Karta muzyki i ekran Muzyka: co pół sekundy odświeża się tylko pasek postępu, nie cały ekran
+- Komunikaty z radia (CAN, przyciski, Bluetooth) – zapis i rozbiór danych w tle, wątek ekranu wolny
+
+## 2.0-beta.18 · 2026-11-25
+Stabilność i mapa na karcie SIM
+- Mapa: gdy styl mapy się nie wczyta (np. karta SIM jeszcze bez zasięgu zaraz po starcie, słaby zasięg), CAR OS ponawia wczytanie (co 3–30 s) i od razu, gdy internet wróci – wcześniej mapa zostawała pusta, dopóki nie włączyło się Wi-Fi z telefonu
+- Internet z karty SIM: po pojawieniu się sieci mapa od razu ponawia pobieranie kafelków
+- Dziennik błędów: awarie, zacięcia (ekran nie odpowiada dłużej niż 5 s – z miejscem w kodzie), stan internetu (Wi-Fi / karta SIM), ładowanie mapy i brak pamięci; po awarii lub zacięciu wysyła się sam do CAR OS Connect (Ustawienia → Raport danych z radia), ręcznie: Ustawienia → System → „Dziennik błędów”
+- Liquid Glass w radiu lżejszy: gładkie szkło bez „soczewki” na krawędziach (dużo rysowania na słabym radiu – mogło zacinać)
+
+## 2.0-beta.17 · 2026-11-25
+- Wspólny wygląd: animacje (kropla w menu) już się nie synchronizują między telefonem a radiem – każde urządzenie ma swoje ustawienie (telefon mocniejszy, radio słabsze); Glass, styl szkła, jasny / ciemny i kolor akcentu dalej wspólne
+
+## 2.0-beta.16 · 2026-11-25
+Liquid Glass: gładkie albo matowe szkło (jak w telefonie)
+- Ustawienia → Wygląd → „Styl szkła”: Gładkie szkło – przejrzyste karty, tło motywu widać ostro, a przy krawędzi zagina się jak w soczewce, jaśniejsza krawędź; Matowe szkło – jak dotąd, rozmyte i mleczne
+- Gładkie jest teraz domyślne; okna i nakładki na mapie zostają mocniej przyciemnione (czytelność)
+- Styl szkła synchronizuje się z CAR OS Connect (wspólny wygląd)
+
+## 2.0-beta.15 · 2026-11-24
+- Trasa: dowolnie dużo przystanków (do 100) – także z telefonu (stacje i postoje z planu podróży), wcześniej najwyżej 8
+- Duże trasy z telefonu przychodzą w częściach (przekaźnik przyjmuje do 4 KB na wiadomość) – radio składa je samo
+- „Trasa z telefonu … przez 12 punktów” – poprawna odmiana
+
+## 2.0-beta.14 · 2026-11-24
+Odświeżanie danych z auta: w tle i tylko przy pracującym silniku
+- W tle: na czas odświeżania CAR OS kładzie nad wszystkim swój zrzut ekranu, a ekran „Informacje” działa pod spodem – nie widać go (z usługą ułatwień dostępu CAR OS zakryty jest też górny pasek radia)
+- Dotknięcie ekranu w tym czasie przerywa odświeżanie
+- Tylko przy pracującym silniku: odczyt bez obrotów (sam zapłon) jest odrzucany – CAR OS próbuje znowu za 3 min albo od razu, gdy auto ruszy; po zgaszeniu stare wartości znikają
+- Ustawienia → Auto → „W tle (niewidocznie)”: włączone domyślnie, pokazuje, czy jest zgoda na wyświetlanie nad innymi aplikacjami
+
+## 2.0-beta.13 · 2026-11-24
+- Odświeżanie danych z auta: CAR OS szuka teraz ekranu „Informacje” wewnątrz MainApp (nie ma własnej ikony, więc nie było go na liście aplikacji)
+- Wybór ekranu: na górze listy ekrany MainApp, pasujące pierwsze; raport danych z radia pokazuje też te ekrany
+
+## 2.0-beta.12 · 2026-11-24
+Odświeżanie danych z auta
+- Napięcie, temperatury (na zewnątrz, płyn, olej) i zasięg radio TopWay dostaje z auta tylko przy otwartym ekranie „Informacje” – CAR OS otwiera go teraz sam na 2–4 s (aż przyjdą świeże dane) i wraca
+- Kiedy: po włączeniu zapłonu i co 15 min (do zmiany: wyłączone, po starcie, co 5/10/15/30 min) – tylko gdy CAR OS jest na ekranie; nie przy cofaniu, rozmowie, otwartym panelu ani tuż przed manewrem nawigacji
+- Odczytane wartości zostają do następnego odświeżenia (obroty tylko na żywo)
+- Ustawienia → Auto → „Dane z radia (CAN)”: częstotliwość, ekran z danymi (wykryty sam albo do wybrania z listy) i „Odśwież teraz”
+
+## 2.0-beta.11 · 2026-11-24
+Pasy ruchu w nawigacji i nowe panele
+- Nawigacja: przed skrzyżowaniem i zjazdem pod banerem pokazują się pasy ruchu – podświetlone te, którymi jechać (na autostradzie z ok. 1,5 km, w mieście z ok. 500 m)
+- Głos podpowiada pas: „Za 500 metrów zjedź w prawo. Zajmij jeden z dwóch prawych pasów”
+- Pasy z OpenStreetMap – nie na każdej drodze; można wyłączyć: Ustawienia → Nawigacja → „Pasy ruchu”
+- Nowe panele zamiast starych okien: tankowanie, korekta zasięgu, jazda na żywo, szczegóły jazdy, wybór kafla – wjeżdżają od dołu nad całym ekranem, duże przyciski, zamykanie przeciągnięciem w dół, krzyżykiem albo „wstecz”
+- Tankowanie i korekta zasięgu: liczby wpisuje się z dużej klawiatury w panelu (bez klawiatury systemowej zasłaniającej pół ekranu); przytrzymaj ⌫, żeby wyczyścić pole
+
+## 2.0-beta.10 · 2026-11-24
+- Auto na żywo: pierwsza pozycja po ruszeniu idzie do telefonu od razu (alarm „auto jedzie bez Ciebie” w CAR OS Connect)
+
+## 2.0-beta.9 · 2026-11-23
+Korekta zasięgu – kalibracja z licznikiem auta
+- Tankowania → dotknij „Zasięg”: wpisz zasięg z licznika auta, a CAR OS dopasuje swój (albo −/+ 1 %, „Bez korekty”)
+- Korekta działa wszędzie: zasięg w radiu, przypomnienie o tankowaniu, inteligentny plan trasy i CAR OS Connect w telefonie
+- Można ją też ustawić z telefonu; gdy zasięg podaje samo auto (CAN), korekta nie jest potrzebna
+
+## 2.0-beta.8 · 2026-11-23
+- Jazda na żywo: po zakończeniu lub anulowaniu trasy strona z linku od razu chowa linię trasy i cel (auto wysyła „koniec trasy”)
+
+## 2.0-beta.7 · 2026-11-23
+- Modele aut: krawędzie karoserii bez świecącego konturu, podgląd w ustawieniach bez obrysu (na mapie zostaje delikatny obrys ciemnych lakierów)
+
+## 2.0-beta.6 · 2026-11-23
+Modele aut w jakości „studyjnej”
+- Gładkie cieniowanie karoserii (bez kanciastych ścianek) i lakier z odbiciami jak w studiu fotograficznym – softboxy, horyzont, efekt Fresnela na krawędziach
+- Szyby odbijają światło, felgi metaliczne, opony z zaokrąglonym barkiem, przyciemnienie przy ziemi
+
+## 2.0-beta.5 · 2026-11-23
+Realistyczne modele aut
+- Nowe modele 3D auta (na mapie i w ustawieniach): zaokrąglona karoseria, szyby z odbiciem nieba, słupki, lusterka, reflektory i lampy, atrapa, tablice, felgi z ramionami, nadkola, odblask lakieru
+- Te same modele w CAR OS i CAR OS Connect (wspólny moduł), dla każdego typu nadwozia: hatchback, sedan, kombi, SUV, minivan, van, pickup, coupé
+
+## 2.0-beta.3 · 2026-11-23
+Jazda na żywo przez link i ostatnia mila
+- Nawigacja → „Udostępnij jazdę na żywo”: do celu, na 1 h albo na 4 h. Kod QR z linkiem – bliscy widzą w przeglądarce auto na mapie, trasę, ile zostało i godzinę przyjazdu, bez instalowania aplikacji
+- Link zaszyfrowany (klucz tylko w linku), kończy się sam po dojechaniu do celu albo po czasie; można też zakończyć w radiu albo w telefonie
+- Udostępnianie można włączyć też z CAR OS Connect – telefon od razu wysyła link
+- Ostatnia mila: gdy zaparkujesz 150 m – 3 km od celu trasy, CAR OS Connect poprowadzi dalej pieszo chodnikami
+
+## 2.0-beta.2 · 2026-11-23
+Potwierdzenia z telefonu, plan trasy z cenami paliw, wspólny wygląd
+- Komendy z CAR OS Connect (trasa, ulubione, serwis, tankowania…) dostają potwierdzenie – telefon widzi, że radio je wykonało albo co poszło nie tak
+- Ta sama komenda wysłana z telefonu drugi raz nie wykona się podwójnie; ostrzeżenia, które czekały, aż radio się włączy, są pomijane (nieaktualne)
+- Plan trasy: przy tankowaniu cena wybranego paliwa – na stacjach w Niemczech, Francji, Austrii, Włoszech i Hiszpanii, w Polsce cena maksymalna, w innych krajach UE średnia; najtańsze pierwsze, „Inna” pokazuje kolejne propozycje i ile zostanie zasięgu
+- Klucz Tankerkönig wpisany w telefonie trafia też do radia (ceny na stacjach w Niemczech)
+- Poziom paliwa z czujnika auta (dekoder CAN radia): zasięg i litry w baku z auta zamiast szacunku z tankowań; jednostka pola paliwa z MainApp rozpoznawana sama (litry albo %), zawsze do zmiany w „Dane z radia”
+- Ustawienia → Wygląd: „Ten sam wygląd w CAR OS Connect” – Glass, jasny / ciemny i kolor akcentu zmieniają się razem w radiu i w telefonie
+
+## 2.0-beta.1 · 2026-11-23
+CAR OS 2.0 – pierwsza wersja testowa
+- Nowy protokół auto ↔ telefon (wersja 2): CAR OS wysyła swoją wersję i listę obsługiwanych funkcji, CAR OS Connect wie, co auto potrafi
+- Ustawienia → Połączenia → CAR OS Connect: wersja aplikacji w telefonie i czy jest zgodna z autem
+- Komenda, której auto nie zna (np. z nowszego telefonu), dostaje odpowiedź – telefon pokaże „zaktualizuj CAR OS” zamiast cicho nic nie zrobić
+- Wspólny moduł z CAR OS Connect: to samo szyfrowanie i to samo szukanie stacji / przerw przy trasie w aucie i w telefonie, sprawdzane testami przy każdym buildzie
+- Ustawienia → Aktualizacja: przełącznik „Wersja testowa 2.0 (beta)” – wyłącz, by wrócić do aktualizacji stabilnych (powrót do 1.x wymaga odinstalowania)
 
 ## 1.140 · 2026-11-22
 Pojemność baku z telefonu

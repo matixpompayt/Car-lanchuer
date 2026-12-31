@@ -33,7 +33,6 @@ import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Work
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -149,10 +148,10 @@ private fun ColumnScope.SearchPanel(addingStop: Boolean, onPick: (RouteRepositor
             if (!addingStop) {
                 Caption("Ulubione", Modifier.padding(top = 4.dp))
                 Dest(Icons.Rounded.Home, "Dom", p.home.ifBlank { "Dodaj adres" }) {
-                    if (p.home.isBlank()) UiState.openSetup(4) else RouteRepository.planToAddress(p.home, "Dom")
+                    if (p.home.isBlank()) UiState.openSetup(1) else RouteRepository.planToAddress(p.home, "Dom")
                 }
                 Dest(Icons.Rounded.Work, "Praca", p.work.ifBlank { "Dodaj adres" }) {
-                    if (p.work.isBlank()) UiState.openSetup(4) else RouteRepository.planToAddress(p.work, "Praca")
+                    if (p.work.isBlank()) UiState.openSetup(1) else RouteRepository.planToAddress(p.work, "Praca")
                 }
             }
             val loc = LocationRepository.location.value
@@ -186,6 +185,9 @@ private fun ColumnScope.SearchPanel(addingStop: Boolean, onPick: (RouteRepositor
         }
     }
     if (!addingStop) {
+        var share by remember { mutableStateOf(false) }
+        ShareButton({ share = true }, Modifier.fillMaxWidth())
+        if (share) ShareDialog { share = false }
         if (route != null) SecondaryButton("Zakończ trasę", { RouteRepository.cancel(ctx) }, Modifier.fillMaxWidth(), icon = Icons.Rounded.Close)
         else SecondaryButton("Otwórz Mapy Google", { Launch.navigation(ctx) }, Modifier.fillMaxWidth(), icon = Icons.Rounded.Map)
     }
@@ -216,7 +218,7 @@ private fun ColumnScope.PlannerPanel(p: RouteRepository.Plan, onAddStop: () -> U
                 StarButton(p.dest)
             }
         }
-        if (p.stops.size < 8) {
+        if (p.stops.size < pl.mati.caros.core.Proto.MAX_STOPS) {
             Row(
                 Modifier.clip(RoundedCornerShape(14.dp)).clickable { RouteRepository.clearResults(); onAddStop() }.padding(vertical = 8.dp, horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -372,7 +374,7 @@ fun agoText(t: Long): String {
         min < 1 -> "przed chwilą"
         min < 60 -> "$min min temu"
         min < 24 * 60 -> "${min / 60} h ${min % 60} min temu"
-        else -> java.text.SimpleDateFormat("d.MM, HH:mm", java.util.Locale("pl")).format(java.util.Date(t))
+        else -> java.text.SimpleDateFormat("d.MM, HH:mm", PL).format(java.util.Date(t))
     }
 }
 
