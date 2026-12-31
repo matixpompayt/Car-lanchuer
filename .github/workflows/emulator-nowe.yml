@@ -1,0 +1,27 @@
+name: Emulator – nowe wydania
+
+# Co 30 minut: jeśli po ostatnim budowaniu emulatora wyszła nowa wersja CAR OS albo CAR OS Connect, buduje emulator.
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  sprawdz:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - run: |
+          set -eo pipefail
+          t() { gh api "repos/$1/releases?per_page=60" --jq '[.[]|select(.draft|not)|select(.tag_name|test("^v.+-b[0-9]+$"))|.published_at]|max'; }
+          C=$(t matixpompayt/Car-lanchuer); P=$(t matixpompayt/Caros-connect)
+          N=$(printf '%s\n%s\n' "$C" "$P" | sort | tail -1)
+          # jedna próba na wydanie: nieudane budowanie nie powtarza się w kółko
+          L=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/emulator-app.yml/runs?branch=emulator-app&per_page=1" --jq '.workflow_runs[0].created_at // ""')
+          echo "Najnowsze wydanie: $N, ostatnie budowanie emulatora: $L"
+          if [[ "$N" > "$L" ]]; then gh workflow run emulator-app.yml --repo "$GITHUB_REPOSITORY" --ref emulator-app; echo "Uruchomione"; else echo "Emulator jest aktualny"; fi

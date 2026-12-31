@@ -1,0 +1,12 @@
+name: CAR OS Emulator
+
+# Właściwy plik jest na gałęzi „emulator-app”. Ten jest tu tylko po to, żeby GitHub pozwolił go uruchomić
+# (workflow_dispatch wymaga pliku na gałęzi głównej). Ręcznie: Run workflow → gałąź emulator-app.
+on:
+  workflow_dispatch:
+
+jobs:
+  info:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "::error::Wybierz gałąź emulator-app"; exit 1
