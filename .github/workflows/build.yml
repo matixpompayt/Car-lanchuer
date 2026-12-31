@@ -61,7 +61,7 @@ jobs:
             sed -i "s/^## next$/## $VER · $(date +%F)/" "$CL"
             echo "CL_CHANGED=1" >> "$GITHUB_ENV"
           fi
-          awk -v v="## $VER " 'index($0, v)==1 {f=1; next} /^## /{f=0} f' "$CL" | sed '/^#/d' > notes.md
+          awk -v v="## $VER " 'index($0, v)==1 {f=1; next} /^## /{f=0} f' "$CL" | sed '/^#/d; s/ ¦ .*//' > notes.md
           if [ ! -s notes.md ]; then
             PREV=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)
             if [ -n "$PREV" ]; then git log --no-merges --pretty='%B' "$PREV..HEAD"; else git log -1 --pretty='%B'; fi \

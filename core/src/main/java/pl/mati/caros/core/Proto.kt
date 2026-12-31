@@ -76,6 +76,11 @@ object Proto {
          * "urls" (adresy http w sieci lokalnej radia), "until" (ważne do, ms). Telefon pobiera plik prosto z radia.
          */
         const val CLIP = "clip"
+        /**
+         * Alarm auta z OBD ([CarAlarm]): "k" (id rodzaju), "v" (wartość), "lim" (granica), "t" (początek, ms), "spd" (km/h).
+         * Telefon pokazuje powiadomienie we własnym języku; "n" i "h" to tytuł i rada dla telefonu, który nie zna tego rodzaju.
+         */
+        const val ALARM = "alarm"
     }
 
     /** Funkcje (nie osobne komendy), które telefon może sprawdzić w "caps". */

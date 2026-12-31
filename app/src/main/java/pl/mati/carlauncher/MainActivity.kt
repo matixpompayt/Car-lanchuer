@@ -88,6 +88,7 @@ class MainActivity : ComponentActivity() {
         TripRepository.dir = File(filesDir, "trips")
         TripRepository.start()
         pl.mati.carlauncher.data.CarCare.start(this)
+        pl.mati.carlauncher.data.CarAlarms.start(this)
         ForecastRepository.start()
         pl.mati.carlauncher.data.OfflineSpeed.init(this)
         pl.mati.carlauncher.data.SpeedLimitRepository.start()

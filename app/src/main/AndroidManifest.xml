@@ -48,6 +48,16 @@
         android:supportsRtl="false"
         android:theme="@style/Theme.CarLauncher">
 
+        <!-- alarm auta nad inną aplikacją: osobne zadanie, po zamknięciu wraca to, co było na ekranie -->
+        <activity
+            android:name=".AlarmActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:noHistory="true"
+            android:screenOrientation="sensorLandscape"
+            android:taskAffinity="" />
         <activity
             android:name=".MainActivity"
             android:clearTaskOnLaunch="true"

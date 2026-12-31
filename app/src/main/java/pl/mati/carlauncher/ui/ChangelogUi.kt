@@ -38,6 +38,7 @@ import androidx.compose.material.icons.rounded.Navigation
 import androidx.compose.material.icons.rounded.Podcasts
 import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.ReportProblem
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material.icons.rounded.Translate
@@ -175,6 +176,7 @@ private fun icon(id: String) = when (id) {
     "store" -> Icons.Rounded.Storefront
     "history" -> Icons.Rounded.History
     "screens" -> Icons.Rounded.Dashboard
+    "alarms" -> Icons.Rounded.ReportProblem
     "tutorial" -> Icons.Rounded.School
     "tips" -> Icons.Rounded.Lightbulb
     "setup", "welcome" -> Icons.Rounded.DirectionsCar
@@ -198,6 +200,7 @@ private fun HighlightButton(h: Highlights.Item, modifier: Modifier = Modifier, o
             "weather", "media" -> if (!done) { ClusterLayout.add(h.id); Toaster.show("${h.title}: dodane na licznik (widok klasyczny)") }
             "store" -> { Changelog.markSeen(); UiState.go(Screen.STORE) }
             "history" -> onList()
+            "alarms" -> { Changelog.markSeen(); UiState.openSettings("alarm") }
             "widgets" -> { Changelog.markSeen(); ClusterLayout.editing.value = true; UiState.mapFull.value = true }
             "tutorial" -> { Changelog.markSeen(); Guide.startTutorial() }
             "setup", "welcome" -> { Changelog.markSeen(); UiState.openSetup(0) }
@@ -223,7 +226,7 @@ private fun BigHighlight(h: Highlights.Item, modifier: Modifier, onList: () -> U
     val shape = RoundedCornerShape(CarColors.theme.radius(30.dp))
     Column(modifier.clip(shape).carSurface(shape, CarColors.Card)) {
         Box(Modifier.weight(1f).fillMaxWidth().background(CarColors.MapBg), contentAlignment = Alignment.Center) {
-            if (h.id == "weather") WeatherArt() else if (h.id == "tutorial") TutorialArt() else if (h.id == "store") StoreArt()
+            if (h.id == "weather") WeatherArt() else if (h.id == "tutorial") TutorialArt() else if (h.id == "store") StoreArt() else if (h.id == "alarms") AlarmArt()
             else Icon(icon(h.id), null, tint = LocalAccent.current, modifier = Modifier.size(130.dp))
         }
         Row(Modifier.padding(horizontal = 28.dp, vertical = 22.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {

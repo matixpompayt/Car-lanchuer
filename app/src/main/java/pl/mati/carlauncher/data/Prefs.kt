@@ -146,6 +146,13 @@ object Prefs {
     /** Światła, STOP, ustąp, przejścia, przejazdy, fotoradary na mapie (OSM). */
     val mapSigns = MutableStateFlow(true)
     val turboTimer = MutableStateFlow(true)
+    // alarmy auta z OBD (cały ekran)
+    val alarmsOn = MutableStateFlow(true)
+    /** Wyłączone rodzaje (id z CarAlarm.Kind). */
+    val alarmsOff = MutableStateFlow<Set<String>>(emptySet())
+    val alarmVoice = MutableStateFlow(true)
+    val alarmCoolant = MutableStateFlow(115)
+    val alarmOil = MutableStateFlow(135)
     /** Kto prowadzi: "caros" (własna nawigacja z głosem) albo "google" (Mapy Google w tle). */
     val navEngine = MutableStateFlow("caros")
     val navVoice = MutableStateFlow(true)
@@ -259,6 +266,11 @@ object Prefs {
         mapAdaptive.value = p.getBoolean("map_adaptive", true)
         mapSigns.value = p.getBoolean("map_signs", true)
         turboTimer.value = p.getBoolean("turbo_timer", true)
+        alarmsOn.value = p.getBoolean("al_on", true)
+        alarmsOff.value = (p.getString("al_off", "") ?: "").split(',').filter { it.isNotBlank() }.toSet()
+        alarmVoice.value = p.getBoolean("al_voice", true)
+        alarmCoolant.value = p.getInt("al_coolant", 115)
+        alarmOil.value = p.getInt("al_oil", 135)
         navEngine.value = p.getString("nav_engine", "caros") ?: "caros"
         navVoice.value = p.getBoolean("nav_voice", true)
         navLanes.value = p.getBoolean("nav_lanes", true)
@@ -374,6 +386,14 @@ object Prefs {
     fun setNavVoice(v: Boolean) { navVoice.value = v; edit { putBoolean("nav_voice", v) } }
     fun setNavLanes(v: Boolean) { navLanes.value = v; edit { putBoolean("nav_lanes", v) } }
     fun setMapSigns(v: Boolean) { mapSigns.value = v; edit { putBoolean("map_signs", v) } }
+    fun setAlarmsOn(v: Boolean) { alarmsOn.value = v; edit { putBoolean("al_on", v) } }
+    fun setAlarmKind(id: String, on: Boolean) {
+        alarmsOff.value = if (on) alarmsOff.value - id else alarmsOff.value + id
+        edit { putString("al_off", alarmsOff.value.joinToString(",")) }
+    }
+    fun setAlarmVoice(v: Boolean) { alarmVoice.value = v; edit { putBoolean("al_voice", v) } }
+    fun setAlarmCoolant(v: Int) { alarmCoolant.value = v.coerceIn(105, 125); edit { putInt("al_coolant", alarmCoolant.value) } }
+    fun setAlarmOil(v: Int) { alarmOil.value = v.coerceIn(120, 155); edit { putInt("al_oil", alarmOil.value) } }
     fun setTurboTimer(v: Boolean) { turboTimer.value = v; edit { putBoolean("turbo_timer", v) } }
     fun setMapSnap(v: Boolean) { mapSnap.value = v; edit { putBoolean("map_snap", v) } }
     fun setMapAdaptive(v: Boolean) { mapAdaptive.value = v; edit { putBoolean("map_adaptive", v) } }

@@ -257,6 +257,8 @@ private fun Shell() {
         FireworksOverlay()
         if (!mapFull) SnowOverlay()
         EventBanner()
+        // alarm auta z OBD: cały ekran na czerwono, potem pasek
+        CarAlarmOverlay()
         // ostrzeżenia dodatku CAR OS ADAS – nad wszystkim
         AdasAlertOverlay()
     }

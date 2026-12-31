@@ -18,7 +18,9 @@ object Highlights {
         Item("screens", 0, "Porządek na ekranach", "Kafle i pogoda nie zasłaniają już limitu ani przycisków mapy.", null, "2.0.5"),
     )
 
-    val ALL = (if (BuildConfig.PLAY) PLAY_ONLY else emptyList()) + listOf(
+    val ALL = listOf(
+        Item("alarms", 100233, "Alarmy auta", "Przegrzanie, brak ładowania i brak doładowania na cały ekran.", "Zobacz", "2.0.6"),
+    ) + (if (BuildConfig.PLAY) PLAY_ONLY else emptyList()) + listOf(
         Item("settings", 100221, "Poukładane ustawienia", "Krótkie strony i wyszukiwarka: wpisz np. „jasność”.", "Otwórz"),
         Item("welcome", 100221, "Nowe przywitanie", "Jak w nowym telefonie, z animacjami i Twoim autem.", "Zobacz"),
         Item("lang", 100220, "Wersja angielska", "Cały CAR OS i głos nawigacji po polsku albo angielsku.", "Zmień język"),

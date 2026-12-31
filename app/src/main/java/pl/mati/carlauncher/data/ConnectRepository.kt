@@ -332,6 +332,15 @@ object ConnectRepository {
         }
     }
 
+    /** Alarm auta od razu na telefon (osobna wiadomość, bez czekania na status). */
+    fun publishAlarm(a: pl.mati.caros.core.CarAlarm.Active, speed: Int?) {
+        if (key(false) == null) return
+        send(
+            JSONObject().put("type", Proto.Msg.ALARM).put("k", a.kind.id).put("v", Math.round(a.value * 100) / 100.0).put("lim", Math.round(a.limit * 100) / 100.0)
+                .put("t", System.currentTimeMillis()).put("spd", speed ?: JSONObject.NULL).put("n", a.kind.title).put("h", a.kind.hint),
+        )
+    }
+
     private fun placeJson(a: String, lat: Double?, lon: Double?): JSONObject =
         JSONObject().put("a", a).put("lat", lat ?: JSONObject.NULL).put("lon", lon ?: JSONObject.NULL)
 

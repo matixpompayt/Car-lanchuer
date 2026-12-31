@@ -55,6 +55,14 @@ object ObdManager {
     val status = MutableStateFlow(Status.OFF)
     val data = MutableStateFlow(ObdData())
     val message = MutableStateFlow<String?>(null)
+    /** Kiedy ostatnio przyszła odpowiedź na PID („05”, „0B”…) i napięcie („RV”) – [data] trzyma ostatnią wartość także po przerwie. */
+    val readAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    /** Pedał gazu w % (PID 49), tylko w aucie, które go podaje. */
+    @Volatile var pedal: Int? = null
+
+    /** Czy wartość [pid] ma najwyżej [ms] milisekund. */
+    fun fresh(pid: String, ms: Long): Boolean = System.currentTimeMillis() - (readAt[pid] ?: 0L) <= ms
+
     /** Skąd jest temperatura oleju (opis do ustawień), null = jeszcze nie wiadomo. */
     val oilSource = MutableStateFlow<String?>(null)
 
@@ -274,6 +282,8 @@ object ObdManager {
         val raws = HashMap<Int, PidRaw>()
         var exploreIdx = 0
 
+        readAt.clear()
+        pedal = null
         var busErrs = 0
         // „01xx1” – ELM wraca po pierwszej odpowiedzi zamiast czekać na kolejne sterowniki (dużo szybciej);
         // stare klony tego nie znają („?”) – wtedy zwykłe zapytania
@@ -335,6 +345,7 @@ object ObdManager {
                 return null
             }
             failures[pid] = 0
+            readAt[pid] = System.currentTimeMillis()
             busErrs = 0
             recoverFails = 0
             afterVag = false
@@ -404,7 +415,14 @@ object ObdManager {
             if (d.speed != null && nowMs - speedAt > STALE_MS) d = d.copy(speed = null)
             if (d.rpm != null && nowMs - rpmAt > STALE_MS) d = d.copy(rpm = null)
             data.value = d
-            if (cycle % 2 == 0) query("0B")?.let { d = d.copy(mapKpa = it[0]) }
+            if (cycle % 2 == 0) {
+                query("0B")?.let { d = d.copy(mapKpa = it[0]) }
+                // alarm „brak doładowania”: gaz musi być z tej samej chwili co ciśnienie
+                if (CarAlarms.wantsPedal() && (d.rpm ?: 0) >= 1900) {
+                    if (!isKline() && 0x49 in supported.value) query("49")?.let { pedal = it[0] * 100 / 255 }
+                    if (cycle % 5 != 0) query("04")?.let { d = d.copy(load = it[0] * 100 / 255) }
+                }
+            }
 
             if (cycle % 5 == 0) {
                 query("05")?.let { d = d.copy(coolant = it[0] - 40) }
@@ -413,7 +431,7 @@ object ObdManager {
                     val rv = io.cmd("ATRV")
                     Regex("""\d+[.,]\d+""").find(rv)?.value
                         ?.replace(',', '.')?.toFloatOrNull()
-                        ?.let { d = d.copy(voltage = it) }
+                        ?.let { d = d.copy(voltage = it); readAt["RV"] = System.currentTimeMillis() }
                 } catch (_: IOException) {
                 }
             }
@@ -425,7 +443,7 @@ object ObdManager {
                 query("5C")?.let { d = d.copy(oil = it[0] - 40); oilSource.value = "OBD2 (PID 5C)" }
             } else if ((failures["5C"] ?: 0) >= 3 && System.currentTimeMillis() >= oilAt) {
                 val t = vagOil()
-                if (t != null) d = d.copy(oil = t)
+                if (t != null) { d = d.copy(oil = t); readAt["5C"] = System.currentTimeMillis() }
                 afterVag = true
                 // linia K: każde połączenie ze sterownikiem to kilka sekund bez zwykłego OBD – co 5 min
                 oilAt = System.currentTimeMillis() + if (isKline()) 300_000 else 20_000

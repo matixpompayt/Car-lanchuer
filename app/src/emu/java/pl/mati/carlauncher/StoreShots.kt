@@ -93,9 +93,15 @@ class StoreShots {
 
     private val art by lazy { cover() }
 
+    /** Udawana awaria (alarmy auta) zamiast zwykłych odczytów. */
+    @Volatile private var fault: ObdManager.ObdData? = null
+
+    private fun shell(c: String) { ins.uiAutomation.executeShellCommand(c).close(); Thread.sleep(600) }
+
     /** Dane, które w aucie przychodzą z radia i adaptera. */
     private fun feed() {
-        val o = ObdManager.ObdData(speed = if (parked) 0 else 48, rpm = if (parked) 830 else 1650, coolant = 90, load = 31, mapKpa = 136, voltage = 14.2f, oil = 94)
+        val o = fault ?: ObdManager.ObdData(speed = if (parked) 0 else 48, rpm = if (parked) 830 else 1650, coolant = 90, load = 31, mapKpa = 136, voltage = 14.2f, oil = 94)
+        for (p in listOf("04", "05", "0B", "5C", "RV")) ObdManager.readAt[p] = System.currentTimeMillis()
         if (ObdManager.data.value != o) ObdManager.data.value = o
         ObdManager.status.value = ObdManager.Status.CONNECTED
         val can = mapOf(CanRepository.Field.FUEL to 58.0, CanRepository.Field.RANGE to 540.0, CanRepository.Field.OUTSIDE to 6.0)
@@ -227,5 +233,71 @@ class StoreShots {
         shot("$lang-$name$suffix-2", if (needsRoute || name == "home") 5000 else 100)
         if (parked) shot("$lang-$name-3", 15_000)
         drive = false
+    }
+
+    /** Alarmy auta: prawdziwe wykrywanie przegrzania z udawanych odczytów, pasek, próbne alarmy, ustawienia, licznik i inna aplikacja. */
+    @Test fun alarms() {
+        val lang = InstrumentationRegistry.getArguments().getString("lang") ?: "pl"
+        Prefs.init(ctx)
+        Prefs.store?.edit()?.clear()?.putInt("cl_seen_code", Int.MAX_VALUE)?.putString("cl_seen_ver", BuildConfig.VERSION_NAME)?.putBoolean("tips_on", false)?.putString("ev_on", "0")
+            ?.putString("lang", lang)?.putFloat("al_boost", 1.24f)?.commit()
+        Prefs.profile.value = Profile("Anna", "", if (lang == "en") "My car" else "Moje auto", "2.0 TDI", "2018", setupDone = true)
+        Prefs.bootAnim.value = false; Prefs.winter.value = "off"; Prefs.weatherFx.value = false; Prefs.iceWarn.value = false
+        Prefs.themeMode.value = "dark"; Prefs.autoNight.value = false; Prefs.tireSnooze.value = Long.MAX_VALUE / 2; Prefs.suggestHome.value = false
+        Prefs.destSuggest.value = false; Prefs.turboTimer.value = false; Prefs.mapEngine.value = "osm"; Prefs.homeTiles.value = "coolant,boost,volt"
+        line = listOf(52.20560 to 21.01750, 52.20660 to 21.02120); base = 10.0
+        LocationRepository.onLocationChanged(fix())
+        ctx.startActivity(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        Thread.sleep(5000)
+        ui { UiState.phase.value = Phase.MAIN; Events.enabledAll.value = false; Guide.tipsOn.value = false }
+        ui { ctx.getSystemService(LocationManager::class.java).removeUpdates(LocationRepository); demoData() }
+        Thread {
+            while (drive) { try { ui { feed() } } catch (e: Throwable) { say("dane: $e") }; Thread.sleep(250) }
+        }.start()
+        val a = pl.mati.carlauncher.data.CarAlarms
+        val kinds = pl.mati.caros.core.CarAlarm.Kind.entries
+        fun state() = "pełny=${a.full.value?.kind} trwa=${a.active.value.map { it.kind }} historia=${a.history.value.size}"
+        Thread.sleep(6000)
+        say("przed: ${state()}")
+        fault = ObdManager.ObdData(speed = 92, rpm = 2400, coolant = 118, load = 40, mapKpa = 150, voltage = 14.1f, oil = 112)
+        var w = 0
+        while (a.full.value == null && w++ < 80) Thread.sleep(250)
+        say("alarm po ${w * 250} ms: ${state()}")
+        shot("$lang-alarm-1-silnik", 2500)
+        Thread.sleep(10_000)
+        say("po 12 s: ${state()}")
+        shot("$lang-alarm-2-pasek", 500)
+        fault = null
+        Thread.sleep(6000)
+        say("ostygł: ${state()}")
+        for (k in kinds.drop(1)) { ui { a.preview(k) }; shot("$lang-alarm-3-${k.id}", 1800) }
+        Thread.sleep(16_000)
+        say("po próbnych: ${state()}")
+        ui { UiState.openSettings("alarm") }
+        shot("$lang-alarm-4-ustawienia", 3000)
+        repeat(3) { shell("input swipe 1300 900 1300 200 300") }
+        shot("$lang-alarm-5-historia", 2000)
+        ui { UiState.go(Screen.HOME); Prefs.uiTheme.value = "minimal"; Prefs.themeMode.value = "light"; a.preview(kinds[2]) }
+        Thread.sleep(2000); ui { a.collapse() }
+        shot("$lang-alarm-6-jasny", 1500)
+        Thread.sleep(14_000)
+        ui { Changelog.showAll() }
+        // „Co nowego” gasi feed(), więc zrzut od razu
+        drive = false; Thread.sleep(600); ui { Changelog.showAll() }
+        shot("$lang-alarm-7-nowosci", 2500)
+        ui { Changelog.markSeen() }
+        // alarm nad inną aplikacją: pokazuje się i sam znika
+        shell("appops set ${ctx.packageName} SYSTEM_ALERT_WINDOW allow")
+        shell("am start -a android.settings.SETTINGS")
+        Thread.sleep(5000)
+        ui { a.preview(kinds[0]) }
+        shot("$lang-alarm-8-inna-aplikacja", 2500)
+        shot("$lang-alarm-9-po-alarmie", 10_000)
+        ctx.startActivity(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); Thread.sleep(4000)
+        // wirtualny licznik, który rozciąga obraz 1,5 raza
+        ui { Prefs.themeMode.value = "dark"; Prefs.clusterStretch.value = 1.5f; UiState.mapFull.value = true }
+        Thread.sleep(3000); ui { a.preview(kinds[2]) }
+        shot("$lang-alarm-6-licznik", 2000); ui { a.collapse() }; shot("$lang-alarm-6-licznik-pasek", 1500)
+        shot("$lang-alarms", 100)
     }
 }

@@ -474,6 +474,7 @@ object NavVoice : TextToSpeech.OnInitListener {
     private var appCtx: Context? = null
     private var focus: AudioFocusRequest? = null
     private var pending: String? = null
+    private var pendingForce = false
 
     /** Problem z głosem (np. brak polskiego) – do pokazania w ustawieniach. */
     val problem = MutableStateFlow<String?>(null)
@@ -507,7 +508,7 @@ object NavVoice : TextToSpeech.OnInitListener {
             @Deprecated("Deprecated in Java")
             override fun onError(utteranceId: String?) = release()
         })
-        pending?.let { pending = null; say(it) }
+        pending?.let { pending = null; say(it, pendingForce) }
     }
 
     /** Po zmianie języka aplikacji – głos w tym samym języku. */
@@ -520,6 +521,7 @@ object NavVoice : TextToSpeech.OnInitListener {
         val t = tts
         if (t == null || !ready) {
             pending = text
+            pendingForce = force
             return
         }
         val am = appCtx?.getSystemService(AudioManager::class.java)
