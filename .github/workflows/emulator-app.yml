@@ -205,7 +205,7 @@ jobs:
           for f in zestaw/*.apk; do grep -qxF "$(basename $f)" <<< "$HAVE" || gh release upload $T "$f"; done
           # lista na końcu, kiedy wszystkie pliki już są
           gh release upload $T zestaw/wersje.json --clobber
-# stare paczki zostają: starszy emulator może je mieć na wbudowanej liście
+          # stare paczki zostają: starszy emulator może je mieć na wbudowanej liście
           # ta sama lista pod drugim adresem, gdyby pobieranie z wydań nie działało
           mkdir /tmp/l; cp zestaw/wersje.json /tmp/l/; cd /tmp/l; git init -q; git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"; git add -A; git commit -qm "Lista wersji"
           git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" HEAD:emulator-lista
