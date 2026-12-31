@@ -1,10 +1,9 @@
-Nowy wygląd i trzy nowe rzeczy:
+Naprawiona instalacja CAR OS i Connect w emulatorze na telefonie:
 
-- Wybór wersji: oficjalna albo beta, osobno dla CAR OS i CAR OS Connect.
-- Aktualizacja samego CAR OS albo samego Connect, bez pobierania całego emulatora.
-- Trzeci ekran: licznik 1920×720. Pojawia się dopiero po włączeniu przyciskiem u góry.
-- Pasek jazdy z wykresem prędkości: przeciągnij, żeby przenieść auto w inne miejsce trasy.
-- Klawiatura telefonu po dotknięciu pola tekstowego na ekranie radia albo telefonu.
+- Otwiera się zwykły instalator Androida, tak samo jak przy aktualizacji CAR OS Connect.
+- Pobrana paczka zostaje w pamięci. Powtórka instalacji nie pobiera jej od nowa.
+- Zerwane pobieranie wznawia się samo od miejsca, w którym stanęło.
+- Lista wersji jest wbudowana, a gdy coś nie wyjdzie, emulator pokazuje powód i inne sposoby instalacji.
 
 Telefon (Android 10 lub nowszy): CarOS-Emulator-telefon.apk
 Windows 10/11: CarOS-Emulator-komputer.exe (resztę pobiera sam)

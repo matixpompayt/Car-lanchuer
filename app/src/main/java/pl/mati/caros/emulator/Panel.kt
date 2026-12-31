@@ -103,12 +103,24 @@ fun AppRow(k: Kind, tools: @Composable () -> Unit = {}) {
         }
         Choice(Channel.entries.map { it to it.label }, ch, Modifier.fillMaxWidth()) { if (p == null) Apps.choose(k, it) }
         when {
-            p != null -> {
-                T(if (p > 1f) "Instaluję ${wait?.version.orEmpty()}" else "Pobieram ${wait?.version.orEmpty()}, ${(p * 100).toInt()}%", 14, C.Dim)
-                if (p > 1f) LinearProgressIndicator(Modifier.fillMaxWidth(), C.Accent, C.Raised) else LinearProgressIndicator({ p }, Modifier.fillMaxWidth(), C.Accent, C.Raised)
+            p == Apps.OPEN -> {
+                T("Potwierdź instalację ${wait?.version.orEmpty()} w okienku Androida.", 14, C.Dim)
+                Btn("Pokaż okienko jeszcze raz", modifier = Modifier.fillMaxWidth()) { Apps.install(k) }
             }
-            wait != null -> Btn((if (ver == null) "Zainstaluj " else "Zaktualizuj do ") + wait.version + ", ${wait.size / 1_000_000} MB", Look.MAIN, R.drawable.i_download, Modifier.fillMaxWidth()) { Apps.install(k) }
-            ver == null && Apps.packs.isEmpty() -> T(if (Apps.checking) "Sprawdzam wersje" else "Brak listy wersji. Sprawdź internet", 14, C.Dim)
+            p == Apps.RETRY -> { T("Słaby zasięg, ponawiam pobieranie ${wait?.version.orEmpty()}", 14, C.Dim); LinearProgressIndicator(Modifier.fillMaxWidth(), C.Accent, C.Raised) }
+            p != null -> { T("Pobieram ${wait?.version.orEmpty()}, ${(p * 100).toInt()}%", 14, C.Dim); LinearProgressIndicator({ p }, Modifier.fillMaxWidth(), C.Accent, C.Raised) }
+            wait != null -> {
+                val here = remember(tick, wait, p) { Apps.ready(wait) }
+                Btn((if (ver == null) "Zainstaluj " else "Zaktualizuj do ") + wait.version + if (here) ", już pobrane" else ", ${wait.size / 1_000_000} MB", Look.MAIN, if (here) null else R.drawable.i_download, Modifier.fillMaxWidth()) { Apps.install(k) }
+                if (Apps.failed[k] == true) {
+                    T("Poprzednia instalacja się nie udała. Jeśli powtórka też nie pomoże, spróbuj inaczej:", 13, C.Dim)
+                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+                        Btn("Drugi sposób", modifier = Modifier.weight(1f)) { Apps.install(k, other = true) }
+                        Btn("Przeglądarka", modifier = Modifier.weight(1f)) { Apps.browser(k) }
+                    }
+                }
+            }
+            ver == null && Apps.checking -> T("Sprawdzam wersje", 14, C.Dim)
             ver == null -> T("W tym kanale nie ma teraz wersji", 14, C.Dim)
         }
         tools()
@@ -144,6 +156,7 @@ private fun AppsPanel(a: MainActivity) {
     if (a.pc) T("Nową wersję emulatora pobiera program na Windows przy uruchomieniu.", 13, C.Dim)
     Btn(if (Apps.checking) "Sprawdzam" else "Sprawdź aktualizacje", icon = R.drawable.i_refresh, modifier = Modifier.fillMaxWidth(), on = !Apps.checking) { Apps.check(self = !a.pc, ask = true) }
     Apps.note?.let { T(it, 14, C.Dim) }
+    Apps.offline?.let { T("Nie sprawdzono nowszych wersji. $it", 13, C.Dim) }
 }
 
 private fun size(a: MainActivity, w: Int) = when (w) { 1024 -> a.radio.size(1024, 600, 160); 1920 -> a.radio.size(1920, 1080, 240); 2000 -> a.radio.size(2000, 1200, 240); else -> a.radio.size(1280, 720, 160) }

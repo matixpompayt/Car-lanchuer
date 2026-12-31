@@ -103,7 +103,7 @@ private fun News(a: MainActivity) {
         list.forEach { k ->
             val w = Apps.waiting(k) ?: return@forEach; val p = Apps.progress[k]
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 6.dp).clip(RoundedCornerShape(12.dp)).background(C.Panel).padding(start = 14.dp, end = 6.dp, top = 5.dp, bottom = 5.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-                T(if (p == null) "Jest ${k.title} ${w.version}" else if (p > 1f) "Instaluję ${k.title} ${w.version}" else "Pobieram ${k.title} ${w.version}, ${(p * 100).toInt()}%", 15, modifier = Modifier.weight(1f).padding(vertical = 9.dp), lines = 1)
+                T(if (p == null) "Jest ${k.title} ${w.version}" else if (p == Apps.OPEN) "Potwierdź instalację ${k.title}" else if (p == Apps.RETRY) "Słaby zasięg, ponawiam ${k.title}" else "Pobieram ${k.title} ${w.version}, ${(p * 100).toInt()}%", 15, modifier = Modifier.weight(1f).padding(vertical = 9.dp), lines = 1)
                 if (p == null) Btn("Zaktualizuj", Look.MAIN) { Apps.install(k) }
             }
         }
@@ -127,7 +127,8 @@ private fun First(a: MainActivity) {
             if (!remember(tick) { Apps.allowed(ctx) }) Btn("Pozwól emulatorowi instalować aplikacje", Look.MAIN, modifier = Modifier.fillMaxWidth()) { Apps.askAllowed(ctx) }
             Kind.entries.forEach { k -> Box(Modifier.clip(RoundedCornerShape(16.dp)).background(C.Panel).padding(16.dp)) { AppRow(k) } }
             Apps.note?.let { T(it, 14, C.Hot) }
-            if (Apps.packs.isEmpty() && !Apps.checking) Btn("Sprawdź ponownie", icon = R.drawable.i_refresh) { Apps.check(self = !a.pc, ask = true) }
+            Apps.offline?.let { T("Nie sprawdzono nowszych wersji. $it", 13, C.Dim) }
+            if (Apps.offline != null && !Apps.checking) Btn("Sprawdź ponownie", icon = R.drawable.i_refresh) { Apps.check(self = !a.pc, ask = true) }
             if (Kind.entries.any { Apps.has(it) }) Btn("Otwórz z tym, co jest") { a.startShown() }
         }
     }

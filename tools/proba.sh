@@ -19,7 +19,23 @@ for i in $(seq 1 90); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')
 adb root; sleep 5; adb wait-for-device; sleep 10
 adb shell settings put system screen_off_timeout 1800000; adb shell setprop persist.sys.timezone Europe/Warsaw
 adb shell settings put global policy_control 'immersive.full=*'; adb shell settings put secure immersive_mode_confirmations confirmed
-for f in zestaw/car-$CH-*-x86_64.apk zestaw/phone-$CH-*-x86_64.apk emulator/app-release.apk; do for n in 1 2 3; do adb install -r -g $f | tee /tmp/i | grep Success && break; cat /tmp/i; sleep 8; done; done
+inst() { for n in 1 2 3; do adb install -r -g $1 | tee /tmp/i | grep Success && return; cat /tmp/i; sleep 8; done; }
+# dotknięcie przycisku po napisie
+tapt() { adb shell uiautomator dump /sdcard/u.xml > /dev/null; local b=$(adb shell cat /sdcard/u.xml | tr '>' '\n' | grep -E "text=\"($1)" | head -1 | grep -oE 'bounds="[^"]*"' | grep -oE '[0-9]+' | tr '\n' ' '); [ -n "$b" ] || { echo "brak: $1" >> $S/pierwsze.txt; return 1; }; set -- $b; adb shell input tap $((($1+$3)/2)) $((($2+$4)/2)); }
+pic() { adb exec-out screencap -p > $S/$1.png; }
+# pierwsze uruchomienie na telefonie: bez internetu, potem pobranie i instalacja obu aplikacji palcem
+inst emulator/app-release.apk; adb shell appops set $EMU REQUEST_INSTALL_PACKAGES allow
+adb shell wm size 1080x2400; adb shell wm density 420; adb shell svc wifi disable; adb shell svc data disable; sleep 6
+adb shell am start -n $EMU/.MainActivity --es kanal $CH > /dev/null; sleep 14; pic 00a-bez-internetu
+tapt "Zainstaluj .*MB"; sleep 6; pic 00b-ponawia
+adb shell svc wifi enable; adb shell svc data enable; sleep 40; pic 00c-okienko
+tapt "Cancel|CANCEL|Anuluj"; sleep 6; pic 00d-anulowane
+tapt "Zainstaluj .*pobrane"; sleep 8; tapt "Install|INSTALL|Update"; sleep 25; pic 00e-po-pierwszej
+adb shell input keyevent KEYCODE_BACK; sleep 3; adb shell am start -n $EMU/.MainActivity > /dev/null; sleep 5; pic 00f
+tapt "Zainstaluj .*MB"; sleep 25; tapt "Install|INSTALL|Update"; sleep 30; pic 00g-po-drugiej
+for p in $CAR $TEL; do echo "$p $(adb shell dumpsys package $p | grep -m1 versionName)"; done | tee -a $S/pierwsze.txt
+adb uninstall $CAR; adb uninstall $TEL; adb shell pm clear $EMU; adb shell wm size reset; adb shell wm density reset; sleep 5
+for f in zestaw/car-$CH-*-x86_64.apk zestaw/phone-$CH-*-x86_64.apk emulator/app-release.apk; do inst $f; done
 adb logcat -G 16M; adb logcat -c
 cap() { adb exec-out screencap -p > $S/$1.png; { echo "== $1"; for p in $CAR $TEL $EMU; do echo "$p: $(adb shell pidof $p)"; done; } >> $S/proba.txt; }
 am() { adb shell am start -n $EMU/.MainActivity "$@" > /dev/null; sleep 4; }

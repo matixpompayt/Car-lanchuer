@@ -32,6 +32,8 @@ jobs:
 
   # aplikacja emulatora (jedna paczka na telefon i na komputer)
   emulator:
+    needs: zestaw
+    if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -41,6 +43,9 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
+      # lista wersji wbudowana w emulator: działa też bez połączenia z GitHubem
+      - uses: actions/download-artifact@v4
+        with: { name: lista, path: app/src/main/assets }
       - run: |
           set -o pipefail; chmod +x gradlew
           export EMU_KEYSTORE=$PWD/klucz/keystore/caros.jks
@@ -106,6 +111,8 @@ jobs:
       - run: python3 tools/zestaw.py; ls -la zestaw; cat zestaw/wersje.json
       - uses: actions/upload-artifact@v4
         with: { name: zestaw, path: zestaw, compression-level: 0 }
+      - uses: actions/upload-artifact@v4
+        with: { name: lista, path: zestaw/wersje.json }
 
   proba:
     needs: [zestaw, emulator]
@@ -184,7 +191,7 @@ jobs:
   # paczki CAR OS i Connect: emulator pobiera stąd każdą osobno
   wydanie-aplikacji:
     needs: [plan, zestaw, proba]
-    if: ${{ !failure() && !cancelled() && needs.plan.outputs.zmiany == 'tak' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[wydaj')) }}
+    if: ${{ !failure() && !cancelled() && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[wydaj')) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -198,7 +205,10 @@ jobs:
           for f in zestaw/*.apk; do grep -qxF "$(basename $f)" <<< "$HAVE" || gh release upload $T "$f"; done
           # lista na końcu, kiedy wszystkie pliki już są
           gh release upload $T zestaw/wersje.json --clobber
-          for n in $HAVE; do [ "$n" = wersje.json ] || [ -f "zestaw/$n" ] || gh release delete-asset $T "$n" -y; done
+# stare paczki zostają: starszy emulator może je mieć na wbudowanej liście
+          # ta sama lista pod drugim adresem, gdyby pobieranie z wydań nie działało
+          mkdir /tmp/l; cp zestaw/wersje.json /tmp/l/; cd /tmp/l; git init -q; git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"; git add -A; git commit -qm "Lista wersji"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" HEAD:emulator-lista
 
   wydanie:
     if: ${{ !failure() && !cancelled() && contains(github.event.head_commit.message, '[wydaj]') }}
