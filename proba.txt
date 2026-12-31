@@ -1,0 +1,84 @@
+== 01-start
+pl.mati.carlauncher.emu: 4934
+pl.mati.carosconnect.emu: 4935
+pl.mati.caros.emulator: 4885
+== 02-dotyk
+pl.mati.carlauncher.emu: 4934
+pl.mati.carosconnect.emu: 4935
+pl.mati.caros.emulator: 4885
+== 03-po-parowaniu
+pl.mati.carlauncher.emu: 4934
+pl.mati.carosconnect.emu: 4935
+pl.mati.caros.emulator: 4885
+== 04-jazda
+pl.mati.carlauncher.emu: 4934
+pl.mati.carosconnect.emu: 4935
+pl.mati.caros.emulator: 4885
+== 05-telefon-start
+pl.mati.carlauncher.emu: 4934
+pl.mati.carosconnect.emu: 4935
+pl.mati.caros.emulator: 4885
+== 06-telefon-auto
+pl.mati.carlauncher.emu: 4934
+pl.mati.carosconnect.emu: 4935
+pl.mati.caros.emulator: 4885
+== 07-telefon-trasy
+pl.mati.carlauncher.emu: 4934
+pl.mati.carosconnect.emu: 4935
+pl.mati.caros.emulator: 4885
+== 08-telefon-ustawienia
+pl.mati.carlauncher.emu: 4934
+pl.mati.carosconnect.emu: 4935
+pl.mati.caros.emulator: 4885
+== 09-radio-369
+pl.mati.carlauncher.emu: 4934
+pl.mati.carosconnect.emu: 4935
+pl.mati.caros.emulator: 4885
+== 10-radio-432
+pl.mati.carlauncher.emu: 4934
+pl.mati.carosconnect.emu: 4935
+pl.mati.caros.emulator: 4885
+== 11-radio-494
+pl.mati.carlauncher.emu: 
+pl.mati.carosconnect.emu: 
+pl.mati.caros.emulator: 
+== 12-radio-557
+pl.mati.carlauncher.emu: 
+pl.mati.carosconnect.emu: 
+pl.mati.caros.emulator: 
+== 13-radio-686
+pl.mati.carlauncher.emu: 
+pl.mati.carosconnect.emu: 
+pl.mati.caros.emulator: 
+== 14-radio-812
+pl.mati.carlauncher.emu: 
+pl.mati.carosconnect.emu: 
+pl.mati.caros.emulator: 
+== 15-radio-307
+pl.mati.carlauncher.emu: 
+pl.mati.carosconnect.emu: 
+pl.mati.caros.emulator: 
+== 16-po-przelaczaniu
+pl.mati.carlauncher.emu: 
+pl.mati.carosconnect.emu: 
+pl.mati.caros.emulator: 
+== 16b-pole
+pl.mati.carlauncher.emu: 
+pl.mati.carosconnect.emu: 
+pl.mati.caros.emulator: 
+== 17-radio-tekst
+pl.mati.carlauncher.emu: 
+pl.mati.carosconnect.emu: 
+pl.mati.caros.emulator: 
+== 18-po-48-przelaczeniach
+pl.mati.carlauncher.emu: 
+pl.mati.carosconnect.emu: 
+pl.mati.caros.emulator: 
+== 19-powrot
+pl.mati.carlauncher.emu: 
+pl.mati.carosconnect.emu: 
+pl.mati.caros.emulator: 
+== 20-radio-duze
+pl.mati.carlauncher.emu: 
+pl.mati.carosconnect.emu: 
+pl.mati.caros.emulator: 
