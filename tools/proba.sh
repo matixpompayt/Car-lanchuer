@@ -37,7 +37,7 @@ t 1470 1030 5; cap 08-telefon-ustawienia
 # radio: ekrany z bocznego paska (za każdym razem znika i wraca mapa)
 k=9; for y in 369 432 494 557 686 812 307; do t 48 $y 6; cap $(printf %02d $k)-radio-$y; k=$((k+1)); done
 for i in 1 2 3 4 5; do t 48 432 2; t 48 307 3; done; cap 16-po-przelaczaniu
-t 48 369 6; t 830 335 4; adb shell input text Krakow; sleep 6; cap 17-radio-tekst
+t 48 369 6; t 830 335 4; cap 16b-pole; adb shell input text Krakow; sleep 4; cap 17-radio-tekst
 t 48 307 5
 # dłuższe przełączanie: mapa znika i wraca
 for i in $(seq 1 12); do for y in 812 307 557 369; do t 48 $y 2; done; done; cap 18-po-48-przelaczeniach

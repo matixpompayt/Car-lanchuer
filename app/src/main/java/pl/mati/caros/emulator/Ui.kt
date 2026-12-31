@@ -49,7 +49,7 @@ fun Ui(a: MainActivity) {
             }
             Setup.update?.let { u ->
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(10.dp)).background(BlueBg).clickable { Setup.download(a) }.padding(12.dp)) {
-                    T(Setup.progress?.let { "Pobieranie: $it%" } ?: "Jest nowa wersja emulatora. Dotknij, żeby zainstalować", color = Blue)
+                    T(Setup.progress?.let { "Pobieranie: $it%" } ?: (Regex("W środku: (.+)").find(u.notes)?.groupValues?.get(1)?.let { "Nowa wersja: $it. Dotknij, żeby zainstalować" } ?: "Jest nowa wersja emulatora. Dotknij, żeby zainstalować"), color = Blue)
                 }
             }
             BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 8.dp).padding(bottom = 8.dp)) {
@@ -164,7 +164,12 @@ private fun Controls(a: MainActivity) {
                 Chip("$w×$h", a.radio.w == w) { a.radio.size(w, h, d) }
             }
         }
-        T("Emulator ${BuildConfig.VERSION_NAME}", 11, Dim)
+        Head("Aktualizacje")
+        val inside = remember { if (a.pc) emptyList() else Setup.parts(a) }
+        inside.forEach { T("${it.name} ${it.version}", 13) }
+        T("Emulator ${BuildConfig.VERSION_NAME}", 13)
+        if (a.pc) T("Nowe wersje pobiera program na Windows przy uruchomieniu", 12, Dim)
+        else Chip(Setup.checking ?: "Sprawdź aktualizacje", false) { Setup.check(true) }
     }
 }
 

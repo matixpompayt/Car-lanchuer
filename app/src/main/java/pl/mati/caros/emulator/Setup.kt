@@ -25,6 +25,7 @@ object Setup {
     var message by mutableStateOf<String?>(null)
     var tick by mutableStateOf(0)
     var update by mutableStateOf<Update?>(null)
+    var checking by mutableStateOf<String?>(null)
     var progress by mutableStateOf<Int?>(null)
 
     fun parts(ctx: Context): List<Part> = try {
@@ -53,7 +54,13 @@ object Setup {
         }
     }
 
-    fun check() = thread {
+    private var checked = 0L
+    /** Co godzinę samo, a na żądanie z odpowiedzią. */
+    fun check(ask: Boolean = false) {
+        if (!ask && System.currentTimeMillis() - checked < 3_600_000) return
+        checked = System.currentTimeMillis()
+        if (ask) checking = "Sprawdzam"
+        thread {
         try {
             val a = JSONArray(open("https://api.github.com/repos/matixpompayt/Car-lanchuer/releases?per_page=40").inputStream.bufferedReader().use { it.readText() })
             (0 until a.length()).map { a.getJSONObject(it) }.mapNotNull { r ->
@@ -61,7 +68,10 @@ object Setup {
                 val f = r.getJSONArray("assets").let { x -> (0 until x.length()).map { x.getJSONObject(it) } }.firstOrNull { it.optString("name").endsWith("telefon.apk") } ?: return@mapNotNull null
                 n to Update(r.getString("tag_name"), f.getString("browser_download_url"), f.optLong("size"), r.optString("body"))
             }.maxByOrNull { it.first }?.takeIf { it.first > BuildConfig.VERSION_CODE }?.let { update = it.second }
-        } catch (_: Exception) {
+            checking = if (!ask) null else if (update != null) "Jest nowa wersja" else "Masz najnowszą wersję"
+        } catch (e: Exception) {
+            checking = if (ask) "Nie udało się sprawdzić: ${e.message}" else null
+        }
         }
     }
 

@@ -1,4 +1,5 @@
-Pierwsza wersja emulatora.
+Emulator buduje się sam po każdym nowym wydaniu CAR OS albo CAR OS Connect, także oficjalnym.
+W panelu Sterowanie jest przycisk „Sprawdź aktualizacje”.
 
 Telefon (Android 10 lub nowszy): CarOS-Emulator-telefon.apk
 Windows 10/11: CarOS-Emulator-komputer.exe (resztę pobiera sam)

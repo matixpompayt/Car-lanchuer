@@ -3,6 +3,8 @@ name: CAR OS Emulator
 on:
   push:
     branches: [emulator-app]
+  # uruchamia je emulator-nowe.yml (gałąź main), gdy wyjdzie nowe wydanie CAR OS albo Connect
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -10,8 +12,29 @@ permissions:
 env:
   EMU_RUN: ${{ github.run_number }}
 
+concurrency:
+  group: emulator-app
+  cancel-in-progress: true
+
 jobs:
+  # najnowsze wydanie każdej aplikacji, beta albo oficjalne: liczy się numer na końcu tagu
+  wersje:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    outputs:
+      car: ${{ steps.v.outputs.car }}
+      phone: ${{ steps.v.outputs.phone }}
+    steps:
+      - id: v
+        run: |
+          n() { gh api "repos/$1/releases?per_page=60" --jq '[.[]|select(.draft|not)|.tag_name|select(test("^v.+-b[0-9]+$"))]|max_by(capture("-b(?<n>[0-9]+)$").n|tonumber)'; }
+          C=$(n matixpompayt/Car-lanchuer); P=$(n matixpompayt/Caros-connect)
+          [ -n "$C" ] && [ -n "$P" ] || exit 1
+          echo "car=$C" >> $GITHUB_OUTPUT; echo "phone=$P" >> $GITHUB_OUTPUT; echo "$C $P"
+
   apk:
+    needs: wersje
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -20,14 +43,15 @@ jobs:
         abi: [arm64-v8a, x86_64]
     env:
       EMU_ABI: ${{ matrix.abi }}
-      BETA: "1"
+      CAR_TAG: ${{ needs.wersje.outputs.car }}
+      PHONE_TAG: ${{ needs.wersje.outputs.phone }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
-        with: { repository: matixpompayt/Car-lanchuer, ref: beta, path: car }
+        with: { repository: matixpompayt/Car-lanchuer, ref: "${{ needs.wersje.outputs.car }}", path: car }
       - uses: actions/checkout@v4
-        with: { repository: matixpompayt/Caros-connect, ref: beta, path: connect }
+        with: { repository: matixpompayt/Caros-connect, ref: "${{ needs.wersje.outputs.phone }}", path: connect }
       - name: core dla Connect
         run: |
           REF=$(grep "^coreRef=" connect/gradle.properties | cut -d= -f2)
@@ -43,12 +67,13 @@ jobs:
       - name: Budowanie
         run: |
           set -o pipefail
-          code() { gh api "repos/$1/releases?per_page=40" --jq '[.[]|select(.tag_name|startswith("v"))|.tag_name|capture("-b(?<n>[0-9]+)$").n|tonumber]|max'; }
           mkdir -p app/src/main/assets out/apps
-          b() { chmod +x $1/gradlew; (cd $1; BUILD_NUMBER=$2 ./gradlew :app:assembleRelease --no-daemon 2>&1 | tee /tmp/g.log | tail -15) || { { grep -E "^e: " /tmp/g.log; awk '/What went wrong/{f=1} /\* Try:/{f=0} f' /tmp/g.log; } | head -40 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }; }
-          C=$(code matixpompayt/Car-lanchuer); P=$(code matixpompayt/Caros-connect)
+          b() { chmod +x $1/gradlew; (cd $1; ./gradlew :app:assembleRelease $GP --no-daemon 2>&1 | tee /tmp/g.log | tail -15) || { { grep -E "^e: " /tmp/g.log; awk '/What went wrong/{f=1} /\* Try:/{f=0} f' /tmp/g.log; } | head -40 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }; }
+          # wersja i numer builda z tagu: v2.0.6-b100234 albo v2.0-beta.91-b100232
+          w() { local v=${1#v}; export BUILD_NUMBER=$((${v##*-b}-100000)); v=${v%-b*}
+            case "$v" in *-beta.*) export BETA=1; GP="-PbetaVersion=${v%-beta.*} -PbetaBase=$((BUILD_NUMBER-${v##*-beta.}))";; *) export BETA=0; GP="-PstableVersion=$v";; esac; }
           export EMU_KEYSTORE=$PWD/car/keystore/caros.jks
-          b car $((C-100000)); b connect $((P-100000))
+          w "$CAR_TAG"; b car; w "$PHONE_TAG"; b connect; GP=
           cp car/app/build/outputs/apk/release/app-release.apk out/apps/caros.apk
           cp connect/app/build/outputs/apk/release/app-release.apk out/apps/connect.apk
           A=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)/aapt2
@@ -57,7 +82,7 @@ jobs:
           echo "[{\"name\":\"CAR OS\",\"pkg\":\"pl.mati.carlauncher.emu\",\"file\":\"caros.apk\",\"version\":\"$CV\",\"code\":$N},{\"name\":\"CAR OS Connect\",\"pkg\":\"pl.mati.carosconnect.emu\",\"file\":\"connect.apk\",\"version\":\"$PV\",\"code\":$N}]" | tee app/src/main/assets/apps.json
           # na telefonie obie aplikacje są w środku; na komputerze instaluje je program
           [ "$EMU_ABI" = arm64-v8a ] && cp out/apps/*.apk app/src/main/assets/
-          b . 0
+          b .
           cp app/build/outputs/apk/release/app-release.apk out/apps/emulator.apk
           echo "CAR OS $CV, CAR OS Connect $PV" > out/wersje.txt; ls -la out/apps
       - uses: actions/upload-artifact@v4
@@ -125,8 +150,8 @@ jobs:
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:emulator-app-proba-${{ matrix.api }}
 
   wydanie:
-    if: contains(github.event.head_commit.message, '[wydaj]')
-    needs: [apk, pc, proba]
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[wydaj]')
+    needs: [wersje, apk, pc, proba]
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
@@ -141,7 +166,7 @@ jobs:
           cp a/pc/CarOS-Emulator-komputer.exe w/
           (cd a/apk-x86_64 && zip -qr0 "$GITHUB_WORKSPACE/w/CarOS-Emulator-komputer-aplikacje.zip" apps)
           V=$(grep "^emuVersion=" gradle.properties | cut -d= -f2)
-          { echo "W środku: $(cat a/apk-arm64-v8a/wersje.txt)"; echo; cat zmiany.txt; } > notes.md
+          { echo "W środku: $(cat a/apk-arm64-v8a/wersje.txt)"; echo; cat zmiany.txt; echo; echo "<!-- ${{ needs.wersje.outputs.car }} ${{ needs.wersje.outputs.phone }} -->"; } > notes.md
           ls -la w
           # wydanie wstępne, tag bez „beta”: CAR OS i Connect nie zobaczą go jako swojej aktualizacji
           gh release create "emulator-$EMU_RUN" w/* --target "$GITHUB_SHA" --prerelease --latest=false --title "CAR OS Emulator $V.$EMU_RUN" --notes-file notes.md
