@@ -17,13 +17,19 @@ import android.os.Messenger
 import android.view.MotionEvent
 import android.view.Surface
 import android.view.TextureView
+import android.view.View
+import android.view.inputmethod.BaseInputConnection
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnection
+import android.view.inputmethod.InputMethodManager
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 /** Jeden ekran emulatora (radio albo telefon) i połączenie z aplikacją, która na nim działa. */
 @SuppressLint("ViewConstructor")
-class Device(private val act: Activity, val title: String, val pkg: String, w0: Int, h0: Int, dpi0: Int) {
+class Device(private val act: Activity, val title: String, pkg0: String, w0: Int, h0: Int, dpi0: Int) {
+    var pkg = pkg0; private set
     var w by mutableStateOf(w0); private set
     var h by mutableStateOf(h0); private set
     var dpi by mutableStateOf(dpi0); private set
@@ -31,7 +37,11 @@ class Device(private val act: Activity, val title: String, val pkg: String, w0: 
     var running by mutableStateOf(false); private set
     var status by mutableStateOf("wyłączony"); private set
     var version by mutableStateOf(""); private set
+    /** CAR OS pokazuje teraz widok licznika (mapa na pełnym ekranie). */
+    var cluster by mutableStateOf(false); private set
     var crash by mutableStateOf<String?>(null)
+    /** Drugi obraz tego samego ekranu (licznik). */
+    var mirror: View? = null
     var onPayload: ((String) -> Unit)? = null
     var onRoute: ((DoubleArray) -> Unit)? = null
 
@@ -52,9 +62,11 @@ class Device(private val act: Activity, val title: String, val pkg: String, w0: 
                     val r = b.getBoolean("running")
                     if (running && !r) status = "aplikacja zamknięta"
                     running = r
+                    cluster = b.getBoolean("cluster")
                     val err = b.getString("error")
                     if (r) status = b.getString("status").orEmpty() else if (err != null) status = err
                 }
+                102 -> keyboard(b.getBoolean("on"))
                 10 -> onPayload?.invoke(b.getString("text").orEmpty())
                 11 -> onRoute?.invoke(b.getDoubleArray("pts") ?: DoubleArray(0))
             }
@@ -79,7 +91,14 @@ class Device(private val act: Activity, val title: String, val pkg: String, w0: 
         override fun onSurfaceTextureAvailable(t: SurfaceTexture, x: Int, y: Int) { t.setDefaultBufferSize(this@Device.w, this@Device.h); surface = Surface(t); attach(); main.postDelayed({ fixSize() }, 60); main.postDelayed({ fixSize() }, 400) }
         override fun onSurfaceTextureSizeChanged(t: SurfaceTexture, x: Int, y: Int) { t.setDefaultBufferSize(this@Device.w, this@Device.h) }
         override fun onSurfaceTextureDestroyed(t: SurfaceTexture): Boolean { surface = null; send(2); return true }
-        override fun onSurfaceTextureUpdated(t: SurfaceTexture) {}
+        override fun onSurfaceTextureUpdated(t: SurfaceTexture) { mirror?.postInvalidateOnAnimation() }
+        override fun onCheckIsTextEditor() = editing
+        override fun onCreateInputConnection(o: EditorInfo): InputConnection? {
+            if (!editing) return null
+            o.inputType = EditorInfo.TYPE_CLASS_TEXT or EditorInfo.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            o.imeOptions = EditorInfo.IME_ACTION_DONE or EditorInfo.IME_FLAG_NO_EXTRACT_UI or EditorInfo.IME_FLAG_NO_FULLSCREEN
+            return Typing(this)
+        }
         @SuppressLint("ClickableViewAccessibility")
         override fun onTouchEvent(e: MotionEvent): Boolean {
             if (e.actionMasked == MotionEvent.ACTION_DOWN) { parent?.requestDisallowInterceptTouchEvent(true); requestFocus() }
@@ -97,6 +116,44 @@ class Device(private val act: Activity, val title: String, val pkg: String, w0: 
 
     /** TextureView po powrocie z tła sam przestawia bufor na rozmiar widoku, a obraz ma mieć rozmiar ekranu radia / telefonu. */
     fun fixSize() { view.surfaceTexture?.setDefaultBufferSize(w, h) }
+
+    private var editing = false
+
+    /** Dotknięte pole tekstowe w aplikacji na ekranie: pokazuje klawiaturę telefonu. */
+    private fun keyboard(on: Boolean) {
+        val imm = act.getSystemService(InputMethodManager::class.java)
+        editing = on
+        view.requestFocus()
+        imm.restartInput(view)
+        if (on) imm.showSoftInput(view, 0) else imm.hideSoftInputFromWindow(view.windowToken, 0)
+    }
+
+    /** Klawiatura telefonu pisze w polu aplikacji: tekst jeszcze podkreślany poprawia znak po znaku. */
+    private inner class Typing(v: View) : BaseInputConnection(v, false) {
+        private var draft = ""
+        private fun put(t: String) {
+            var same = 0; while (same < draft.length && same < t.length && draft[same] == t[same]) same++
+            repeat(draft.length - same) { key(android.view.KeyEvent.KEYCODE_DEL) }
+            if (t.length > same) text(t.substring(same))
+        }
+        override fun setComposingText(t: CharSequence, p: Int): Boolean { put(t.toString()); draft = t.toString(); return true }
+        override fun commitText(t: CharSequence, p: Int): Boolean { put(t.toString()); draft = ""; return true }
+        override fun finishComposingText(): Boolean { draft = ""; return true }
+        override fun deleteSurroundingText(b: Int, a: Int): Boolean { repeat(b) { key(android.view.KeyEvent.KEYCODE_DEL) }; return true }
+        override fun sendKeyEvent(e: android.view.KeyEvent): Boolean {
+            if (e.action == android.view.KeyEvent.ACTION_DOWN) { if (e.unicodeChar >= 32) text(String(Character.toChars(e.unicodeChar))) else key(e.keyCode) }
+            return true
+        }
+        override fun performEditorAction(a: Int): Boolean { key(android.view.KeyEvent.KEYCODE_ENTER); keyboard(false); return true }
+    }
+
+    /** Inny kanał albo świeżo zainstalowana wersja. */
+    fun use(p: String) {
+        if (p == pkg && !on) return
+        val was = on
+        stop(); pkg = p; version = ""
+        if (was) main.postDelayed({ start() }, 1200)
+    }
 
     private fun attach() {
         val s = surface ?: return
@@ -125,15 +182,20 @@ class Device(private val act: Activity, val title: String, val pkg: String, w0: 
     private fun unbind() { if (bound) try { act.unbindService(conn) } catch (_: Exception) {}; bound = false; srv = null }
 
     fun start() { if (on) return; on = true; status = "łączenie"; bind() }
-    fun stop() { on = false; send(7); unbind(); running = false; launched = 0; status = "wyłączony" }
+    fun stop() { on = false; cluster = false; if (editing) keyboard(false); send(7); unbind(); running = false; launched = 0; status = "wyłączony" }
     fun restart() { stop(); main.postDelayed({ start() }, 1500) }
     fun relaunch() { launched = 0; if (srv == null) { unbind(); bind() } else attach() }
     fun back() = send(4, Bundle().apply { putInt("code", android.view.KeyEvent.KEYCODE_BACK) })
     fun key(c: Int) = send(4, Bundle().apply { putInt("code", c) })
     fun text(t: String) = send(5, Bundle().apply { putString("text", t) })
 
+    private var where = ""
+    /** Położenie ekranu w oknie, dla prób na GitHubie. */
+    fun spot(t: String) { if (t != where) { where = t; android.util.Log.i("EMU-RECT", "$title $t") } }
+
     /** Czyste dane, jak po pierwszej instalacji. */
     fun wipe() { crash = null; send(8) }
+    fun clusterView(v: Boolean) = send(15, Bundle().apply { putBoolean("on", v) })
 
     fun size(x: Int, y: Int, d: Int) {
         w = x; h = y; dpi = d
@@ -142,4 +204,19 @@ class Device(private val act: Activity, val title: String, val pkg: String, w0: 
     }
 
     companion object { var last: Device? = null }
+}
+
+/** Licznik w aucie dostaje obraz radia i rozciąga go na swój ekran. Rysuje tę samą teksturę drugi raz, bez kopiowania. */
+@SuppressLint("ViewConstructor")
+class MirrorView(act: Activity, private val d: Device) : View(act) {
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); d.mirror = this }
+    override fun onDetachedFromWindow() { if (d.mirror === this) d.mirror = null; super.onDetachedFromWindow() }
+    override fun onDraw(c: android.graphics.Canvas) {
+        val v = d.view
+        if (!v.isAvailable || v.width == 0 || v.height == 0 || !c.isHardwareAccelerated) return
+        c.save()
+        c.scale(width / v.width.toFloat(), height / v.height.toFloat())
+        v.draw(c)
+        c.restore()
+    }
 }

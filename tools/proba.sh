@@ -1,7 +1,7 @@
 #!/bin/bash
 # Próba emulatora: oba ekrany, przywitanie, parowanie, jazda. Zrzuty i dziennik do /tmp/shots.
 adb() { local t=60; [ "$1" = install ] && t=240; [ "$1" = wait-for-device ] && t=300; timeout $t "$ADBX" "$@"; }
-API=$1; S=/tmp/shots; mkdir -p $S
+API=$1; CH=${2:-stable}; [ $CH = beta ] && X=emubeta || X=emu; CAR=pl.mati.carlauncher.$X; TEL=pl.mati.carosconnect.$X; EMU=pl.mati.caros.emulator; S=/tmp/shots; mkdir -p $S
 echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
 sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
 export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH ANDROID_AVD_HOME=$HOME/.android/avd
@@ -19,47 +19,61 @@ for i in $(seq 1 90); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')
 adb root; sleep 5; adb wait-for-device; sleep 10
 adb shell settings put system screen_off_timeout 1800000; adb shell setprop persist.sys.timezone Europe/Warsaw
 adb shell settings put global policy_control 'immersive.full=*'; adb shell settings put secure immersive_mode_confirmations confirmed
-for f in caros connect emulator; do adb install -r -g out/apps/$f.apk; done
+for f in zestaw/car-$CH-*-x86_64.apk zestaw/phone-$CH-*-x86_64.apk emulator/app-release.apk; do for n in 1 2 3; do adb install -r -g $f | tee /tmp/i | grep Success && break; cat /tmp/i; sleep 8; done; done
 adb logcat -G 16M; adb logcat -c
-cap() { adb exec-out screencap -p > $S/$1.png; { echo "== $1"; for p in pl.mati.carlauncher.emu pl.mati.carosconnect.emu pl.mati.caros.emulator; do echo "$p: $(adb shell pidof $p)"; done; } >> $S/proba.txt; }
-adb shell am start -W -n pl.mati.caros.emulator/.MainActivity --ez pc true --ez auto true
-t() { adb shell input tap $1 $2; sleep ${3:-3}; }
-sleep 28; cap 01-start
-# prawdziwy dotyk: „Zaczynamy” na radiu i telefonie
-t 540 800; t 1313 1000 4; cap 02-dotyk
-sleep 38; cap 03-po-parowaniu
+cap() { adb exec-out screencap -p > $S/$1.png; { echo "== $1"; for p in $CAR $TEL $EMU; do echo "$p: $(adb shell pidof $p)"; done; } >> $S/proba.txt; }
+am() { adb shell am start -n $EMU/.MainActivity "$@" > /dev/null; sleep 4; }
+# dotyk we współrzędnych urządzenia: położenie ekranu na oknie podaje emulator
+rect() { adb logcat -d -s EMU-RECT:I | grep "EMU-RECT.*$1 " | tail -1 | sed "s/.*$1 //" | tr -d '\r'; }
+r() { set -- $1 $2 ${3:-3} $(rect Radio); adb shell input tap $(($4 + $1 * $6 / 1280)) $(($5 + $2 * $7 / 720)); sleep $3; }
+t() { set -- $1 $2 ${3:-3} $(rect Telefon); adb shell input tap $(($4 + $1 * $6 / 1080)) $(($5 + $2 * $7 / 2340)); sleep $3; }
+am --ez pc true --ez auto true --es kanal $CH
+sleep 26; cap 01-start
+r 645 654; t 555 2180 4; cap 02-dotyk
+sleep 40; cap 03-po-parowaniu
 sleep 30; cap 04-jazda
+# licznik: dopiero po włączeniu, najpierw obraz radia, potem widok licznika
+am --es ekrany RADIO,PHONE,CLUSTER; cap 05-licznik
+am --ez licznik true; sleep 8; cap 06-licznik-widok
+am --es ekrany CLUSTER; sleep 2; cap 07-sam-licznik
+am --es ekrany RADIO,PHONE --ez licznik false
+for x in LINKS CAR FAULTS APPS; do am --es panel $x; cap 08-panel-$x; done
 # telefon: przywitanie do końca, potem zakładki
-for i in 1 2 3 4 5 6 7; do t 1306 1017 3; done; cap 05-telefon-start
-t 1250 1030 5; cap 06-telefon-auto
-t 1360 1030 5; cap 07-telefon-trasy
-t 1470 1030 5; cap 08-telefon-ustawienia
-# radio: ekrany z bocznego paska (za każdym razem znika i wraca mapa)
-k=9; for y in 369 432 494 557 686 812 307; do t 48 $y 6; cap $(printf %02d $k)-radio-$y; k=$((k+1)); done
-for i in 1 2 3 4 5; do t 48 432 2; t 48 307 3; done; cap 16-po-przelaczaniu
-t 48 369 6; t 830 335 4; cap 16b-pole; adb shell input text Krakow; sleep 4; cap 17-radio-tekst
-t 48 307 5
-# dłuższe przełączanie: mapa znika i wraca
-for i in $(seq 1 12); do for y in 812 307 557 369; do t 48 $y 2; done; done; cap 18-po-48-przelaczeniach
-adb shell input keyevent KEYCODE_HOME; sleep 5
-adb shell am start -n pl.mati.caros.emulator/.MainActivity; sleep 6; cap 19-powrot
-t 100 24 5; cap 20-radio-duze
-adb shell dumpsys activity activities | grep -E "Display #|\* Hist|mResumed" > $S/ekrany.txt
+for i in 1 2 3 4 5 6 7; do t 538 2220 3; done; t 410 2249 5; t 662 2249 5; t 914 2249 5; cap 09-telefon-ustawienia
+# pole tekstowe na radiu i klawiatura
+adb shell settings put secure show_ime_with_hard_keyboard 1
+r 47 129 6; r 998 88 4; cap 10-pole; adb shell input text Krakow; sleep 4; cap 11-tekst
+adb shell input keyevent KEYCODE_ESCAPE; sleep 2; adb shell settings put secure show_ime_with_hard_keyboard 0; sleep 2
+# mapa znika i wraca
+r 47 53 5; for i in $(seq 1 10); do for y in 669 53 358 129; do r 47 $y 2; done; done; r 47 53 6; cap 12-po-40-przelaczeniach
+# układ telefonu trzymanego pionowo i poziomo
+adb shell wm size 1080x2400; adb shell wm density 420; sleep 8; am --es panel BRAK; cap 13-pion
+for x in ROUTE APPS; do am --es panel $x; cap 14-pion-$x; done
+am --es panel BRAK --es ekrany RADIO,PHONE,CLUSTER; cap 15-pion-licznik
+adb shell settings put secure show_ime_with_hard_keyboard 1; am --es ekrany RADIO,PHONE; r 47 129 6; r 998 88 5; cap 16-pion-klawiatura; adb shell settings put secure show_ime_with_hard_keyboard 0
+adb shell input keyevent KEYCODE_ESCAPE; sleep 2
+adb shell wm size 2400x1080; sleep 8; am --es panel CAR; cap 17-poziom
+adb shell wm size reset; adb shell wm density reset; sleep 8
+adb shell input keyevent KEYCODE_HOME; sleep 5; am; sleep 3; cap 18-powrot
 adb logcat -d > /tmp/log.txt
+# instalowanie jednej aplikacji z emulatora (gdy lista wersji jest już na GitHubie)
+adb shell appops set $EMU REQUEST_INSTALL_PACKAGES allow
+adb uninstall $TEL; am --es panel APPS --es instaluj phone; sleep 25; adb exec-out screencap -p > $S/19-instalacja.png
+adb shell uiautomator dump /sdcard/u.xml > /dev/null; B=$(adb shell cat /sdcard/u.xml | grep -oE 'text="(Install|INSTALL|Update|UPDATE)"[^>]*bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | tail -1 | grep -oE '[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+' | tr '][,' '   ')
+[ -n "$B" ] && { set -- $B; adb shell input tap $((($1+$3)/2)) $((($2+$4)/2)); sleep 20; }
+adb exec-out screencap -p > $S/20-po-instalacji.png; adb shell dumpsys package $TEL | grep -E "versionName|versionCode|installerPackageName" | head -3 > $S/instalacja.txt
+adb shell dumpsys activity activities | grep -E "Display #|\* Hist|mResumed" > $S/ekrany.txt
 grep -E " F DEBUG " /tmp/log.txt | cut -c1-230 | head -150 > $S/natywne.txt
 grep -A45 "FATAL EXCEPTION" /tmp/log.txt | head -250 > $S/crash.txt
 grep -E " EMU |EMU  |Fatal signal|SecurityException|has died" /tmp/log.txt | grep -vE "gms|AiAi|WifiService" | tail -120 > $S/bad.txt
-for p in pl.mati.carlauncher.emu pl.mati.carosconnect.emu; do adb shell cat /data/data/$p/files/emu_crash.txt 2>/dev/null; done >> $S/crash.txt
-PIDS=$(for p in pl.mati.carlauncher.emu pl.mati.carosconnect.emu; do adb shell pidof $p; done | tr -d "\r" | tr "\n" "|" | sed "s/|$//")
+PIDS=$(for p in $CAR $TEL; do adb shell pidof $p; done | tr -d "\r" | tr "\n" "|" | sed "s/|$//")
 grep -E " ($PIDS) " /tmp/log.txt | grep -E " [WEF] |EMU" | cut -c1-260 | head -400 > $S/aplikacje.txt
-grep -E "ActivityTaskManager|WindowManager" /tmp/log.txt | grep -E "emu|emulator" | cut -c1-260 | head -120 > $S/system.txt
 tail -40 /tmp/emu.log | cut -c1-250 > $S/emulator.txt
-cat $S/proba.txt; head -60 $S/crash.txt
-
-# wynik: obie aplikacje mają przeżyć całą próbę bez ponownego startu
+cat $S/proba.txt $S/instalacja.txt; head -60 $S/crash.txt
+# wynik: wszystko ma przeżyć całą próbę bez ponownego startu
 bad=0
-for p in pl.mati.carlauncher.emu pl.mati.carosconnect.emu pl.mati.caros.emulator; do
+for p in $CAR $TEL $EMU; do
   n=$(grep "^$p:" $S/proba.txt | sort -u | wc -l)
-  [ "$n" = 1 ] || { echo "::error::$p: aplikacja się zamknęła podczas próby (Android $API)"; bad=1; }
+  [ "$n" = 1 ] && ! grep -q "^$p: *$" $S/proba.txt || { echo "::error::$p: aplikacja się zamknęła podczas próby (Android $API, $CH)"; bad=1; }
 done
 exit $bad

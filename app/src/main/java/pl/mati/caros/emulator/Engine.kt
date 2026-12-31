@@ -70,6 +70,15 @@ class Engine {
         along = r.at[best]; route = r
     }
 
+    /** Przeskok na trasie (pasek jazdy): 0 początek, 1 koniec. */
+    fun seek(f: Double) {
+        val r = route ?: return
+        along = (r.length * f).coerceIn(0.0, r.length)
+        speed = 0.0
+        place()
+        if (!walking) { phoneLat = lat; phoneLon = lon }
+    }
+
     private fun place() {
         val r = route ?: return
         var i = r.at.binarySearch(along).let { if (it < 0) -it - 2 else it }.coerceIn(0, r.lat.size - 2)
@@ -148,12 +157,14 @@ class Engine {
         fun course(a: Double, b: Double, c: Double, d: Double): Double =
             (atan2((d - b) * cos(a * PI / 180), c - a) * 180 / PI + 360) % 360
 
+        class Preset(val name: String, val about: String, val pts: DoubleArray)
+
         /** Trasy na próbę: skąd, dokąd. */
         val PRESETS = listOf(
-            "Miasto" to doubleArrayOf(52.2056, 21.0175, 52.2392, 20.9871),
-            "Zakopianka" to doubleArrayOf(49.6120, 19.9640, 49.4180, 20.0010),
-            "Autostrada A2" to doubleArrayOf(52.3353, 14.6420, 52.3420, 15.5200),
-            "Droga krajowa" to doubleArrayOf(52.7330, 15.2400, 52.5890, 14.6500),
+            Preset("Miasto", "Warszawa, skrzyżowania i ograniczenia do 50", doubleArrayOf(52.2056, 21.0175, 52.2392, 20.9871)),
+            Preset("Zakopianka", "Góry, zakręty i podjazdy", doubleArrayOf(49.6120, 19.9640, 49.4180, 20.0010)),
+            Preset("Autostrada A2", "Długa prosta, do 140 km/h", doubleArrayOf(52.3353, 14.6420, 52.3420, 15.5200)),
+            Preset("Droga krajowa", "Gorzów Wielkopolski, Kostrzyn, tereny zabudowane", doubleArrayOf(52.7330, 15.2400, 52.5890, 14.6500)),
         )
 
         private fun get(u: String): String {

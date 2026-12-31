@@ -193,8 +193,8 @@ class StartActivity : android.app.ActivityGroup(true) {
 class BridgeService : Service() {
     companion object {
         const val ATTACH = 1; const val DETACH = 2; const val TOUCH = 3; const val KEY = 4; const val TEXT = 5
-        const val STATE = 6; const val STOP = 7; const val WIPE = 8; const val PAIR = 9; const val PAYLOAD = 10; const val ROUTE = 11; const val POWER = 12; const val RESUME = 13; const val SKIP = 14
-        const val INFO = 100; const val READY = 101
+        const val STATE = 6; const val STOP = 7; const val WIPE = 8; const val PAIR = 9; const val PAYLOAD = 10; const val ROUTE = 11; const val POWER = 12; const val RESUME = 13; const val SKIP = 14; const val CLUSTER = 15
+        const val INFO = 100; const val READY = 101; const val EDIT = 102
         var startError: String? = null
     }
 
@@ -240,7 +240,11 @@ class BridgeService : Service() {
                 reply(m, READY, Bundle().apply { putBoolean("running", Screens.running) })
             }
             DETACH -> Screens.display?.surface = null
-            TOUCH -> touch(b)
+            TOUCH -> {
+                touch(b)
+                // po puszczeniu palca: czy zaznaczone jest pole tekstowe (emulator pokazuje wtedy klawiaturę)
+                if (b.getInt("action") == MotionEvent.ACTION_UP) { val to = m.replyTo; root.postDelayed({ editing(to) }, 250) }
+            }
             KEY -> top()?.let { r ->
                 val k = b.getInt("code"); val t = SystemClock.uptimeMillis()
                 r.dispatchKeyEvent(KeyEvent(t, t, KeyEvent.ACTION_DOWN, k, 0))
@@ -258,6 +262,7 @@ class BridgeService : Service() {
             ROUTE -> reply(m, ROUTE, Bundle().apply { putDoubleArray("pts", Hooks.route()) })
             RESUME -> Screens.resume()
             SKIP -> Hooks.skip(this)
+            CLUSTER -> Hooks.cluster(b.getBoolean("on"))
             POWER -> Hooks.power(this, b.getBoolean("on"))
         }
     }
@@ -280,6 +285,7 @@ class BridgeService : Service() {
         putString("version", pi.versionName)
         putBoolean("running", Screens.running)
         putString("status", Hooks.status())
+        putBoolean("cluster", Hooks.clusterOn())
         startError?.let { putString("error", it) }
         val f = File(filesDir, "emu_crash.txt")
         if (f.exists()) { putString("crash", f.readText().take(12_000)); f.delete() }
@@ -295,6 +301,15 @@ class BridgeService : Service() {
 
     private fun flags(v: View) = (v.layoutParams as? WindowManager.LayoutParams)?.flags ?: 0
     private fun top(): View? = roots().lastOrNull { flags(it) and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE == 0 }
+
+    private val root = Handler(Looper.getMainLooper())
+    private var edit = false
+    private fun editing(to: Messenger?) {
+        val now = try { top()?.findFocus()?.onCheckIsTextEditor() == true } catch (_: Exception) { false }
+        if (now == edit && !now) return
+        edit = now
+        try { to?.send(Message.obtain(null, EDIT).apply { data = Bundle().apply { putBoolean("on", now) } }) } catch (_: Exception) {}
+    }
 
     private var target: View? = null
 

@@ -48,6 +48,15 @@ object Hooks {
         UiState.phase.value = Phase.MAIN
     }
 
+    fun clusterOn() = UiState.mapFull.value
+
+    /** Widok licznika (mapa na pełnym ekranie), od razu ściśnięty tak, żeby na 1920×720 miał normalne proporcje. */
+    fun cluster(on: Boolean) {
+        if (Prefs.store == null) return
+        if (on && Prefs.clusterStretch.value <= 1.01f) Prefs.setClusterStretch(1.5f)
+        UiState.mapFull.value = on
+    }
+
     fun payload(): String = ConnectRepository.payload()
     @Suppress("UNUSED_PARAMETER") fun pair(ctx: Context, text: String) {}
 

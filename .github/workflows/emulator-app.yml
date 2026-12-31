@@ -2,117 +2,172 @@ name: CAR OS Emulator
 
 on:
   push:
-    branches: [emulator-app]
+    branches: [emulator-app, emulator-app-nowy]
   # uruchamia je emulator-nowe.yml (gałąź main), gdy wyjdzie nowe wydanie CAR OS albo Connect
   workflow_dispatch:
 
 permissions:
   contents: write
 
-env:
-  EMU_RUN: ${{ github.run_number }}
-
 concurrency:
-  group: emulator-app
+  group: emulator-app-${{ github.ref_name }}
   cancel-in-progress: true
 
-jobs:
-  # najnowsze wydanie każdej aplikacji, beta albo oficjalne: liczy się numer na końcu tagu
-  wersje:
-    runs-on: ubuntu-latest
-    env:
-      GH_TOKEN: ${{ github.token }}
-    outputs:
-      car: ${{ steps.v.outputs.car }}
-      phone: ${{ steps.v.outputs.phone }}
-    steps:
-      - id: v
-        run: |
-          n() { gh api "repos/$1/releases?per_page=60" --jq '[.[]|select(.draft|not)|.tag_name|select(test("^v.+-b[0-9]+$"))]|max_by(capture("-b(?<n>[0-9]+)$").n|tonumber)'; }
-          C=$(n matixpompayt/Car-lanchuer); P=$(n matixpompayt/Caros-connect)
-          [ -n "$C" ] && [ -n "$P" ] || exit 1
-          echo "car=$C" >> $GITHUB_OUTPUT; echo "phone=$P" >> $GITHUB_OUTPUT; echo "$C $P"
+env:
+  EMU_RUN: ${{ github.run_number }}
+  GH_TOKEN: ${{ github.token }}
 
-  apk:
-    needs: wersje
+jobs:
+  plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    outputs:
+      matrix: ${{ steps.p.outputs.matrix }}
+      zmiany: ${{ steps.p.outputs.zmiany }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: python3 tools/plan.py
+      - uses: actions/upload-artifact@v4
+        with: { name: plan, path: plan.json }
+
+  # aplikacja emulatora (jedna paczka na telefon i na komputer)
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: matixpompayt/Car-lanchuer, ref: beta, path: klucz, sparse-checkout: keystore }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: |
+          set -o pipefail; chmod +x gradlew
+          export EMU_KEYSTORE=$PWD/klucz/keystore/caros.jks
+          ./gradlew :app:assembleRelease --no-daemon 2>&1 | tee g.log | tail -20 || { { grep -E "^e: " g.log; awk '/What went wrong/{f=1} /\* Try:/{f=0} f' g.log; } | head -40 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with: { name: emulator, path: app/build/outputs/apk/release/app-release.apk }
+
+  # CAR OS i Connect z mostkiem: tylko te, których jeszcze nie ma
+  aplikacja:
+    needs: plan
+    if: needs.plan.outputs.zmiany == 'tak'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        abi: [arm64-v8a, x86_64]
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    name: "${{ matrix.co }} ${{ matrix.kanal }} ${{ matrix.abi }}"
     env:
       EMU_ABI: ${{ matrix.abi }}
-      CAR_TAG: ${{ needs.wersje.outputs.car }}
-      PHONE_TAG: ${{ needs.wersje.outputs.phone }}
-      GH_TOKEN: ${{ github.token }}
+      EMU_SUFFIX: ${{ matrix.kanal == 'beta' && '.emubeta' || '.emu' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
-        with: { repository: matixpompayt/Car-lanchuer, ref: "${{ needs.wersje.outputs.car }}", path: car }
-      - uses: actions/checkout@v4
-        with: { repository: matixpompayt/Caros-connect, ref: "${{ needs.wersje.outputs.phone }}", path: connect }
+        with: { repository: "${{ matrix.repo }}", ref: "${{ matrix.tag }}", path: apka }
       - name: core dla Connect
+        if: matrix.co == 'phone'
         run: |
-          REF=$(grep "^coreRef=" connect/gradle.properties | cut -d= -f2)
-          mkdir connect/caros-core-src && cd connect/caros-core-src
+          REF=$(grep "^coreRef=" apka/gradle.properties | cut -d= -f2)
+          mkdir apka/caros-core-src && cd apka/caros-core-src
           git init -q; git remote add origin https://github.com/matixpompayt/Car-lanchuer
           git sparse-checkout init --cone; git sparse-checkout set core
           git fetch -q --depth 1 origin "$REF"; git checkout -q FETCH_HEAD
-      - name: Mostek
-        run: python3 tools/patch.py car car && python3 tools/patch.py phone connect
+      - run: python3 tools/patch.py ${{ matrix.co }} apka
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
       - name: Budowanie
+        env:
+          TAG: ${{ matrix.tag }}
         run: |
           set -o pipefail
-          mkdir -p app/src/main/assets out/apps
-          b() { chmod +x $1/gradlew; (cd $1; ./gradlew :app:assembleRelease $GP --no-daemon 2>&1 | tee /tmp/g.log | tail -15) || { { grep -E "^e: " /tmp/g.log; awk '/What went wrong/{f=1} /\* Try:/{f=0} f' /tmp/g.log; } | head -40 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }; }
           # wersja i numer builda z tagu: v2.0.6-b100234 albo v2.0-beta.91-b100232
-          w() { local v=${1#v}; export BUILD_NUMBER=$((${v##*-b}-100000)); v=${v%-b*}
-            case "$v" in *-beta.*) export BETA=1; GP="-PbetaVersion=${v%-beta.*} -PbetaBase=$((BUILD_NUMBER-${v##*-beta.}))";; *) export BETA=0; GP="-PstableVersion=$v";; esac; }
-          export EMU_KEYSTORE=$PWD/car/keystore/caros.jks
-          w "$CAR_TAG"; b car; w "$PHONE_TAG"; b connect; GP=
-          cp car/app/build/outputs/apk/release/app-release.apk out/apps/caros.apk
-          cp connect/app/build/outputs/apk/release/app-release.apk out/apps/connect.apk
+          v=${TAG#v}; export BUILD_NUMBER=$((${v##*-b}-100000)); v=${v%-b*}
+          case "$v" in *-beta.*) export BETA=1; GP="-PbetaVersion=${v%-beta.*} -PbetaBase=$((BUILD_NUMBER-${v##*-beta.}))";; *) export BETA=0; GP="-PstableVersion=$v";; esac
+          cd apka; chmod +x gradlew
+          ./gradlew :app:assembleRelease $GP --no-daemon 2>&1 | tee g.log | tail -15 || { { grep -E "^e: " g.log; awk '/What went wrong/{f=1} /\* Try:/{f=0} f' g.log; } | head -40 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
           A=$(ls -d $ANDROID_HOME/build-tools/* | tail -1)/aapt2
-          v() { $A dump badging $1 | grep -oP "versionName='\K[^']+"; }
-          CV=$(v out/apps/caros.apk); PV=$(v out/apps/connect.apk); N=$((900000+EMU_RUN))
-          echo "[{\"name\":\"CAR OS\",\"pkg\":\"pl.mati.carlauncher.emu\",\"file\":\"caros.apk\",\"version\":\"$CV\",\"code\":$N},{\"name\":\"CAR OS Connect\",\"pkg\":\"pl.mati.carosconnect.emu\",\"file\":\"connect.apk\",\"version\":\"$PV\",\"code\":$N}]" | tee app/src/main/assets/apps.json
-          # na telefonie obie aplikacje są w środku; na komputerze instaluje je program
-          [ "$EMU_ABI" = arm64-v8a ] && cp out/apps/*.apk app/src/main/assets/
-          b .
-          cp app/build/outputs/apk/release/app-release.apk out/apps/emulator.apk
-          echo "CAR OS $CV, CAR OS Connect $PV" > out/wersje.txt; ls -la out/apps
+          $A dump badging app/build/outputs/apk/release/app-release.apk | head -1 | tee /dev/stderr | grep -q "versionName='$v'"
       - uses: actions/upload-artifact@v4
-        with: { name: "apk-${{ matrix.abi }}", path: out }
+        with: { name: "app-${{ matrix.co }}-${{ matrix.kanal }}-${{ matrix.abi }}", path: apka/app/build/outputs/apk/release/app-release.apk }
 
+  zestaw:
+    needs: [plan, aplikacja]
+    if: ${{ !failure() && !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: plan }
+      - uses: actions/download-artifact@v4
+        with: { pattern: app-*, path: nowe }
+      - run: python3 tools/zestaw.py; ls -la zestaw; cat zestaw/wersje.json
+      - uses: actions/upload-artifact@v4
+        with: { name: zestaw, path: zestaw, compression-level: 0 }
+
+  proba:
+    needs: [zestaw, emulator]
+    if: ${{ !failure() && !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: ${{ matrix.api != 31 }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: 31, kanal: stable }
+          - { api: 31, kanal: beta }
+          - { api: 36, kanal: stable }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: zestaw, path: zestaw }
+      - uses: actions/download-artifact@v4
+        with: { name: emulator, path: emulator }
+      - name: Emulator
+        timeout-minutes: 25
+        run: bash tools/proba.sh ${{ matrix.api }} ${{ matrix.kanal }}
+      - name: Wyniki na gałąź
+        if: always()
+        run: |
+          mkdir -p /tmp/shots /tmp/o; cd /tmp/o; git init -q; git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          cp /tmp/shots/* . 2>/dev/null || true; git add -A; git commit -qm "Próba ${GITHUB_SHA::7}" --allow-empty
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:emulator-app-proba-${{ matrix.api }}-${{ matrix.kanal }}
+
+  # program na Windows zmienia się tylko razem z kodem emulatora
   pc:
-    needs: apk
+    needs: [zestaw, emulator]
+    if: ${{ !failure() && !cancelled() && github.event_name == 'push' }}
     runs-on: windows-latest
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: { name: apk-x86_64, path: apk }
+        with: { name: zestaw, path: zestaw }
+      - uses: actions/download-artifact@v4
+        with: { name: emulator, path: emulator }
       - name: Program na Windows
         shell: pwsh
         run: |
-          mkdir out
+          mkdir out | Out-Null
+          Set-Content pc\Wersja.cs "static class Wersja { public const int N = $env:EMU_RUN; }"
           $f = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
-          & "$f\csc.exe" /nologo /codepage:65001 /target:winexe /platform:x64 /optimize+ /win32manifest:pc\app.manifest /out:out\CarOS-Emulator-komputer.exe /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Web.Extensions.dll /r:Microsoft.VisualBasic.dll /r:System.Xml.Linq.dll pc\Program.cs
+          $refs = "System.Windows.Forms","System.Drawing","System.Web.Extensions","Microsoft.VisualBasic","System.Xml.Linq" | % { "/r:$_.dll" }
+          & "$f\csc.exe" /nologo /codepage:65001 /target:winexe /platform:x64 /optimize+ /win32manifest:pc\app.manifest /win32icon:pc\ikona.ico /out:out\CarOS-Emulator-komputer.exe $refs pc\Program.cs pc\Wersja.cs
           if ($LASTEXITCODE) { exit 1 }
-          & "$f\csc.exe" /nologo /codepage:65001 /target:exe /platform:x64 /out:test.exe /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll /r:System.Web.Extensions.dll /r:Microsoft.VisualBasic.dll /r:System.Xml.Linq.dll pc\Program.cs
-          # okno programu na zrzucie
+          & "$f\csc.exe" /nologo /codepage:65001 /target:exe /platform:x64 /out:test.exe $refs pc\Program.cs pc\Wersja.cs
           $p = Start-Process out\CarOS-Emulator-komputer.exe -PassThru; Start-Sleep 6
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           $s = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $b = New-Object System.Drawing.Bitmap $s.Width, $s.Height
           [System.Drawing.Graphics]::FromImage($b).CopyFromScreen(0, 0, 0, 0, $b.Size); $b.Save("$pwd\out\okno.png")
           Stop-Process $p -ErrorAction SilentlyContinue
-          Copy-Item apk\wersje.txt out
-          $a = "$env:LOCALAPPDATA\CarOsEmulator\apps"; mkdir -Force $a | Out-Null; Copy-Item apk\apps\*.apk $a; Set-Content "$a\wersja.txt" "99999"
-          # prawdziwe pobranie silnika i systemu, rozpakowanie i konfiguracja
+          # te same nazwy, których oczekuje wcześniejszy program na Windows
+          mkdir apps | Out-Null
+          Copy-Item (Get-Item zestaw\car-stable-*-x86_64.apk) apps\caros.apk; Copy-Item (Get-Item zestaw\phone-stable-*-x86_64.apk) apps\connect.apk; Copy-Item emulator\app-release.apk apps\emulator.apk
+          tar -a -cf out\CarOS-Emulator-komputer-aplikacje.zip apps
+          $a = "$env:LOCALAPPDATA\CarOsEmulator\apps"; mkdir -Force $a | Out-Null; Copy-Item apps\*.apk $a; Set-Content "$a\wersja.txt" "99999"
           .\test.exe --test | Tee-Object out\proba-pc.txt
           if ($LASTEXITCODE) { exit 1 }
       - uses: actions/upload-artifact@v4
@@ -126,47 +181,36 @@ jobs:
           cp ../out/*.png ../out/*.txt . || true; cp "$LOCALAPPDATA/CarOsEmulator/emulator.log" . || true; git add -A; git commit -qm "PC ${GITHUB_SHA::7}" --allow-empty
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:emulator-app-proba-pc
 
-  proba:
-    needs: apk
+  # paczki CAR OS i Connect: emulator pobiera stąd każdą osobno
+  wydanie-aplikacji:
+    needs: [plan, zestaw, proba]
+    if: ${{ !failure() && !cancelled() && needs.plan.outputs.zmiany == 'tak' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[wydaj]')) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 25
-    continue-on-error: ${{ matrix.api != 31 }}
-    strategy:
-      fail-fast: false
-      matrix:
-        api: [31, 34]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: { name: apk-x86_64, path: out }
-      - name: Emulator
-        timeout-minutes: 20
-        run: bash tools/proba.sh ${{ matrix.api }}
-      - name: Wyniki na gałąź
-        if: always()
-        run: |
-          mkdir -p /tmp/shots /tmp/o; cd /tmp/o; git init -q; git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
-          cp /tmp/shots/* . 2>/dev/null || true; git add -A; git commit -qm "Próba ${GITHUB_SHA::7}" --allow-empty
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:emulator-app-proba-${{ matrix.api }}
+        with: { name: zestaw, path: zestaw }
+      - run: |
+          T=emulator-aplikacje
+          # wydanie wstępne, tag bez „beta”: CAR OS i Connect nie widzą go jako swojej aktualizacji
+          gh release view $T >/dev/null 2>&1 || gh release create $T --target "$GITHUB_SHA" --prerelease --latest=false --title "Aplikacje do CAR OS Emulator" --notes "Wersje CAR OS i CAR OS Connect tylko do emulatora. Emulator pobiera je sam."
+          HAVE=$(gh release view $T --json assets --jq '.assets[].name')
+          for f in zestaw/*.apk; do grep -qxF "$(basename $f)" <<< "$HAVE" || gh release upload $T "$f"; done
+          # lista na końcu, kiedy wszystkie pliki już są
+          gh release upload $T zestaw/wersje.json --clobber
+          for n in $HAVE; do [ "$n" = wersje.json ] || [ -f "zestaw/$n" ] || gh release delete-asset $T "$n" -y; done
 
   wydanie:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[wydaj]')
-    needs: [wersje, apk, pc, proba]
+    if: ${{ !failure() && !cancelled() && contains(github.event.head_commit.message, '[wydaj]') }}
+    needs: [emulator, pc, proba, wydanie-aplikacji]
     runs-on: ubuntu-latest
-    env:
-      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { path: a }
-      - name: Wydanie
-        run: |
+      - run: |
           mkdir w
-          cp a/apk-arm64-v8a/apps/emulator.apk w/CarOS-Emulator-telefon.apk
-          cp a/pc/CarOS-Emulator-komputer.exe w/
-          (cd a/apk-x86_64 && zip -qr0 "$GITHUB_WORKSPACE/w/CarOS-Emulator-komputer-aplikacje.zip" apps)
+          cp a/emulator/app-release.apk w/CarOS-Emulator-telefon.apk
+          cp a/pc/CarOS-Emulator-komputer.exe a/pc/CarOS-Emulator-komputer-aplikacje.zip w/
           V=$(grep "^emuVersion=" gradle.properties | cut -d= -f2)
-          { echo "W środku: $(cat a/apk-arm64-v8a/wersje.txt)"; echo; cat zmiany.txt; echo; echo "<!-- ${{ needs.wersje.outputs.car }} ${{ needs.wersje.outputs.phone }} -->"; } > notes.md
-          ls -la w
-          # wydanie wstępne, tag bez „beta”: CAR OS i Connect nie zobaczą go jako swojej aktualizacji
-          gh release create "emulator-$EMU_RUN" w/* --target "$GITHUB_SHA" --prerelease --latest=false --title "CAR OS Emulator $V.$EMU_RUN" --notes-file notes.md
+          gh release create "emulator-$EMU_RUN" w/* --target "$GITHUB_SHA" --prerelease --latest=false --title "CAR OS Emulator $V.$EMU_RUN" --notes-file zmiany.txt

@@ -23,8 +23,8 @@ for f in [*(here / "bridge/shared").glob("*.kt"), *(here / f"bridge/{kind}").glo
     shutil.copy(f, dst / f.name)
 
 sub("app/build.gradle.kts", [
-    (f'else "{pkg}"', f'else "{pkg}.emu"', 1),
-    ("versionCode = (if (play) 200_000 else 100_000) + buildNumber", 'versionCode = 900_000 + System.getenv("EMU_RUN").toInt()', 1),
+    (f'else "{pkg}"', f'else "{pkg}" + System.getenv("EMU_SUFFIX")', 1),
+    ("versionCode = (if (play) 200_000 else 100_000) + buildNumber", 'versionCode = 1_000_000 + System.getenv("EMU_RUN").toInt()', 1),
     ('listOf("arm64-v8a", "armeabi-v7a")', 'listOf(System.getenv("EMU_ABI"))', 1),
     # na komputerze mapa przez Vulkan: sterownik OpenGL emulatora wysypuje się przy rysowaniu mapy
     ('(if (emu) "org.maplibre.gl:android-sdk-vulkan:" else "org.maplibre.gl:android-sdk:") + if (play) project.property("maplibrePlay") else "11.5.2"',
@@ -142,13 +142,13 @@ if kind == "car":
     ])
 else:
     sub(f"{src}/Locator.kt", [
-        ("    fun lastKnown(ctx: Context): Location? {\n", "    fun lastKnown(ctx: Context): Location? {\n        if (ctx.packageName.endsWith(\".emu\")) return pl.mati.emu.Sim.fix()\n", 1),
-        ("    fun freshFix(ctx: Context, timeoutS: Long = 25): Location? {\n", "    fun freshFix(ctx: Context, timeoutS: Long = 25): Location? {\n        if (ctx.packageName.endsWith(\".emu\")) return pl.mati.emu.Sim.fix()\n", 1),
+        ("    fun lastKnown(ctx: Context): Location? {\n", "    fun lastKnown(ctx: Context): Location? {\n        if (ctx.packageName.contains(\".emu\")) return pl.mati.emu.Sim.fix()\n", 1),
+        ("    fun freshFix(ctx: Context, timeoutS: Long = 25): Location? {\n", "    fun freshFix(ctx: Context, timeoutS: Long = 25): Location? {\n        if (ctx.packageName.contains(\".emu\")) return pl.mati.emu.Sim.fix()\n", 1),
     ])
     sub(f"{src}/DriveService.kt", [
         ("if (m.isProviderEnabled(p)) m.requestLocationUpdates(p, ", "pl.mati.emu.Sim.req(m, p, ", 1),
         ("lm?.removeUpdates(this)", "pl.mati.emu.Sim.stop(lm, this)", 1),
-        ("    private fun carConnected(): Boolean? {\n", "    private fun carConnected(): Boolean? {\n        if (packageName.endsWith(\".emu\")) return pl.mati.emu.Sim.bt\n", 1),
+        ("    private fun carConnected(): Boolean? {\n", "    private fun carConnected(): Boolean? {\n        if (packageName.contains(\".emu\")) return pl.mati.emu.Sim.bt\n", 1),
     ])
     sub(f"{src}/Ui.kt", [
         ("lm?.requestLocationUpdates(", "pl.mati.emu.Sim.req(lm, ", 2),

@@ -60,6 +60,8 @@ class Core
     string Adb { get { return Path.Combine(Sdk, "platform-tools", "adb.exe"); } }
     string Image { get { return Path.Combine(Sdk, "system-images", "android-31", "google_apis", "x86_64"); } }
     public Process Emu;
+    /// Strona z nowszym programem na Windows, jeśli jest.
+    public string NewProgram; int newN;
     public string Gpu = "host";
 
     public Core(Action<string, int> say)
@@ -260,7 +262,9 @@ class Core
             foreach (Dictionary<string, object> r in (object[])js.DeserializeObject(Text(Releases)))
             {
                 var m = Regex.Match((string)r["tag_name"], "^emulator-(\\d+)$"); if (!m.Success) continue;
-                int n = int.Parse(m.Groups[1].Value); if (n <= best) continue;
+                int n = int.Parse(m.Groups[1].Value);
+                if (Wersja.N > 0 && n > Wersja.N && n > newN) { newN = n; NewProgram = (string)r["html_url"]; }
+                if (n <= best) continue;
                 foreach (Dictionary<string, object> a in (object[])r["assets"])
                     if (((string)a["name"]).EndsWith("komputer-aplikacje.zip")) { best = n; url = (string)a["browser_download_url"]; }
             }
@@ -306,15 +310,17 @@ class Core
                 string o = "";
                 for (int n = 0; n < 5; n++)
                 {
-                    o = A("install -r -g \"" + Path.Combine(Apps, f) + "\"", 300);
-                    if (o.Contains("Success")) break;
+                    o = A("install -r -d -g \"" + Path.Combine(Apps, f) + "\"", 300);
+                    if (o.Contains("Success") || o.Contains("VERSION_DOWNGRADE")) break; // starsza niż ta, którą emulator już sam pobrał: zostaje nowsza
                     Thread.Sleep(10000); A("wait-for-device", 120);
                 }
-                if (!o.Contains("Success")) throw new UserError("Instalacja nie wyszła (" + f + ").\n" + o);
+                if (!o.Contains("Success") && !o.Contains("VERSION_DOWNGRADE")) throw new UserError("Instalacja nie wyszła (" + f + ").\n" + o);
             }
             A("shell \"echo " + stamp + " > /data/local/tmp/caros-wersja\"");
         }
         A("shell settings put system screen_off_timeout 1800000");
+        // CAR OS i Connect aktualizuje potem sam emulator, bez pytania o zgodę w ustawieniach Androida
+        A("shell appops set pl.mati.caros.emulator REQUEST_INSTALL_PACKAGES allow");
         A("shell settings put global policy_control immersive.full=*");
         A("shell settings put secure immersive_mode_confirmations confirmed");
         Open();
@@ -348,7 +354,7 @@ class Main : Form
     readonly Label title = new Label(), info = new Label();
     readonly ProgressBar bar = new ProgressBar();
     readonly Button go = new Button(), fix = new Button();
-    readonly LinkLabel lic = new LinkLabel();
+    readonly LinkLabel lic = new LinkLabel(), fresh = new LinkLabel();
     readonly CheckBox ok = new CheckBox();
     readonly Core core;
     bool closing, busy;
@@ -357,18 +363,20 @@ class Main : Form
     {
         core = new Core(Say);
         Text = "CAR OS Emulator"; ClientSize = new Size(520, 270); FormBorderStyle = FormBorderStyle.FixedSingle; MaximizeBox = false;
-        StartPosition = FormStartPosition.CenterScreen; BackColor = Color.FromArgb(10, 12, 15); ForeColor = Color.FromArgb(238, 241, 244); Font = new Font("Segoe UI", 10f); AutoScaleMode = AutoScaleMode.Dpi;
+        StartPosition = FormStartPosition.CenterScreen; try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { } BackColor = Color.FromArgb(52, 56, 62); ForeColor = Color.FromArgb(243, 244, 241); Font = new Font("Segoe UI", 10f); AutoScaleMode = AutoScaleMode.Dpi;
         title.Text = "CAR OS Emulator"; title.Font = new Font("Segoe UI Semibold", 18f); title.SetBounds(24, 20, 470, 40);
-        info.SetBounds(26, 66, 470, 66); info.ForeColor = Color.FromArgb(154, 163, 174);
+        info.SetBounds(26, 66, 470, 66); info.ForeColor = Color.FromArgb(180, 186, 194);
         bar.SetBounds(26, 138, 468, 10); bar.Visible = false;
         ok.SetBounds(26, 158, 270, 26); ok.Text = "Akceptuję licencję Android SDK"; ok.CheckedChanged += delegate { go.Enabled = ok.Checked; };
-        lic.SetBounds(300, 160, 190, 24); lic.Text = "Przeczytaj licencję"; lic.LinkColor = Color.FromArgb(108, 196, 255);
+        lic.SetBounds(300, 160, 190, 24); lic.Text = "Przeczytaj licencję"; lic.LinkColor = Color.FromArgb(53, 208, 238);
         lic.LinkClicked += delegate { Process.Start("https://developer.android.com/studio/terms"); };
-        go.SetBounds(26, 204, 220, 44); go.FlatStyle = FlatStyle.Flat; go.BackColor = Color.FromArgb(108, 196, 255); go.ForeColor = Color.Black; go.FlatAppearance.BorderSize = 0;
+        fresh.SetBounds(26, 176, 460, 24); fresh.Text = "Jest nowszy program na Windows. Pobierz"; fresh.LinkColor = Color.FromArgb(53, 208, 238); fresh.Visible = false;
+        fresh.LinkClicked += delegate { Process.Start(core.NewProgram); };
+        go.SetBounds(26, 204, 220, 44); go.FlatStyle = FlatStyle.Flat; go.BackColor = Color.FromArgb(53, 208, 238); go.ForeColor = Color.Black; go.FlatAppearance.BorderSize = 0;
         go.Click += delegate { Go(); };
         fix.SetBounds(260, 204, 234, 44); fix.FlatStyle = FlatStyle.Flat; fix.Text = "Otwórz funkcje systemu Windows"; fix.Visible = false;
         fix.Click += delegate { Process.Start(new ProcessStartInfo("optionalfeatures.exe") { UseShellExecute = true }); };
-        Controls.AddRange(new Control[] { title, info, bar, ok, lic, go, fix });
+        Controls.AddRange(new Control[] { title, info, bar, ok, lic, fresh, go, fix });
         bool have = core.Installed; ok.Visible = lic.Visible = !have; go.Enabled = have; go.Text = have ? "Uruchom" : "Pobierz i uruchom";
         info.Text = have ? "Gotowy do uruchomienia." : "Za pierwszym razem program pobierze z serwerów Google silnik Androida (ok. 2 GB). Potrzebuje ok. 12 GB miejsca na dysku.";
         FormClosing += OnClose;
@@ -405,7 +413,7 @@ class Main : Form
             {
                 BeginInvoke((Action)delegate
                 {
-                    busy = false; bar.Visible = false; go.Enabled = true;
+                    busy = false; bar.Visible = false; go.Enabled = true; fresh.Visible = core.NewProgram != null;
                     if (err == null) { go.Text = "Pokaż emulator"; WindowState = FormWindowState.Minimized; core.Emu.Exited += delegate { if (!closing) try { BeginInvoke((Action)delegate { go.Text = "Uruchom"; info.Text = "Emulator zamknięty."; WindowState = FormWindowState.Normal; }); } catch { } }; }
                     else if (err.StartsWith("WHPX")) { info.Text = "Włącz wirtualizację: zaznacz „Platforma funkcji hypervisor systemu Windows”, uruchom komputer ponownie. Jeśli dalej nie działa, włącz wirtualizację (VT-x / SVM) w BIOS-ie."; fix.Visible = true; go.Text = "Spróbuj ponownie"; }
                     else { info.Text = err; go.Text = "Spróbuj ponownie"; }

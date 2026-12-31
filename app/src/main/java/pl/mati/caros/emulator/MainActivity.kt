@@ -7,7 +7,6 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.view.KeyEvent
 import android.view.WindowManager
-import android.widget.EditText
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -41,35 +40,57 @@ class MainActivity : ComponentActivity() {
     var alternator by mutableStateOf(false)
     var outside by mutableStateOf(4f)
     var fuel by mutableStateOf(60f)
-    var routeName by mutableStateOf<String?>(null)
     var busy by mutableStateOf<String?>(null)
-    var line by mutableStateOf("")
-    /** Emulator na komputerze: aplikacje instaluje program na Windows. */
+    var dash by mutableStateOf(Dash())
+    var route by mutableStateOf<Engine.Route?>(null)
+
+    // układ
+    var shown by mutableStateOf(setOf(Shown.RADIO, Shown.PHONE))
+    var focus by mutableStateOf<Shown?>(null)
+    var section by mutableStateOf<Section?>(null)
+    private val prefs by lazy { getSharedPreferences("uklad", MODE_PRIVATE) }
+
+    /** Emulator na komputerze: nowe wersje samego emulatora instaluje program na Windows. */
     var pc = false
     private var followNav = false
+
+    fun device(s: Shown) = if (s == Shown.PHONE) phone else radio
+
+    fun toggle(s: Shown) {
+        val n = if (s in shown) shown - s else shown + s
+        if (n.isEmpty()) return
+        focus = null; shown = n
+        prefs.edit().putString("ekrany", n.joinToString(",") { it.name }).apply()
+        if (s in n) device(s).start()
+    }
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        pc = intent.getBooleanExtra("pc", false)
+        pc = intent.getBooleanExtra("pc", false) || prefs.getBoolean("pc", false)
+        if (pc) prefs.edit().putBoolean("pc", true).apply()
         if (pc) androidx.core.view.WindowInsetsControllerCompat(window, window.decorView).apply {
             systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
         }
-        radio = Device(this, "Radio", "pl.mati.carlauncher.emu", 1280, 720, 160)
-        phone = Device(this, "Telefon", "pl.mati.carosconnect.emu", 1080, 2340, 420)
+        Apps.init(this)
+        prefs.getString("ekrany", null)?.split(',')?.mapNotNull { n -> Shown.entries.firstOrNull { it.name == n } }?.toSet()?.takeIf { it.isNotEmpty() }?.let { shown = it }
+        section = if (resources.configuration.screenWidthDp >= 900) Section.ROUTE else null
+        radio = Device(this, "Radio", Apps.pkg(Kind.CAR), 1280, 720, 160)
+        phone = Device(this, "Telefon", Apps.pkg(Kind.PHONE), 1080, 2340, 420)
+        Apps.onInstalled = { k -> (if (k == Kind.CAR) radio else phone).use(Apps.pkg(k)); if (Kind.entries.all { Apps.has(it) }) startShown() }
         radio.onPayload = { t ->
-            if (t.contains("#caros1.")) { phone.send(9, Bundle().apply { putString("text", t) }); say("Kod parowania przekazany do telefonu") }
+            if (t.contains("#caros1.")) { phone.send(9, Bundle().apply { putString("text", t) }); say("Sparowano radio z telefonem") }
             else say("CAR OS nie podał kodu. Dokończ najpierw przywitanie na radiu")
         }
         radio.onRoute = { p ->
             if (p.size >= 4) {
                 val r = Engine.fromPoints(p)
                 if (followNav && driving) engine.swap(r) else engine.use(r)
-                followNav = true; routeName = r.name; setDrive(true)
+                followNav = true; route = r; setDrive(true)
             } else if (!followNav) say("Najpierw uruchom nawigację na radiu")
         }
-        engine.use(Engine.offline()); routeName = null
+        engine.use(Engine.offline())
         elm.start()
         lifecycleScope.launch(Dispatchers.Default) {
             var t = System.nanoTime()
@@ -77,17 +98,43 @@ class MainActivity : ComponentActivity() {
         }
         lifecycleScope.launch {
             while (true) {
+                dash = Dash(engine.speed.toInt(), engine.rpm.toInt() / 10 * 10, engine.gear, engine.coolant.toInt(), engine.oil.toInt(), Math.round(engine.volt * 10) / 10f, engine.along)
+                delay(200)
+            }
+        }
+        lifecycleScope.launch {
+            while (true) {
                 push(radio, engine.lat, engine.lon, engine.speed, 4f)
                 push(phone, engine.phoneLat, engine.phoneLon, if (walking) 1.4 * 3.6 else engine.speed, if (walking) 7f else 5f)
                 if (driving && !engine.driving) { driving = false; say("Koniec trasy") }
                 fuel = engine.fuel.toFloat()
-                line = "%d km/h   %d obr   bieg %s   %d °C   olej %d °C   %.1f V".format(engine.speed.toInt(), engine.rpm.toInt(), if (engine.gear == 0) "N" else engine.gear, engine.coolant.toInt(), engine.oil.toInt(), engine.volt)
                 radio.fixSize(); phone.fixSize()
                 delay(1000)
             }
         }
         setContent { Ui(this) }
+        startShown()
+        test(intent)
         if (intent.getBooleanExtra("auto", false)) auto()
+    }
+
+    /** Włącza widoczne ekrany, których aplikacje są zainstalowane. */
+    fun startShown() {
+        if (Apps.has(Kind.CAR) && (Shown.RADIO in shown || Shown.CLUSTER in shown)) radio.start()
+        if (Apps.has(Kind.PHONE) && Shown.PHONE in shown) phone.start()
+    }
+
+    override fun onNewIntent(i: Intent) { super.onNewIntent(i); test(i) }
+
+    /** Próby na GitHubie ustawiają układ poleceniem: ekrany i otwarty panel. */
+    private fun test(i: Intent) {
+        i.getStringExtra("ekrany")?.let { t -> shown = t.split(',').mapNotNull { n -> Shown.entries.firstOrNull { it.name == n } }.toSet(); focus = null; startShown() }
+        i.getStringExtra("panel")?.let { t -> section = Section.entries.firstOrNull { it.name == t } }
+        i.getStringExtra("kanal")?.let { t -> Channel.entries.firstOrNull { it.key == t }?.let { c -> Kind.entries.forEach { Apps.choose(it, c) } } }
+        i.getStringExtra("instaluj")?.let { t ->
+            lifecycleScope.launch { Apps.check(self = false, ask = true); while (Apps.checking) delay(200); Kind.entries.firstOrNull { it.key == t }?.let { Apps.install(it) } }
+        }
+        if (i.hasExtra("licznik")) radio.clusterView(i.getBooleanExtra("licznik", true))
     }
 
     private fun push(d: Device, lat: Double, lon: Double, kmh: Double, acc: Float) = d.send(6, Bundle().apply {
@@ -123,18 +170,20 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             try {
                 val r = withContext(Dispatchers.IO) { go() }
-                followNav = false; engine.use(r); routeName = r.name; setDrive(true)
+                followNav = false; engine.use(r); route = r; setDrive(true)
             } catch (e: Exception) { say("Trasa: ${e.message}") }
             busy = null
         }
     }
 
+    fun preset(p: Engine.Companion.Preset) = choose(p.name) { Engine.plan(p.name, p.pts) }
+    fun playPause() { if (route == null) preset(Engine.PRESETS[0]) else { if (!driving && engine.along > engine.route!!.length - 5) engine.seek(0.0); setDrive(!driving) } }
     fun navRoute() { followNav = false; radio.send(11) }
     fun pair() { if (!radio.running || !phone.running) say("Włącz oba ekrany") else radio.send(10) }
     fun say(t: String) = Toast.makeText(this, t, Toast.LENGTH_LONG).show()
 
     fun shot(d: Device) {
-        val bmp = try { d.view.getBitmap(d.w, d.h) } catch (_: Exception) { null } ?: return say("Ekran jest wyłączony")
+        val bmp = (if (d.running) try { d.view.getBitmap(d.w, d.h) } catch (_: Exception) { null } else null) ?: return say("Najpierw włącz ten ekran")
         lifecycleScope.launch(Dispatchers.IO) {
             val name = "${d.title}-${java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date())}.png"
             val u = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, ContentValues().apply {
@@ -148,14 +197,14 @@ class MainActivity : ComponentActivity() {
 
     fun share(text: String) = startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Wyślij opis awarii"))
 
-    override fun onResume() { super.onResume(); Setup.tick++; if (!pc) Setup.check(); listOf(radio, phone).forEach { if (it.running) it.send(13) } }
+    override fun onResume() { super.onResume(); Apps.tick++; Apps.check(self = !pc); listOf(radio, phone).forEach { if (it.running) it.send(13) } }
 
     override fun onDestroy() { radio.stop(); phone.stop(); super.onDestroy() }
 
     /** Klawiatura komputera pisze na ekranie, którego dotknięto ostatnio. */
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
         val d = Device.last
-        if (d == null || !d.running || currentFocus is EditText || !d.view.isFocused || e.keyCode in listOf(KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN)) return super.dispatchKeyEvent(e)
+        if (d == null || !d.running || !d.view.isFocused || e.keyCode in listOf(KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN)) return super.dispatchKeyEvent(e)
         if (e.action == KeyEvent.ACTION_DOWN) {
             val c = e.unicodeChar
             when {
@@ -173,6 +222,9 @@ class MainActivity : ComponentActivity() {
         delay(1500); radio.start(); phone.start()
         delay(45_000); pair()
         delay(5_000); radio.send(14)
-        delay(3_000); choose("Miasto") { try { Engine.plan("Miasto", Engine.PRESETS[0].second) } catch (_: Exception) { Engine.offline() } }
+        delay(3_000); choose("Miasto") { try { Engine.plan("Miasto", Engine.PRESETS[0].pts) } catch (_: Exception) { Engine.offline() } }
     }
 }
+
+/** Wskazania auta do pokazania. */
+data class Dash(val speed: Int = 0, val rpm: Int = 0, val gear: Int = 0, val coolant: Int = 0, val oil: Int = 0, val volt: Float = 0f, val along: Double = 0.0)

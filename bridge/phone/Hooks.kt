@@ -37,6 +37,8 @@ object Hooks {
 
     @Suppress("UNUSED_PARAMETER") fun power(ctx: Context, on: Boolean) {}
     @Suppress("UNUSED_PARAMETER") fun skip(ctx: Context) {}
+    fun clusterOn() = false
+    @Suppress("UNUSED_PARAMETER") fun cluster(on: Boolean) {}
     fun payload(): String = ""
     fun route() = DoubleArray(0)
 
