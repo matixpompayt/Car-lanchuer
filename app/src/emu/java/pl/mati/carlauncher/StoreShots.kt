@@ -300,4 +300,195 @@ class StoreShots {
         shot("$lang-alarm-6-licznik", 2000); ui { a.collapse() }; shot("$lang-alarm-6-licznik-pasek", 1500)
         shot("$lang-alarms", 100)
     }
+
+    // ---------- 2.1: parkingi przy celu i „Za granicą” (wszystko na danych próbnych, bez pytania serwerów map) ----------
+
+    /** Trasa po prostych między miastami, punkt co ~500 m; [mw] – autostrada od–do (km) i jej numer. */
+    private fun route(dest: RouteRepository.Place, pts: List<Pair<Double, Double>>, mw: List<Triple<Int, Int, String>>): RouteRepository.Route {
+        val g = ArrayList<org.osmdroid.util.GeoPoint>()
+        for (i in 1 until pts.size) {
+            val n = (d(pts[i - 1], pts[i]) / 500).toInt().coerceAtLeast(1)
+            for (k in 0 until n) g += org.osmdroid.util.GeoPoint(pts[i - 1].first + (pts[i].first - pts[i - 1].first) * k / n, pts[i - 1].second + (pts[i].second - pts[i - 1].second) * k / n)
+        }
+        g += org.osmdroid.util.GeoPoint(pts.last().first, pts.last().second)
+        val cum = DoubleArray(g.size)
+        for (i in 1 until g.size) cum[i] = cum[i - 1] + d(g[i - 1].latitude to g[i - 1].longitude, g[i].latitude to g[i].longitude)
+        return RouteRepository.Route(
+            dest, emptyList(), g, cum, cum.last(), cum.last() / 25,
+            roads = mw.map { RouteRepository.RoadPart(it.first * 1000.0, it.second * 1000.0, true, it.third) }.ifEmpty { listOf(RouteRepository.RoadPart(0.0, cum.last(), false, "")) },
+        )
+    }
+
+    private fun parks(la: Double, lo: Double): List<pl.mati.caros.core.Parkings.Spot> {
+        fun p(id: Int, dy: Int, dx: Int, t: String) = """{"type":"way","id":$id,"center":{"lat":${la + dy / 110540.0},"lon":${lo + dx / 68000.0}},"tags":{"amenity":"parking",$t}}"""
+        return pl.mati.caros.core.Parkings.parse(
+            org.json.JSONObject(
+                """{"elements":[${p(1, 120, 60, "\"fee\":\"Mo-Fr 08:00-18:00\",\"parking\":\"surface\",\"capacity\":\"48\"")},
+                ${p(2, -160, 190, "\"fee\":\"no\",\"parking\":\"surface\",\"capacity\":\"120\"")},
+                ${p(3, 260, -150, "\"fee\":\"yes\",\"parking\":\"underground\",\"name\":\"Garaż Centrum\",\"capacity\":\"340\"")},
+                ${p(4, -60, -240, "\"access\":\"customers\",\"name\":\"Supermarket\",\"maxstay\":\"2 hours\"")},
+                ${p(5, 30, 380, "\"parking\":\"surface\"")},
+                ${p(6, 420, 260, "\"fee\":\"no\",\"park_ride\":\"yes\",\"name\":\"P+R Południe\",\"capacity\":\"410\"")},
+                ${p(7, 10, 20, "\"access\":\"private\"")}]}""",
+            ),
+            la, lo,
+        )
+    }
+
+    @Test fun travel() {
+        val lang = InstrumentationRegistry.getArguments().getString("lang") ?: "pl"
+        Prefs.init(ctx)
+        Prefs.store?.edit()?.clear()?.putInt("cl_seen_code", Int.MAX_VALUE)?.putString("cl_seen_ver", BuildConfig.VERSION_NAME)?.putBoolean("tips_on", false)?.putString("ev_on", "0")
+            ?.putString("lang", lang)?.putBoolean("ab_zones", false)?.commit()
+        Prefs.profile.value = Profile("Anna", "", if (lang == "en") "My car" else "Moje auto", "2.0 TDI", "2018", setupDone = true)
+        Prefs.bootAnim.value = false; Prefs.winter.value = "off"; Prefs.weatherFx.value = false; Prefs.iceWarn.value = false
+        Prefs.themeMode.value = "dark"; Prefs.autoNight.value = false; Prefs.tireSnooze.value = Long.MAX_VALUE / 2; Prefs.suggestHome.value = false
+        Prefs.destSuggest.value = false; Prefs.turboTimer.value = false; Prefs.mapEngine.value = "osm"; Prefs.homeTiles.value = "today,gear,weather,fuel"
+        Prefs.abroadZones.value = false; Prefs.navVoice.value = false; Prefs.vignettes.value = emptyMap(); Prefs.abroadMuted.value = emptySet(); Prefs.greenSticker.value = false
+        val wien = RouteRepository.Place(if (lang == "en") "Vienna" else "Wiedeń", "Austria", 48.2082, 16.3738)
+        val pts = listOf(50.0413 to 18.2200, 49.9350 to 18.3900, 49.8300 to 18.2600, 49.5900 to 17.2500, 49.1950 to 16.6080, 48.8050 to 16.6400, 48.2082 to 16.3738)
+        val r = route(wien, pts, listOf(Triple(20, 200, "D1"), Triple(262, 300, "A5")))
+        line = pts.take(2); base = 50.0; parked = true
+        LocationRepository.onLocationChanged(fix())
+        UiState.screen.value = Screen.NAV
+        RouteRepository.plan.value = RouteRepository.Plan(wien, alternatives = listOf(r), computing = false)
+        ctx.startActivity(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        Thread.sleep(5000)
+        ui { UiState.phase.value = Phase.MAIN; Events.enabledAll.value = false; Guide.tipsOn.value = false }
+        ui { ctx.getSystemService(LocationManager::class.java).removeUpdates(LocationRepository); demoData() }
+        Thread {
+            var n = 0
+            while (drive) { try { ui { if (n % 4 == 0) LocationRepository.onLocationChanged(fix()); feed() } } catch (e: Throwable) { say("dane: $e") }; n++; Thread.sleep(250) }
+        }.start()
+        val w = pl.mati.carlauncher.data.AbroadWatch
+        Thread.sleep(6000)
+        fun legs() = w.routes.value[r.id]?.stops?.joinToString { "${it.country.iso} ${(it.leg.fromM / 1000).toInt()}–${(it.leg.toM / 1000).toInt()} ${it.need}" }
+        say("kraje na trasie: ${legs()}; tu: ${w.here.value}; przepisy: ${w.updated.value}")
+        shot("$lang-abroad-1-plan", 1500)
+        shell("input swipe 1700 900 1700 420 300"); shot("$lang-abroad-1b-plan", 1500)
+        // ustawienia i kraj
+        ui { RouteRepository.plan.value = null; UiState.openSettings("abroad") }
+        shot("$lang-abroad-2-ustawienia", 2500)
+        shell("input swipe 1300 900 1300 250 300"); shot("$lang-abroad-3-ustawienia", 1500)
+        ui { Prefs.setVignette("CZ", System.currentTimeMillis() + 9 * 86_400_000L) }
+        shell("input swipe 1300 300 1300 700 200"); shell("input tap 1300 620"); shot("$lang-abroad-4-kraj", 2000)
+        shell("input keyevent 4"); Thread.sleep(1200)
+        ui { Prefs.setVignette("CZ", null) }
+        // jazda: 8,2 km przed granicą karta ma się pokazać sama
+        val cz = w.routes.value[r.id]?.stops?.firstOrNull()?.leg?.fromM ?: 20_000.0
+        line = r.points.map { it.latitude to it.longitude }; parked = false; along = cz - 12_000
+        ui { RouteRepository.plan.value = RouteRepository.Plan(wien, alternatives = listOf(r), computing = false); RouteRepository.start(ctx); UiState.go(Screen.HOME) }
+        Thread.sleep(7000)
+        say("12 km przed: karta=${w.card.value} along=${RouteRepository.alongNow.value.toInt()} granica=${cz.toInt()}")
+        along = cz - 8200
+        var k = 0
+        while (w.card.value == null && k++ < 60) Thread.sleep(250)
+        say("karta po ${k * 250} ms: ${w.card.value}")
+        shot("$lang-abroad-5-granica", 2500)
+        shell("input tap 420 560"); shot("$lang-abroad-6-mam", 1500)
+        ui { w.card.value = null; Prefs.setVignette("CZ", System.currentTimeMillis() + 9 * 86_400_000L) }
+        Thread.sleep(3000)
+        say("po zamknięciu: ${w.card.value}")
+        // przejazd: kraj auta zmienia się na CZ
+        along = cz + 1500; Thread.sleep(45_000)
+        say("za granicą: tu=${w.here.value} karta=${w.card.value} along=${RouteRepository.alongNow.value.toInt()} trasa=${RouteRepository.route.value?.id == r.id}")
+        // strefa 1,2 km przed autem (próbny obrys) i kończąca się winieta
+        val at = along + 1300
+        val z = pl.mati.caros.core.Zones.Zone("r1", "DE", "Umweltzone Berlin", listOf(doubleArrayOf(52.0, 13.0, 52.0, 13.1, 52.1, 13.1, 52.0, 13.0)))
+        ui { Prefs.abroadZones.value = true; w.card.value = null; w.routes.value = mapOf(r.id to pl.mati.carlauncher.data.AbroadWatch.RouteInfo(w.routes.value[r.id]!!.stops, listOf(pl.mati.caros.core.Zones.Entry(z, at)))) }
+        k = 0; while (w.card.value == null && k++ < 60) Thread.sleep(250)
+        say("strefa po ${k * 250} ms: ${w.card.value}")
+        shot("$lang-abroad-7-strefa", 2000)
+        ui { Prefs.abroadZones.value = false; w.card.value = pl.mati.carlauncher.data.AbroadWatch.Card.Ends("AT", System.currentTimeMillis() + 2 * 86_400_000L) }
+        shot("$lang-abroad-8-koniec", 2000)
+        ui { w.card.value = pl.mati.carlauncher.data.AbroadWatch.Card.Border("DE", 3400, pl.mati.caros.core.Abroad.Need.NONE) }
+        shot("$lang-abroad-9-niemcy", 2000)
+        ui { Prefs.uiTheme.value = "minimal"; Prefs.themeMode.value = "light"; w.card.value = pl.mati.carlauncher.data.AbroadWatch.Card.Border("IT", 9100, pl.mati.caros.core.Abroad.Need.NONE) }
+        shot("$lang-abroad-9-jasny", 2500)
+        ui { w.card.value = null; Prefs.uiTheme.value = "classic"; Prefs.themeMode.value = "dark"; RouteRepository.stop() }
+        shot("$lang-travel", 100)
+        drive = false
+    }
+
+    /** Parkingi: lista i pinezki, wybór, jazda na parking i ostatnia mila; na końcu mapa 3D (sterownik emulatora nie lubi jej zamykania). */
+    @Test fun parks() {
+        val lang = InstrumentationRegistry.getArguments().getString("lang") ?: "pl"
+        begin(lang)
+        Prefs.mapEngine.value = "osm"
+        val pn = pl.mati.carlauncher.data.ParkNear
+        val dest = RouteRepository.Place("Łazienki Królewskie", "Warszawa", 52.2135, 21.0293)
+        val wr = route(dest, listOf(52.20560 to 21.01750, 52.2090 to 21.0190, 52.2135 to 21.0293), emptyList())
+        line = wr.points.map { it.latitude to it.longitude }; along = 50.0; parked = true
+        LocationRepository.onLocationChanged(fix())
+        UiState.screen.value = Screen.NAV
+        RouteRepository.plan.value = RouteRepository.Plan(dest, alternatives = listOf(wr), computing = false)
+        launch()
+        val spots = parks(dest.lat, dest.lon)
+        say("parkingi: " + spots.joinToString { "${it.id}/${it.name}/${it.walkM}m/${it.fee}" })
+        shot("$lang-park-1-plan", 6000)
+        ui { pn.state.value = pl.mati.carlauncher.data.ParkNear.State(dest, loading = false, spots = spots) }
+        shot("$lang-park-2-lista", 6000)
+        ui { pn.select(spots[1].id) }
+        shot("$lang-park-3-wybrany", 4000)
+        ui { pn.state.value = pl.mati.carlauncher.data.ParkNear.State(dest, loading = false, spots = emptyList(), error = true) }
+        shot("$lang-park-4-blad", 1500)
+        // parking wybrany: cel = parking, a dalej pieszo do prawdziwego celu
+        val pk = pn.placeOf(spots[1], dest)
+        val pr = route(pk, listOf(52.20560 to 21.01750, 52.2090 to 21.0190, pk.lat to pk.lon), emptyList())
+        ui { pn.close(); RouteRepository.plan.value = RouteRepository.Plan(pk, alternatives = listOf(pr), computing = false, finalDest = dest) }
+        shot("$lang-park-5-plan", 4000)
+        ui { RouteRepository.start(ctx); UiState.go(Screen.HOME) }
+        parked = false; line = pr.points.map { it.latitude to it.longitude }; along = 100.0
+        shot("$lang-park-6-jazda", 6000)
+        say("prowadzi na: ${RouteRepository.route.value?.dest?.name}, potem: ${RouteRepository.route.value?.finalDest?.name}, lista zamknięta: ${pn.state.value == null}")
+        say("ostatnia mila z parkingu: " + pl.mati.carlauncher.data.LastMile.destFor(pk.lat, pk.lon))
+        along = pr.cumulative.last() - 20; parked = true; Thread.sleep(6000)
+        shot("$lang-park-7-na-parkingu", 500)
+        ui { RouteRepository.stop(); RouteRepository.plan.value = RouteRepository.Plan(dest, alternatives = listOf(wr), computing = false); UiState.go(Screen.NAV) }
+        Thread.sleep(3000)
+        ui { pn.state.value = pl.mati.carlauncher.data.ParkNear.State(dest, loading = false, spots = spots, selected = spots[1].id); Prefs.mapEngine.value = "vector" }
+        shot("$lang-park-8-3d", 20_000)
+        shot("$lang-parks", 100)
+        drive = false
+    }
+
+    /** Pełny ekran (licznik) z trasą: ikonka P przy czasie przyjazdu. */
+    @Test fun parkfull() {
+        val lang = InstrumentationRegistry.getArguments().getString("lang") ?: "pl"
+        begin(lang)
+        Prefs.clusterView.value = "classic"; Prefs.clusterRes.value = 100
+        val dest = RouteRepository.Place("Łazienki Królewskie", "Warszawa", 52.2135, 21.0293)
+        val wr = route(dest, listOf(52.20560 to 21.01750, 52.2090 to 21.0190, 52.2135 to 21.0293), emptyList())
+        line = wr.points.map { it.latitude to it.longitude }; along = 50.0; parked = true
+        LocationRepository.onLocationChanged(fix())
+        UiState.screen.value = Screen.HOME; UiState.mapFull.value = true
+        launch()
+        ui { RouteRepository.plan.value = RouteRepository.Plan(dest, alternatives = listOf(wr), computing = false); RouteRepository.start(ctx) }
+        shot("$lang-parkfull-1", 16_000)
+        ui { pl.mati.carlauncher.data.AbroadWatch.card.value = pl.mati.carlauncher.data.AbroadWatch.Card.Border("CZ", 8200, pl.mati.caros.core.Abroad.Need.YES) }
+        shot("$lang-parkfull", 2500)
+        drive = false
+    }
+
+    private fun begin(lang: String) {
+        Prefs.init(ctx)
+        Prefs.store?.edit()?.clear()?.putInt("cl_seen_code", Int.MAX_VALUE)?.putString("cl_seen_ver", BuildConfig.VERSION_NAME)?.putBoolean("tips_on", false)?.putString("ev_on", "0")
+            ?.putString("lang", lang)?.commit()
+        Prefs.profile.value = Profile("Anna", "", if (lang == "en") "My car" else "Moje auto", "2.0 TDI", "2018", setupDone = true)
+        Prefs.bootAnim.value = false; Prefs.winter.value = "off"; Prefs.weatherFx.value = false; Prefs.iceWarn.value = false
+        Prefs.themeMode.value = "dark"; Prefs.autoNight.value = false; Prefs.tireSnooze.value = Long.MAX_VALUE / 2; Prefs.suggestHome.value = false
+        Prefs.destSuggest.value = false; Prefs.turboTimer.value = false; Prefs.homeTiles.value = "today,gear,weather,fuel"
+        Prefs.abroadZones.value = false; Prefs.navVoice.value = false; Prefs.vignettes.value = emptyMap()
+    }
+
+    private fun launch() {
+        ctx.startActivity(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        Thread.sleep(5000)
+        ui { UiState.phase.value = Phase.MAIN; Events.enabledAll.value = false; Guide.tipsOn.value = false }
+        ui { ctx.getSystemService(LocationManager::class.java).removeUpdates(LocationRepository); demoData() }
+        Thread {
+            var n = 0
+            while (drive) { try { ui { if (n % 4 == 0) LocationRepository.onLocationChanged(fix()); feed() } } catch (e: Throwable) { say("dane: $e") }; n++; Thread.sleep(250) }
+        }.start()
+    }
 }

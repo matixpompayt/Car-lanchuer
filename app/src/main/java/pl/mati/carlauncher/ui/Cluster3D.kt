@@ -36,6 +36,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FullscreenExit
+import androidx.compose.material.icons.rounded.LocalParking
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -562,7 +563,7 @@ private fun EtaPill(modifier: Modifier) {
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         if (p?.arrived == true) {
-            Text("Jesteś na miejscu", fontSize = 23.sp, fontWeight = FontWeight.Bold, color = CarColors.Text)
+            Text(if (route.finalDest != null) "Jesteś na parkingu" else "Jesteś na miejscu", fontSize = 23.sp, fontWeight = FontWeight.Bold, color = CarColors.Text)
         } else {
             Text("${(remS / 60).roundToInt()} min", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = accent)
             Text(formatDistance(remM), fontSize = 22.sp, color = CarColors.Text2)
@@ -745,6 +746,7 @@ private fun ControlsBar(adasView: Boolean, onTouch: () -> Unit) {
             UiState.clusterTest.value = false
         }
         if (!adasView) CluButton(Icons.Rounded.MyLocation, "Wróć do auta") { UiState.recenter.value++; onTouch() }
+        if (route != null) CluButton(Icons.Rounded.LocalParking, "Parkingi przy celu") { pl.mati.carlauncher.data.ParkNear.open() }
         if (route != null && guide != null) {
             CluButton(if (voice) Icons.Rounded.VolumeUp else Icons.Rounded.VolumeOff, if (voice) "Wycisz głos" else "Włącz głos") {
                 Prefs.setNavVoice(!voice)

@@ -179,6 +179,15 @@ object Prefs {
     /** Własny ekran rozmowy (imię i zdjęcie z książki, odbierz / odrzuć / wycisz). */
     val callScreen = MutableStateFlow(true)
     /** Ostrzeżenia: fotoradary, odcinkowy pomiar prędkości; dźwięk ostrzeżenia. */
+    // za granicą: przypomnienie przed granicą, głos, strefy ekologiczne, winiety (kraj → ważna do)
+    val abroadOn = MutableStateFlow(true)
+    val abroadVoice = MutableStateFlow(true)
+    val abroadZones = MutableStateFlow(true)
+    /** Zielona plakietka (Umweltplakette) na szybie. */
+    val greenSticker = MutableStateFlow(false)
+    val vignettes = MutableStateFlow<Map<String, Long>>(emptyMap())
+    /** Kraje i strefy, o których nie przypominać. */
+    val abroadMuted = MutableStateFlow<Set<String>>(emptySet())
     val cameraAlerts = MutableStateFlow(true)
     val sectionAlerts = MutableStateFlow(true)
     val cameraSound = MutableStateFlow(true)
@@ -288,6 +297,12 @@ object Prefs {
         speedBeep.value = p.getBoolean("speed_beep", false)
         callScreen.value = p.getBoolean("call_screen", true)
         cameraAlerts.value = p.getBoolean("camera_alerts", true)
+        abroadOn.value = p.getBoolean("ab_on", true)
+        abroadVoice.value = p.getBoolean("ab_voice", true)
+        abroadZones.value = p.getBoolean("ab_zones", true)
+        greenSticker.value = p.getBoolean("ab_green", false)
+        vignettes.value = vignettesFrom(p.getString("ab_vig", null))
+        abroadMuted.value = (p.getString("ab_mute", "") ?: "").split('\n').filter { it.isNotBlank() }.toSet()
         sectionAlerts.value = p.getBoolean("section_alerts", true)
         cameraSound.value = p.getBoolean("camera_sound", true)
         destSuggest.value = p.getBoolean("dest_suggest", true)
@@ -417,6 +432,24 @@ object Prefs {
     fun setSpeedTolerance(v: Int) { speedTolerance.value = v.coerceIn(0, 20); edit { putInt("speed_tol", speedTolerance.value) } }
     fun setSpeedBeep(v: Boolean) { speedBeep.value = v; edit { putBoolean("speed_beep", v) } }
     fun setCallScreen(v: Boolean) { callScreen.value = v; edit { putBoolean("call_screen", v) } }
+    fun setAbroadOn(v: Boolean) { abroadOn.value = v; edit { putBoolean("ab_on", v) } }
+    fun setAbroadVoice(v: Boolean) { abroadVoice.value = v; edit { putBoolean("ab_voice", v) } }
+    fun setAbroadZones(v: Boolean) { abroadZones.value = v; edit { putBoolean("ab_zones", v) } }
+    fun setGreenSticker(v: Boolean) { greenSticker.value = v; edit { putBoolean("ab_green", v) }; ConnectRepository.publishStatusSoon() }
+    fun setAbroadMuted(id: String, v: Boolean) {
+        abroadMuted.value = if (v) abroadMuted.value + id else abroadMuted.value - id
+        edit { putString("ab_mute", abroadMuted.value.joinToString("\n")) }
+    }
+    private fun vignettesFrom(t: String?): Map<String, Long> = try {
+        val o = org.json.JSONObject(t ?: "{}")
+        o.keys().asSequence().associateWith { o.getLong(it) }
+    } catch (_: Exception) { emptyMap() }
+    /** Winieta ważna do [until] (null – nie mam). */
+    fun setVignette(iso: String, until: Long?) {
+        vignettes.value = if (until == null) vignettes.value - iso else vignettes.value + (iso to until)
+        edit { putString("ab_vig", org.json.JSONObject(vignettes.value as Map<*, *>).toString()) }
+        ConnectRepository.publishStatusSoon()
+    }
     fun setCameraAlerts(v: Boolean) { cameraAlerts.value = v; edit { putBoolean("camera_alerts", v) } }
     fun setSectionAlerts(v: Boolean) { sectionAlerts.value = v; edit { putBoolean("section_alerts", v) } }
     fun setCameraSound(v: Boolean) { cameraSound.value = v; edit { putBoolean("camera_sound", v) } }

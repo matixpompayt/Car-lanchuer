@@ -49,7 +49,13 @@ object RouteRepository {
         val rerouted: Boolean = false,
         /** Ukryte punkty kształtujące trasę (droga wybrana w telefonie) – zostają przy przeliczaniu. */
         val shaping: List<Place> = emptyList(),
+        /** Trasa na parking: prawdziwy cel, do którego telefon poprowadzi dalej pieszo. */
+        val finalDest: Place? = null,
+        /** Odcinki trasy: czy autostrada i numer drogi (do winiet). */
+        val roads: List<RoadPart> = emptyList(),
     )
+
+    class RoadPart(val fromM: Double, val toM: Double, val motorway: Boolean, val ref: String)
 
     /** Planowana trasa: cel, przystanki, warianty do wyboru. */
     data class Plan(
@@ -63,6 +69,8 @@ object RouteRepository {
         val shape: List<GeoPoint> = emptyList(),
         /** Wariant wybrany palcem – bez automatycznego przełączania na najszybszy. */
         val userPicked: Boolean = false,
+        /** Cel to parking – tu jest miejsce, do którego naprawdę jedziemy. */
+        val finalDest: Place? = null,
     ) {
         val chosen: Route? get() = alternatives.getOrNull(selected)
     }
@@ -154,10 +162,64 @@ object RouteRepository {
     // ---------- planowanie ----------
 
     /** Zaczyna planowanie trasy do celu (warianty pojawią się na mapie). */
-    fun planTo(place: Place, stops: List<Place> = emptyList(), shape: List<GeoPoint> = emptyList()) {
+    fun planTo(place: Place, stops: List<Place> = emptyList(), shape: List<GeoPoint> = emptyList(), finalDest: Place? = null) {
         clearResults()
-        plan.value = Plan(dest = place, stops = stops.take(pl.mati.caros.core.Proto.MAX_STOPS), shape = shape)
+        ParkNear.close()
+        plan.value = Plan(dest = place, stops = stops.take(pl.mati.caros.core.Proto.MAX_STOPS), shape = shape, finalDest = finalDest)
         recompute()
+    }
+
+    /** Planowanie: jedziemy na parking, [finalDest] zostaje prawdziwym celem (null – z powrotem prosto do celu). */
+    fun planParking(parking: Place?) {
+        val p = plan.value ?: return
+        val real = p.finalDest ?: p.dest
+        plan.value = p.copy(
+            dest = parking ?: real, finalDest = if (parking == null) null else real, shape = emptyList(),
+            alternatives = emptyList(), selected = 0, computing = true, error = null, userPicked = false,
+        )
+        recompute()
+    }
+
+    /** W czasie jazdy: trasa na parking (albo z powrotem prosto do celu), z przystankami, których jeszcze nie minęliśmy. */
+    fun divertToParking(ctx: Context, parking: Place?, done: (Boolean) -> Unit = {}) {
+        val r = route.value ?: return
+        val real = r.finalDest ?: r.dest
+        scope.launch {
+            val from = LocationRepository.location.value
+            val nr = if (from == null) null else try {
+                fetchRoutes(from, remainingStops(r), parking ?: real).firstOrNull()?.copy(rerouted = true, finalDest = if (parking == null) null else real)
+            } catch (_: Exception) { null }
+            if (nr == null || route.value == null) { main.post { done(false) }; return@launch }
+            route.value = nr
+            offRouteCount = 0
+            appCtx = ctx.applicationContext
+            if (ownGuidance) Guidance.begin(ctx, nr, rerouted = true)
+            else main.post {
+                launchGoogleMaps(ctx, nr.dest, nr.stops.map { it.coord })
+                if (Prefs.mapsInBackground.value && canReturn(ctx)) main.postDelayed({ bringLauncherToFront(ctx) }, 7000)
+            }
+            startMonitor()
+            main.post { done(true) }
+        }
+    }
+
+    /** Przystanki, których jeszcze nie minęliśmy (po przeliczeniu trasa nie wraca do już odwiedzonych). */
+    private fun remainingStops(r: Route): List<Place> {
+        if (r.stops.isEmpty()) return emptyList()
+        val along = alongNow.value
+        var from = 0
+        return r.stops.filter { s ->
+            var best = Double.MAX_VALUE
+            var idx = from
+            for (i in from until r.points.size) {
+                val d = dist(s.lat, s.lon, r.points[i].latitude, r.points[i].longitude)
+                if (d < best) { best = d; idx = i }
+                // pierwsze dobre miejsce na trasie (trasa może wracać tą samą drogą)
+                if (best < 60 && d > best + 400) break
+            }
+            from = idx
+            r.cumulative[idx] > along - 20
+        }
     }
 
     /** Średnia odległość punktów trasy z telefonu od wariantu (m). */
@@ -316,7 +378,7 @@ object RouteRepository {
         scope.launch {
             val from = LocationRepository.location.value ?: return@launch
             try {
-                val nr = fetchRoutes(from, emptyList(), r.dest, shaping).firstOrNull()?.copy(rerouted = true) ?: return@launch
+                val nr = fetchRoutes(from, emptyList(), r.dest, shaping).firstOrNull()?.copy(rerouted = true, finalDest = r.finalDest) ?: return@launch
                 route.value = nr
                 offRouteCount = 0
                 if (ownGuidance) appCtx?.let { Guidance.begin(it, nr, rerouted = true) }
@@ -374,10 +436,11 @@ object RouteRepository {
     /** Start: wybrany wariant staje się aktywną trasą, Mapy Google prowadzą (w tle). */
     fun start(ctx: Context) {
         val p = plan.value ?: return
-        val r = p.chosen ?: return
+        val r = p.chosen?.copy(finalDest = p.finalDest) ?: return
         plan.value = null
+        ParkNear.close()
         route.value = r
-        PlacesRepository.addRecent(p.dest)
+        PlacesRepository.addRecent(p.finalDest ?: p.dest)
         offRouteCount = 0
         appCtx = ctx.applicationContext
         if (ownGuidance) {
@@ -497,7 +560,47 @@ object RouteRepository {
             val cum = DoubleArray(pts.size)
             for (k in 1 until pts.size) cum[k] = cum[k - 1] + dist(pts[k - 1].latitude, pts[k - 1].longitude, pts[k].latitude, pts[k].longitude)
             val steps = try { Guidance.parseSteps(r, pts, cum, hideVias = shaping.isNotEmpty() && stops.isEmpty()) } catch (_: Exception) { emptyList() }
-            out += Route(dest, stops, pts, cum, r.getDouble("distance"), r.getDouble("duration"), steps, shaping = shaping)
+            out += Route(dest, stops, pts, cum, r.getDouble("distance"), r.getDouble("duration"), steps, shaping = shaping, roads = try { roadParts(r, pts, cum) } catch (_: Exception) { emptyList() })
+        }
+        return out
+    }
+
+    /** Autostrady i numery dróg wzdłuż trasy (OSRM: classes skrzyżowań i ref kroków) – punkty skrzyżowań leżą na trasie, idziemy tylko do przodu. */
+    private fun roadParts(route: JSONObject, pts: List<GeoPoint>, cum: DoubleArray): List<RoadPart> {
+        val legs = route.optJSONArray("legs") ?: return emptyList()
+        class N(val at: Double, val motorway: Boolean, val ref: String)
+        val nodes = ArrayList<N>()
+        var from = 0
+        for (li in 0 until legs.length()) {
+            val steps = legs.getJSONObject(li).optJSONArray("steps") ?: continue
+            for (si in 0 until steps.length()) {
+                val s = steps.getJSONObject(si)
+                val ref = s.optString("ref")
+                val ints = s.optJSONArray("intersections") ?: continue
+                for (k in 0 until ints.length()) {
+                    val o = ints.optJSONObject(k) ?: continue
+                    val l = o.optJSONArray("location") ?: continue
+                    val lo = l.getDouble(0); val la = l.getDouble(1)
+                    var hit = -1
+                    for (i in from until minOf(pts.size, from + 3000)) {
+                        if (Math.abs(pts[i].latitude - la) < 0.00002 && Math.abs(pts[i].longitude - lo) < 0.00003) { hit = i; break }
+                    }
+                    if (hit < 0) continue
+                    from = hit
+                    val c = o.optJSONArray("classes")
+                    val mw = c != null && (0 until c.length()).any { c.optString(it) == "motorway" }
+                    nodes += N(cum[hit], mw, ref)
+                }
+            }
+        }
+        val out = ArrayList<RoadPart>()
+        for (i in nodes.indices) {
+            val a = nodes[i]
+            val end = nodes.getOrNull(i + 1)?.at ?: cum.last()
+            if (end <= a.at) continue
+            val p = out.lastOrNull()
+            if (p != null && p.motorway == a.motorway && p.ref == a.ref && p.toM >= a.at - 1) out[out.lastIndex] = RoadPart(p.fromM, end, p.motorway, p.ref)
+            else out += RoadPart(a.at, end, a.motorway, a.ref)
         }
         return out
     }
@@ -506,7 +609,7 @@ object RouteRepository {
         val from = LocationRepository.location.value ?: return
         try {
             // droga z telefonu: przeliczenie dalej przez punkty kształtujące, których jeszcze nie minęliśmy
-            val nr = fetchRoutes(from, r.stops, r.dest, if (r.stops.isEmpty()) remainingShaping(r) else emptyList()).firstOrNull()?.copy(rerouted = true) ?: return
+            val nr = fetchRoutes(from, remainingStops(r), r.dest, if (r.stops.isEmpty()) remainingShaping(r) else emptyList()).firstOrNull()?.copy(rerouted = true, finalDest = r.finalDest) ?: return
             route.value = nr
             offRouteCount = 0
             if (ownGuidance) appCtx?.let { Guidance.begin(it, nr, rerouted = true) }
@@ -567,7 +670,8 @@ object RouteRepository {
                     val best = near.dist
                     lastIdx = near.index
                     val remaining = max(0.0, r.distanceM - near.along)
-                    val arrived = dist(loc.latitude, loc.longitude, r.dest.lat, r.dest.lon) < 40
+                    // środek dużego parkingu bywa daleko od drogi – tam liczy się koniec trasy
+                    val arrived = dist(loc.latitude, loc.longitude, r.dest.lat, r.dest.lon) < 40 || (r.finalDest != null && remaining < 25 && best < 40)
                     // czas z korkami (TomTom), a bez danych – proporcjonalnie z OSRM
                     val remS = TrafficRepository.remainingS(r, remaining) ?: (r.durationS * (remaining / max(1.0, r.distanceM)))
                     progress.value = Progress(remaining, remS, arrived)

@@ -38,6 +38,8 @@ import androidx.compose.material.icons.rounded.Navigation
 import androidx.compose.material.icons.rounded.Podcasts
 import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.LocalParking
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.ReportProblem
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Storefront
@@ -177,6 +179,8 @@ private fun icon(id: String) = when (id) {
     "history" -> Icons.Rounded.History
     "screens" -> Icons.Rounded.Dashboard
     "alarms" -> Icons.Rounded.ReportProblem
+    "parking" -> Icons.Rounded.LocalParking
+    "abroad" -> Icons.Rounded.Public
     "tutorial" -> Icons.Rounded.School
     "tips" -> Icons.Rounded.Lightbulb
     "setup", "welcome" -> Icons.Rounded.DirectionsCar
@@ -200,6 +204,8 @@ private fun HighlightButton(h: Highlights.Item, modifier: Modifier = Modifier, o
             "weather", "media" -> if (!done) { ClusterLayout.add(h.id); Toaster.show("${h.title}: dodane na licznik (widok klasyczny)") }
             "store" -> { Changelog.markSeen(); UiState.go(Screen.STORE) }
             "history" -> onList()
+            "abroad" -> { Changelog.markSeen(); UiState.openSettings("abroad") }
+            "parking" -> { Changelog.markSeen(); UiState.go(Screen.NAV) }
             "alarms" -> { Changelog.markSeen(); UiState.openSettings("alarm") }
             "widgets" -> { Changelog.markSeen(); ClusterLayout.editing.value = true; UiState.mapFull.value = true }
             "tutorial" -> { Changelog.markSeen(); Guide.startTutorial() }
