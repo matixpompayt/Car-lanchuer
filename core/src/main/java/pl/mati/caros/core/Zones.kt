@@ -244,7 +244,7 @@ object Zones {
                 }
                 q.append(");out geom;")
                 try {
-                    val got = parse(AlongRoute.race(q.toString())) { la, lo -> Countries.at(ctx, la, lo) }
+                    val got = parse(AlongRoute.race(q.toString(), AlongRoute.placeMirrors)) { la, lo -> Countries.at(ctx, la, lo) }
                     // zniknęły z mapy → usuń, jeśli leżały w tych kratkach
                     known.values.removeAll { z -> cell((z.minLat + z.maxLat) / 2, (z.minLon + z.maxLon) / 2) in chunk }
                     got.forEach { known[it.id] = it }

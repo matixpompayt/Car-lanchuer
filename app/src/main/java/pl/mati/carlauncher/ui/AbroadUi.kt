@@ -192,7 +192,8 @@ fun AbroadBanner() {
     }
     Box(
         Modifier.fillMaxWidth().padding(start = CarColors.theme.insetStart + 12.dp, end = CarColors.theme.insetEnd + 12.dp, top = 58.dp + CarColors.theme.insetTop),
-        contentAlignment = Alignment.TopCenter,
+        // z prawej, żeby nie zasłaniać znaku limitu na mapie
+        contentAlignment = Alignment.TopEnd,
     ) {
         AnimatedVisibility(card != null, enter = fadeIn() + slideInVertically { -it }, exit = fadeOut() + slideOutVertically { -it }) {
             val shape = RoundedCornerShape(28.dp)

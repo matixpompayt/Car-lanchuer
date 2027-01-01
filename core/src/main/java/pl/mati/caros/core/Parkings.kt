@@ -72,8 +72,8 @@ object Parkings {
 
     /** Najlepsze parkingi do przejścia pieszo (najpierw do ~800 m, a gdy pusto – do 2 km). Rzuca IOException, gdy nic nie odpowiada. */
     suspend fun near(lat: Double, lon: Double, limit: Int = 12): List<Spot> {
-        var l = parse(AlongRoute.race(q(lat, lon, 800)), lat, lon, limit)
-        if (l.size < 3) l = parse(AlongRoute.race(q(lat, lon, 2000)), lat, lon, limit)
+        var l = parse(AlongRoute.race(q(lat, lon, 800), AlongRoute.placeMirrors), lat, lon, limit)
+        if (l.size < 3) l = parse(AlongRoute.race(q(lat, lon, 2000), AlongRoute.placeMirrors), lat, lon, limit)
         return l
     }
 

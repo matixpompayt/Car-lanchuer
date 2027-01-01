@@ -32,6 +32,8 @@ object AlongRoute {
         "https://overpass.private.coffee/api/interpreter",
         "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
     )
+    /** Serwery dla zapytań o cel podróży (parkingi, strefy). */
+    internal val placeMirrors = mirrors.take(2)
     @Volatile private var goodMirror = 0
 
     /** Fragment trasy, w którym szukamy: [targetM − backM, targetM + fwdM]; [kind] = "fuel" albo "rest". */
@@ -143,13 +145,14 @@ object AlongRoute {
     private val racer = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
 
     /** Zapytanie Overpass „na wyścigi” do kilku serwerów; pierwsza poprawna odpowiedź wygrywa (też parkingi i strefy). */
-    internal suspend fun race(q: String): JSONObject {
+    internal suspend fun race(q: String, mirrors: List<String> = this.mirrors): JSONObject {
         val body = "data=" + URLEncoder.encode(q, "UTF-8")
         val res = kotlinx.coroutines.CompletableDeferred<JSONObject>()
         val started = java.util.concurrent.atomic.AtomicInteger(0)
         val failed = java.util.concurrent.atomic.AtomicInteger(0)
         val nM = mirrors.size
-        val base = goodMirror
+        val own = mirrors === this.mirrors
+        val base = if (own) goodMirror else 0
         var lastErr = "brak odpowiedzi"
         fun startNext() {
             val k = started.getAndIncrement()
@@ -163,7 +166,7 @@ object AlongRoute {
                     if ((els == null || els.length() == 0) && (remark.contains("error", true) || remark.contains("timeout", true))) {
                         throw IOException("Overpass: $remark")
                     }
-                    if (res.complete(js)) goodMirror = m
+                    if (res.complete(js) && own) goodMirror = m
                 } catch (e: Exception) {
                     lastErr = e.message ?: e.javaClass.simpleName
                     if (failed.incrementAndGet() >= nM) res.completeExceptionally(IOException(lastErr))

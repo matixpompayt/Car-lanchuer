@@ -290,7 +290,7 @@ object SpeedLimitRepository {
         if (hw == "living_street") return l.living
         if (hw == "motorway") return l.motorway?.takeIf { it > 0 }
         val express = t.optString("motorroad") == "yes" || (iso == "PL" && ref.startsWith("S")) || (iso == "SK" && ref.startsWith("R"))
-        if (express) return if (iso == "PL" && t.optString("oneway") != "yes") 100 else l.express
+        if (express) return if (iso == "PL" && t.optString("oneway") != "yes") 100 else l.express ?: l.rural
         return if (urban) l.urban else l.rural
     }
 

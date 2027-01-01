@@ -472,6 +472,41 @@ private fun OsmMap(modifier: Modifier) {
         holder.map.invalidate()
     }
 
+    // parkingi przy celu: pinezki z numerami jak na liście
+    val park by pl.mati.carlauncher.data.ParkNear.state.collectAsState()
+    val pins = remember { ArrayList<org.osmdroid.views.overlay.Marker>() }
+    LaunchedEffect(park?.spots, park?.selected, park == null) {
+        val had = pins.isNotEmpty()
+        pins.forEach { holder.map.overlays.remove(it) }
+        pins.clear()
+        val s = park
+        if (s == null || s.spots.isEmpty()) {
+            if (had && s == null && plan == null) holder.me.enableFollowLocation()
+            holder.map.invalidate()
+            return@LaunchedEffect
+        }
+        val d = ctx.resources.displayMetrics.density
+        s.spots.forEachIndexed { i, p ->
+            pins += org.osmdroid.views.overlay.Marker(holder.map).apply {
+                position = GeoPoint(p.lat, p.lon)
+                icon = android.graphics.drawable.BitmapDrawable(ctx.resources, pl.mati.caros.core.ParkPins.bitmap(i + 1, p.fee == false && !p.customers, p.id == s.selected, d))
+                setAnchor(org.osmdroid.views.overlay.Marker.ANCHOR_CENTER, org.osmdroid.views.overlay.Marker.ANCHOR_BOTTOM)
+                setInfoWindow(null)
+                setOnMarkerClickListener { _, _ -> pl.mati.carlauncher.data.ParkNear.select(p.id); true }
+            }
+        }
+        // zaznaczony na wierzchu
+        pins.reversed().sortedBy { if (it.position.latitude == s.spots.firstOrNull { q -> q.id == s.selected }?.lat) 1 else 0 }.forEach { holder.map.overlays.add(it) }
+        holder.me.disableFollowLocation()
+        val sel = s.spots.firstOrNull { it.id == s.selected }
+        if (had && sel == null) { holder.map.invalidate(); return@LaunchedEffect }
+        val m = 0.0009
+        val area = ((if (sel != null) listOf(sel) else s.spots.take(8)).map { GeoPoint(it.lat, it.lon) } + GeoPoint(s.target.lat, s.target.lon))
+            .flatMap { listOf(GeoPoint(it.latitude + m, it.longitude + m * 1.6), GeoPoint(it.latitude - m, it.longitude - m * 1.6)) }
+        holder.map.post { try { holder.map.zoomToBoundingBox(BoundingBox.fromGeoPoints(area).increaseByScale(1.25f), true) } catch (_: Exception) {} }
+        holder.map.invalidate()
+    }
+
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
