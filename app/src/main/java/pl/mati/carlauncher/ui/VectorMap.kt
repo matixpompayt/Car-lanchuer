@@ -752,8 +752,8 @@ private class VectorHolder(ctx: Context, val chase: Boolean = false, val renderS
         src.setGeoJson(FeatureCollection.fromFeatures(l.mapIndexed { i, p ->
             val sel = p.id == s?.selected
             val free = p.fee == false && !p.customers
-            val k = ParkPins.key(i + 1, free, sel)
-            if (st.getImage(k) == null) st.addImage(k, ParkPins.bitmap(i + 1, free, sel, density))
+            val k = pl.mati.caros.core.ParkPins.key(i + 1, free, sel)
+            if (st.getImage(k) == null) st.addImage(k, pl.mati.caros.core.ParkPins.bitmap(i + 1, free, sel, density))
             Feature.fromGeometry(Point.fromLngLat(p.lon, p.lat)).apply {
                 addStringProperty("img", k); addStringProperty("id", p.id); addNumberProperty("z", if (sel) 100 else 50 - i)
             }

@@ -148,12 +148,9 @@ object AbroadWatch {
 
     fun zoneMuted(z: Zones.Zone) = z.id in Prefs.abroadMuted.value || (country(z.iso)?.sticker == "green" && Prefs.greenSticker.value)
 
-    /** Z telefonu: winiety wpisane w CAR OS Connect (bierzemy późniejszą datę). */
-    fun mergeVignettes(o: org.json.JSONObject) {
-        for (k in o.keys()) {
-            val t = o.optLong(k)
-            if (k.length == 2 && t > (Prefs.vignettes.value[k] ?: 0L)) Prefs.setVignette(k, t)
-        }
+    /** Winiety wpisane w CAR OS Connect: kraj → ważna do (0 – usunięta). */
+    fun setVignettes(o: org.json.JSONObject) {
+        for (k in o.keys()) if (k.length == 2) Prefs.setVignette(k, o.optLong(k).takeIf { it > 0 })
     }
 
     // ---------- co 2 sekundy ----------

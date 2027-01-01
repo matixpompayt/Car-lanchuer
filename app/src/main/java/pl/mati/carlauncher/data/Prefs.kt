@@ -435,7 +435,7 @@ object Prefs {
     fun setAbroadOn(v: Boolean) { abroadOn.value = v; edit { putBoolean("ab_on", v) } }
     fun setAbroadVoice(v: Boolean) { abroadVoice.value = v; edit { putBoolean("ab_voice", v) } }
     fun setAbroadZones(v: Boolean) { abroadZones.value = v; edit { putBoolean("ab_zones", v) } }
-    fun setGreenSticker(v: Boolean) { greenSticker.value = v; edit { putBoolean("ab_green", v) } }
+    fun setGreenSticker(v: Boolean) { greenSticker.value = v; edit { putBoolean("ab_green", v) }; ConnectRepository.publishStatusSoon() }
     fun setAbroadMuted(id: String, v: Boolean) {
         abroadMuted.value = if (v) abroadMuted.value + id else abroadMuted.value - id
         edit { putString("ab_mute", abroadMuted.value.joinToString("\n")) }
@@ -448,6 +448,7 @@ object Prefs {
     fun setVignette(iso: String, until: Long?) {
         vignettes.value = if (until == null) vignettes.value - iso else vignettes.value + (iso to until)
         edit { putString("ab_vig", org.json.JSONObject(vignettes.value as Map<*, *>).toString()) }
+        ConnectRepository.publishStatusSoon()
     }
     fun setCameraAlerts(v: Boolean) { cameraAlerts.value = v; edit { putBoolean("camera_alerts", v) } }
     fun setSectionAlerts(v: Boolean) { sectionAlerts.value = v; edit { putBoolean("section_alerts", v) } }

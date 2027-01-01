@@ -589,7 +589,6 @@ object ConnectRepository {
                 }.orEmpty()
                 // cel to parking wybrany w telefonie – prawdziwy cel, do którego potem pieszo
                 val fin = o.optJSONObject("final")?.let { f -> try { place(f) } catch (_: Exception) { null } }
-                o.optJSONObject("vig")?.let { AbroadWatch.mergeVignettes(it) }
                 RouteRepository.planTo(p, via, shape, fin)
                 UiState.go(Screen.NAV)
                 say("Trasa z telefonu: ${p.name}" + if (via.isNotEmpty()) " przez ${via.size} ${punktow(via.size)}" else "")
@@ -608,6 +607,9 @@ object ConnectRepository {
             }
             // ustawienia z telefonu (np. klucz TomTom do korków)
             "cfg" -> {
+                // winiety i zielona plakietka wpisane w telefonie
+                o.optJSONObject("vig")?.let { AbroadWatch.setVignettes(it) }
+                if (o.has("green")) Prefs.setGreenSticker(o.optBoolean("green"))
                 if (o.has("live_iv")) Prefs.setLiveInterval(o.optInt("live_iv", 10).coerceIn(0, 60))
                 if (o.has("fb")) {
                     val u = o.optString("fb", "").trim()

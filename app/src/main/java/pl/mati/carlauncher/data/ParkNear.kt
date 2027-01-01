@@ -88,15 +88,7 @@ object ParkNear {
     }
 
     fun placeOf(s: Parkings.Spot, target: RouteRepository.Place) =
-        RouteRepository.Place(s.name.ifBlank { kindName(s) }, "przy: ${target.name}", s.lat, s.lon)
-
-    fun kindName(s: Parkings.Spot) = when (s.kind) {
-        Parkings.Kind.UNDERGROUND -> "Parking podziemny"
-        Parkings.Kind.GARAGE -> "Parking piętrowy"
-        Parkings.Kind.ROOF -> "Parking na dachu"
-        Parkings.Kind.STREET -> "Parking przy ulicy"
-        Parkings.Kind.SURFACE -> if (s.ride) "Parking P+R" else "Parking"
-    }
+        RouteRepository.Place(s.name.ifBlank { Parkings.kindName(s) }, "przy: ${target.name}", s.lat, s.lon)
 
     /** Prowadź na ten parking (null – jednak prosto do celu). */
     fun go(ctx: Context, s: Parkings.Spot?) {

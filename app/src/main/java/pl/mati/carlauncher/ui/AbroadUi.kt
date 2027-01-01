@@ -66,18 +66,14 @@ import pl.mati.carlauncher.data.Lang
 import pl.mati.carlauncher.data.ParkingRepository
 import pl.mati.carlauncher.data.Prefs
 import pl.mati.carlauncher.data.RouteRepository
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import kotlin.math.cos
-import kotlin.math.roundToInt
 import kotlin.math.sin
 
 private val EU_BLUE = Color(0xFF1B3F9C)
 private val EU_STAR = Color(0xFFFFCC00)
 private val SIGN_RED = Color(0xFFE0262B)
 
-fun dayText(t: Long): String = SimpleDateFormat("d.MM.yyyy", Locale.ROOT).format(Date(t))
+private fun dayText(t: Long) = Abroad.dayText(t)
 
 /** Tablica kraju jak na granicy: niebieska z gwiazdkami i literami z tablic rejestracyjnych (Szwajcaria – biały krzyż). */
 @Composable
@@ -144,24 +140,8 @@ private data class VigState(val text: String, val color: Color, val missing: Boo
 @Composable
 private fun vigState(c: Abroad.Country, need: Need): VigState {
     val vs by Prefs.vignettes.collectAsState()
-    val v = c.vignette ?: return VigState("Bez winiety", CarColors.Green, false)
-    val until = vs[c.iso]
-    val now = System.currentTimeMillis()
-    return when {
-        until != null && until >= now -> VigState("Winieta ważna do ${dayText(until)}", CarColors.Green, false)
-        need == Need.AVOIDED -> VigState("Trasa omija drogi z winietą", CarColors.Text2, false)
-        until != null -> VigState("Winieta skończyła się ${dayText(until)}", CarColors.Orange, true)
-        v.national -> VigState("Winieta potrzebna też na drogach krajowych", CarColors.Orange, true)
-        need == Need.YES -> VigState("Potrzebna winieta na Twojej trasie", CarColors.Orange, true)
-        else -> VigState("Winieta potrzebna na autostradach", CarColors.Orange, true)
-    }
-}
-
-private fun validLabel(v: Abroad.Validity): String = when (v.days) {
-    0 -> "Roczna do ${dayText(v.until)}"
-    1 -> "Dziś"
-    365 -> "Rok"
-    else -> "${v.days} dni"
+    val t = Abroad.vigText(c, need, vs[c.iso])
+    return VigState(t.text, if (t.ok) CarColors.Green else if (t.missing) CarColors.Orange else CarColors.Text2, t.missing)
 }
 
 /** „Mam winietę”: wybór, na ile jest ważna (licząc od dziś). */
@@ -171,7 +151,7 @@ private fun ValidityChips(c: Abroad.Country, onPick: () -> Unit) {
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Ważna od dziś:", fontSize = 16.sp, color = CarColors.Muted)
         Abroad.validity(v).forEach { o ->
-            CarChip(validLabel(o), false, {
+            CarChip(Abroad.validLabel(o), false, {
                 Prefs.setVignette(c.iso, o.until)
                 Toaster.show("Zapisane: winieta ${Countries.name(c.iso)} do ${dayText(o.until)}")
                 onPick()

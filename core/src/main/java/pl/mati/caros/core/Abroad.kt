@@ -213,6 +213,31 @@ object Abroad {
     /** Okres ważności do wyboru: [days] dni albo 0 – roczna do 31 stycznia roku [year]. */
     data class Validity(val days: Int, val until: Long, val year: Int = 0)
 
+    /** [ok] – wszystko w porządku, [missing] – trzeba kupić; w pozostałych przypadkach tylko informacja. */
+    class VigText(val text: String, val ok: Boolean, val missing: Boolean)
+
+    fun dayText(t: Long): String = java.text.SimpleDateFormat("d.MM.yyyy", java.util.Locale.ROOT).format(java.util.Date(t))
+
+    fun vigText(c: Country, need: Need, until: Long?, now: Long = System.currentTimeMillis()): VigText {
+        val v = c.vignette
+        return when {
+            v == null -> VigText("Bez winiety", ok = true, missing = false)
+            until != null && until >= now -> VigText("Winieta ważna do ${dayText(until)}", ok = true, missing = false)
+            need == Need.AVOIDED -> VigText("Trasa omija drogi z winietą", ok = false, missing = false)
+            until != null -> VigText("Winieta skończyła się ${dayText(until)}", ok = false, missing = true)
+            v.national -> VigText("Winieta potrzebna też na drogach krajowych", ok = false, missing = true)
+            need == Need.YES -> VigText("Potrzebna winieta na Twojej trasie", ok = false, missing = true)
+            else -> VigText("Winieta potrzebna na autostradach", ok = false, missing = true)
+        }
+    }
+
+    fun validLabel(v: Validity): String = when (v.days) {
+        0 -> "Roczna do ${dayText(v.until)}"
+        1 -> "Dziś"
+        365 -> "Rok"
+        else -> "${v.days} dni"
+    }
+
     private fun endOfDay(c: Calendar): Long {
         c.set(Calendar.HOUR_OF_DAY, 23); c.set(Calendar.MINUTE, 59); c.set(Calendar.SECOND, 59); c.set(Calendar.MILLISECOND, 0)
         return c.timeInMillis

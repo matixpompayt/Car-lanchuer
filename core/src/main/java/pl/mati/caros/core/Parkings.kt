@@ -26,6 +26,41 @@ object Parkings {
         val walkMin: Int get() = (walkM / 75.0).roundToInt().coerceAtLeast(1)
     }
 
+    // ---------- napisy wspólne dla radia i telefonu ----------
+
+    fun kindName(s: Spot) = when (s.kind) {
+        Kind.UNDERGROUND -> "Parking podziemny"
+        Kind.GARAGE -> "Parking piętrowy"
+        Kind.ROOF -> "Parking na dachu"
+        Kind.STREET -> "Parking przy ulicy"
+        Kind.SURFACE -> if (s.ride) "Parking P+R" else "Parking"
+    }
+
+    /** „darmowy”, „płatny”, „płatny pn-pt 08:00-18:00”, „opłata nieznana”. */
+    fun feeText(s: Spot, english: Boolean): String = when {
+        s.fee == false -> "darmowy"
+        s.feeHours != null -> "płatny " + if (english) s.feeHours else DAYS.fold(s.feeHours) { t, (a, b) -> t.replace(Regex("\\b$a\\b"), b) }
+        s.fee == true -> "płatny"
+        else -> "opłata nieznana"
+    }
+
+    private val DAYS = listOf("Mo" to "pn", "Tu" to "wt", "We" to "śr", "Th" to "cz", "Fr" to "pt", "Sa" to "sb", "Su" to "nd", "PH" to "święta")
+
+    private fun stayText(v: String): String {
+        val m = Regex("^([0-9.]+) *(h|hour|hours|hr|min|minutes|day|days)$", RegexOption.IGNORE_CASE).find(v.trim()) ?: return v
+        val n = m.groupValues[1]
+        val u = m.groupValues[2].lowercase(Locale.ROOT)
+        return if (u.startsWith("h")) "$n h" else if (u.startsWith("m")) "$n min" else if (n == "1") "1 dzień" else "$n dni"
+    }
+
+    /** Druga linijka: rodzaj (gdy parking ma nazwę), dla klientów, liczba miejsc, najdłuższy postój. */
+    fun details(s: Spot): String = listOfNotNull(
+        kindName(s).takeIf { s.name.isNotBlank() && it != "Parking" },
+        "tylko dla klientów".takeIf { s.customers },
+        s.capacity?.let { "miejsc: $it" },
+        s.maxStay?.let { "postój do ${stayText(it)}" },
+    ).joinToString(" · ")
+
     private val PRIVATE = setOf("private", "no", "permit", "residents", "employees", "delivery", "emergency", "military", "forestry", "agricultural")
     private val STREET = setOf("street_side", "lane", "on_kerb", "half_on_kerb", "shoulder")
 
