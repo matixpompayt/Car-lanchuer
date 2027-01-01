@@ -2,6 +2,20 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
+## 2.1 · 2027-01-01
+Parkingi przy celu i jazda za granicę ¦ Parking near your destination and driving abroad
+- Ikonka P przy trasie: najbliższe parkingi na liście i na mapie, darmowe wyżej, z czasem dojścia ¦ P icon by the route: nearest car parks in a list and on the map, free ones higher, with walking time
+- Wybierasz parking, a dalej do celu prowadzi pieszo telefon z CAR OS Connect ¦ Pick a car park and your phone with CAR OS Connect guides you on foot from there
+- Ok. 10 km przed granicą karta i głos: limity prędkości, winieta i opłaty w 13 krajach ¦ About 10 km before the border a card and voice: speed limits, vignette and tolls in 13 countries
+- Przy planowaniu trasy widać kraje po drodze i czy potrzebna jest winieta ¦ Route planning shows the countries on the way and whether you need a vignette
+- „Mam winietę”: wpisujesz, na ile ją masz, a CAR OS przypomni, zanim się skończy ¦ “I have a vignette”: enter how long it lasts and CAR OS reminds you before it expires
+- Ostrzeżenie przed wjazdem do strefy ekologicznej, np. w Berlinie ¦ A warning before you enter a low-emission zone, e.g. in Berlin
+- Limity na drogach bez znaku według przepisów kraju, w którym jesteś ¦ Limits on roads without signs follow the rules of the country you are in
+- Ostrzeżenia o fotoradarach wyłączają się też w Szwajcarii, gdzie są zabronione ¦ Speed camera warnings now switch off in Switzerland too, where they are banned
+- Poprawka: po zjechaniu z trasy nawigacja nie zawraca do miniętych przystanków ¦ Fix: after leaving the route, navigation no longer turns back to stops you have passed
+- Wszystko ustawisz w Ustawienia → Za granicą ¦ Set it all up in Settings → Abroad
+- Najlepiej działa z CAR OS Connect 2.1 na telefonie ¦ Works best with CAR OS Connect 2.1 on your phone
+
 ## 2.0.6 · 2026-12-31
 Alarmy auta i cała seria 2.0 ¦ Car alarms and the whole 2.0 series
 - Czerwony alarm na cały ekran, gdy silnik lub olej się przegrzewa, brakuje ładowania albo doładowania (z adaptera OBD2) ¦ Full-screen red alarm when the engine or oil overheats, or there is no charging or no boost (from an OBD2 adapter)
