@@ -3,6 +3,14 @@
 # i kartę w data/Highlights.kt. Z pierwszego wpisu powstają też „Informacje o wersji” w Google Play (do 500 znaków).
 # Nie wpisuj rzeczy, których w tej wersji nie ma (sklep, aktualizacje z GitHuba, ADAS).
 
+## 2.1 · 2027-01-01
+Parkingi, jazda za granicę i alarmy auta ¦ Parking, driving abroad and car alarms
+- Ikonka P: parkingi przy celu, darmowe wyżej, dalej prowadzi telefon ¦ P icon: parking near your destination, free ones higher, then your phone guides you
+- Przed granicą limity, opłaty i winieta w 13 krajach ¦ Before the border: limits, tolls and vignette in 13 countries
+- Przypomnienie o końcu winiety i strefach ekologicznych ¦ Reminders about expiring vignettes and low-emission zones
+- Czerwony alarm: przegrzanie, brak ładowania albo doładowania ¦ Red alarm: overheating, no charging or no boost
+- Nawigacja nie wraca do miniętych przystanków ¦ Navigation no longer returns to passed stops
+
 ## 2.0.5 · 2026-12-30
 Polecane aplikacje i pełna lista zmian ¦ Recommended apps and the full change list
 - Nowy ekran „Polecane”: aplikacje do auta z Google Play ¦ New Recommended screen: car apps from Google Play
