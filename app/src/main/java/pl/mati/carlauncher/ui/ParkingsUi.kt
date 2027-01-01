@@ -151,7 +151,7 @@ private fun SpotRow(n: Int, s: Parkings.Spot, sel: Boolean, onSelect: () -> Unit
                 kind.takeIf { s.name.isNotBlank() && it != "Parking" },
                 "tylko dla klientów".takeIf { s.customers },
                 s.capacity?.let { "miejsc: $it" },
-                s.maxStay?.let { "do ${stayText(it)}" },
+                s.maxStay?.let { "postój do ${stayText(it)}" },
             ).joinToString(" · ")
             if (more.isNotBlank()) Text(more, fontSize = 14.sp, color = CarColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }

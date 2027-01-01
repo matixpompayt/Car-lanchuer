@@ -395,7 +395,7 @@ class StoreShots {
         // strefa 1,2 km przed autem (próbny obrys) i kończąca się winieta
         val at = along + 1300
         val z = pl.mati.caros.core.Zones.Zone("r1", "DE", "Umweltzone Berlin", listOf(doubleArrayOf(52.0, 13.0, 52.0, 13.1, 52.1, 13.1, 52.0, 13.0)))
-        ui { Prefs.abroadZones.value = true; w.card.value = null; w.routes.value = mapOf(r.id to w.RouteInfo(w.routes.value[r.id]!!.stops, listOf(pl.mati.caros.core.Zones.Entry(z, at)))) }
+        ui { Prefs.abroadZones.value = true; w.card.value = null; w.routes.value = mapOf(r.id to pl.mati.carlauncher.data.AbroadWatch.RouteInfo(w.routes.value[r.id]!!.stops, listOf(pl.mati.caros.core.Zones.Entry(z, at)))) }
         k = 0; while (w.card.value == null && k++ < 60) Thread.sleep(250)
         say("strefa po ${k * 250} ms: ${w.card.value}")
         shot("$lang-abroad-7-strefa", 2000)
