@@ -418,10 +418,11 @@ object Guidance {
         }
         val i = steps.indexOfFirst { it.alongM > along + 4 && it.type != "depart" }
         if (i < 0 || steps[i].type == "arrive" && steps[i].alongM - along < 25) {
-            state.value = State(steps.lastIndex, "arrive", "Jesteś na miejscu", r.dest.name, 0.0, null, null, arrived = true)
+            val park = r.finalDest != null
+            state.value = State(steps.lastIndex, "arrive", if (park) "Jesteś na parkingu" else "Jesteś na miejscu", r.dest.name, 0.0, null, null, arrived = true)
             if (!arrivedSaid) {
                 arrivedSaid = true
-                NavVoice.say("Jesteś na miejscu")
+                NavVoice.say(if (park) "Jesteś na parkingu" else "Jesteś na miejscu")
             }
             return
         }

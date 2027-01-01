@@ -1,0 +1,28 @@
+{
+"v": 1,
+"updated": "2027-01-01",
+"about": "Przepisy dla aut osobowych do 3,5 t. Limity: urban/rural/express/motorway (0 = bez limitu, rec = zalecana). Winieta: valid = dni, 0 = roczna do 31 stycznia. Źródła: Your Europe (UE), litewska policja, ADAC, operatorzy winiet, Umweltbundesamt.",
+"countries": {
+"PL": {"sign": "PL", "limits": {"urban": 50, "rural": 90, "express": 120, "motorway": 140, "living": 20}, "toll": {"pl": "Płatne są tylko prywatne odcinki autostrad, np. na A2 i A4", "en": "Only the privately run motorway sections are tolled, e.g. on the A2 and A4"}, "zone": {"pl": "Strefa Czystego Transportu. Sprawdź, czy Twoje auto może wjechać", "en": "Clean transport zone. Check whether your car may enter"}},
+"DE": {"sign": "D", "limits": {"urban": 50, "rural": 100, "motorway": 0, "rec": 130, "living": 7}, "cams": false, "sticker": "green", "toll": {"pl": "Autostrady są bezpłatne dla osobówek", "en": "Motorways are free for cars"}, "zone": {"pl": "Wjazd tylko z zieloną plakietką (Umweltplakette)", "en": "Entry only with the green sticker (Umweltplakette)"}},
+"CZ": {"sign": "CZ", "limits": {"urban": 50, "rural": 90, "express": 110, "motorway": 130, "living": 20}, "vignette": {"scope": "motorway", "shop": "edalnice.gov.cz", "url": "https://edalnice.gov.cz", "valid": [1, 10, 30, 365], "refs": "^D ?[0-9]"}},
+"SK": {"sign": "SK", "limits": {"urban": 50, "rural": 90, "express": 130, "motorway": 130, "living": 20}, "vignette": {"scope": "motorway", "shop": "eznamka.sk", "url": "https://eznamka.sk", "valid": [1, 10, 30, 365], "refs": "^[DR] ?[0-9]"}},
+"AT": {"sign": "A", "limits": {"urban": 50, "rural": 100, "motorway": 130}, "vignette": {"scope": "motorway", "shop": "shop.asfinag.at", "url": "https://shop.asfinag.at", "valid": [1, 10, 60, 0], "refs": "^[AS] ?[0-9]"}, "toll": {"pl": "Niektóre tunele i przełęcze (np. Brenner) płatne osobno", "en": "Some tunnels and passes (e.g. Brenner) are charged separately"}},
+"HU": {"sign": "H", "limits": {"urban": 50, "rural": 90, "express": 110, "motorway": 130, "living": 20}, "vignette": {"scope": "motorway", "shop": "ematrica.nemzetiutdij.hu", "url": "https://ematrica.nemzetiutdij.hu", "valid": [1, 10, 30, 0], "refs": "^M ?[0-9]"}},
+"SI": {"sign": "SLO", "limits": {"urban": 50, "rural": 90, "express": 110, "motorway": 130}, "vignette": {"scope": "motorway", "shop": "evinjeta.dars.si", "url": "https://evinjeta.dars.si", "valid": [7, 30, 365], "refs": "^[AH] ?[0-9]"}, "toll": {"pl": "Tunel Karawanki płatny osobno", "en": "The Karawanks tunnel is charged separately"}},
+"HR": {"sign": "HR", "limits": {"urban": 50, "rural": 90, "express": 110, "motorway": 130}, "toll": {"pl": "Autostrady płatne za odcinek na bramkach. Od 1 marca 2027 ma ruszyć system bez bramek", "en": "Motorways are paid per section at toll gates. A barrier-free system is due from 1 March 2027"}},
+"IT": {"sign": "I", "limits": {"urban": 50, "rural": 90, "express": 110, "motorway": 130}, "rain": {"express": 90, "motorway": 110}, "toll": {"pl": "Autostrady płatne za odcinek na bramkach", "en": "Motorways are paid per section at toll gates"}, "zone": {"pl": "Strefa z ograniczeniem wjazdu. Sprawdź zasady, zanim wjedziesz", "en": "Restricted traffic zone. Check the rules before you enter"}},
+"CH": {"sign": "CH", "limits": {"urban": 50, "rural": 80, "express": 100, "motorway": 120, "living": 20}, "cams": false, "vignette": {"scope": "motorway", "shop": "via.admin.ch", "url": "https://via.admin.ch/shop", "valid": [0], "refs": "^A ?[0-9]"}},
+"RO": {"sign": "RO", "limits": {"urban": 50, "rural": 90, "express": 120, "motorway": 130}, "vignette": {"scope": "national", "shop": "etoll.ro", "url": "https://etoll.ro", "valid": [1, 10, 30, 60, 365]}},
+"BG": {"sign": "BG", "limits": {"urban": 50, "rural": 90, "express": 120, "motorway": 140}, "vignette": {"scope": "national", "shop": "bgtoll.bg", "url": "https://www.bgtoll.bg", "valid": [1, 7, 30, 90, 365]}, "zone": {"pl": "Strefa z ograniczeniem wjazdu. Sprawdź zasady, zanim wjedziesz", "en": "Restricted traffic zone. Check the rules before you enter"}},
+"LT": {"sign": "LT", "limits": {"urban": 50, "rural": 90, "express": 120, "motorway": 130, "living": 20}, "winter": {"from": "11-01", "to": "03-31", "express": 110, "motorway": 110}, "toll": {"pl": "Drogi są bezpłatne dla osobówek", "en": "Roads are free for cars"}}
+},
+"zonesLifted": {"DE": ["Balingen", "Erfurt", "Heidelberg", "Karlsruhe", "Pfinztal", "Schramberg", "Ilsfeld", "Schwäbisch Gmünd", "Urbach", "Wendlingen", "Heidenheim", "Heilbronn", "Herrenberg", "Leonberg", "Hannover", "Mannheim", "Mühlacker", "Neu-Ulm", "Reutlingen", "Tübingen", "Ulm", "Freiburg", "Mainz"]},
+"zonesExtra": [
+{"c": "DE", "n": "Darmstadt", "lat": 49.8728, "lon": 8.6512, "r": 2500},
+{"c": "DE", "n": "Dinslaken", "lat": 51.562, "lon": 6.74, "r": 2000},
+{"c": "DE", "n": "Langenfeld", "lat": 51.108, "lon": 6.948, "r": 1500},
+{"c": "DE", "n": "Marburg", "lat": 50.809, "lon": 8.77, "r": 1800},
+{"c": "DE", "n": "Wuppertal", "lat": 51.256, "lon": 7.15, "r": 4000}
+]
+}

@@ -227,6 +227,7 @@ private fun Shell() {
         }
         FullMapOverlay()
         FasterRouteBanner()
+        AbroadBanner()
         RoadWatchBanner()
         HomeSuggestionBanner()
         DestinationBanner()

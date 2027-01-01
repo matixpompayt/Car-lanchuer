@@ -19,6 +19,8 @@ object Highlights {
     )
 
     val ALL = listOf(
+        Item("parking", 100235, "Parkingi przy celu", "Ikonka P przy trasie: najbliższe parkingi, a dalej pieszo prowadzi telefon.", "Otwórz", "2.1"),
+        Item("abroad", 100235, "Za granicą", "Przed granicą limity i winieta, przed miastem strefa ekologiczna.", "Zobacz", "2.1"),
         Item("alarms", 100233, "Alarmy auta", "Przegrzanie, brak ładowania i brak doładowania na cały ekran.", "Zobacz", "2.0.6"),
     ) + (if (BuildConfig.PLAY) PLAY_ONLY else emptyList()) + listOf(
         Item("settings", 100221, "Poukładane ustawienia", "Krótkie strony i wyszukiwarka: wpisz np. „jasność”.", "Otwórz"),
