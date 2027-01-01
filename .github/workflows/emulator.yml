@@ -66,7 +66,7 @@ jobs:
           I=com.caros.launcher.test/androidx.test.runner.AndroidJUnitRunner
           if [ "${{ matrix.kind }}" = shots ]; then
             while read -r lang n diag; do [ -z "$n" ] && continue
-              M=one; case "$n" in alarms|travel|parks|parkfull) M=$n;; esac
+              M=one; case "$n" in alarms|travel|parks|parkfull|net) M=$n;; esac
               for k in 1 2; do
                 timeout 420 adb shell am instrument -w -e class pl.mati.carlauncher.StoreShots#$M -e shot $n -e lang $lang ${diag:+-e diag $diag} $I < /dev/null | grep -E "OK|crash|FAIL" || true
                 adb shell am force-stop com.caros.launcher < /dev/null

@@ -143,18 +143,21 @@ object Diag {
         val cm = ctx.getSystemService(ConnectivityManager::class.java) ?: return
         try {
             cm.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
-                override fun onAvailable(network: Network) = update(cm)
-                override fun onLost(network: Network) = update(cm)
-                override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) = update(cm)
+                override fun onAvailable(network: Network) = update(caps(cm))
+                // activeNetwork potrafi tu jeszcze wskazywać utraconą sieć, a kolejnego zgłoszenia już nie ma
+                override fun onLost(network: Network) = update(null)
+                override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) = update(caps)
             })
         } catch (e: Exception) {
             log("Sieć: nie da się nasłuchiwać (${e.javaClass.simpleName})")
         }
-        update(cm)
+        update(caps(cm))
     }
 
-    private fun update(cm: ConnectivityManager) {
-        val c = try { cm.activeNetwork?.let { cm.getNetworkCapabilities(it) } } catch (_: Exception) { null }
+    private fun caps(cm: ConnectivityManager) = try { cm.activeNetwork?.let { cm.getNetworkCapabilities(it) } } catch (_: Exception) { null }
+
+    private fun update(c: NetworkCapabilities?) {
+        NetState.update(c)
         val type = when {
             c == null -> "brak sieci"
             c.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi"

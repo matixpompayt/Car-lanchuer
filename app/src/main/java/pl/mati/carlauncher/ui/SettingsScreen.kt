@@ -286,7 +286,16 @@ private fun LazyListScope.connItems() {
         val ctx = LocalContext.current
         val wifi by SystemControls.wifiOn.collectAsState()
         LaunchedEffect(Unit) { SystemControls.refresh(ctx) }
-        SettingRow("Wi-Fi", if (wifi) "Włączone" else "Wyłączone", onClick = { SystemControls.openWifiPanel(ctx) }) { Chevron() }
+        val net by pl.mati.carlauncher.data.NetState.state.collectAsState()
+        SettingRow("Wi-Fi", pl.mati.carlauncher.data.NetState.text(net, wifi), onClick = { SystemControls.openWifiPanel(ctx) }) { Chevron() }
+    }
+    if (!pl.mati.carlauncher.BuildConfig.PLAY) item {
+        val ctx = LocalContext.current
+        SettingRow(
+            "Hotspot telefonu",
+            "Włącza się sam, gdy ustawisz to w CAR OS Connect. Tu wybierz jego sieć i wpisz hasło, tylko za pierwszym razem",
+            onClick = { Launch.start(ctx, Intent(Settings.ACTION_WIFI_SETTINGS)) },
+        ) { Chevron() }
     }
     item {
         val ctx = LocalContext.current

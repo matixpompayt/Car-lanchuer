@@ -49,6 +49,7 @@ class MainActivity : ComponentActivity() {
         Prefs.init(this)
         pl.mati.carlauncher.data.Lang.init(this)
         // dziennik błędów: zacięcia, internet (Wi-Fi / karta SIM), mapa, pamięć
+        pl.mati.carlauncher.data.NetState.start(this)
         pl.mati.carlauncher.data.Diag.start(this)
         pl.mati.carlauncher.data.Changelog.init(this)
         // tryb dzień/noc znany od pierwszej klatki (także ekran startowy)

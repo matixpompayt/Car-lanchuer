@@ -452,6 +452,29 @@ class StoreShots {
         drive = false
     }
 
+    /** Skąd jest internet: Wi-Fi, hotspot (sieć z limitem), brak sieci i karta „Wi-Fi wyłączone”. */
+    @Test fun net() {
+        val lang = InstrumentationRegistry.getArguments().getString("lang") ?: "pl"
+        begin(lang); Prefs.mapEngine.value = "osm"; line = listOf(52.20560 to 21.01750, 52.2135 to 21.0293); parked = true
+        launch()
+        val n = pl.mati.carlauncher.data.NetState
+        fun st() = "${n.state.value} offline=${n.offline.value} wifi=${pl.mati.carlauncher.data.SystemControls.wifiOn.value} karta=${n.askWifi.value}"
+        ui { pl.mati.carlauncher.data.ConnectRepository.paired.value = true }
+        say("start: ${st()}"); shot("$lang-net-1-wifi", 2000)
+        shell("cmd netpolicy set metered-network AndroidWifi true"); Thread.sleep(6000)
+        say("sieć z limitem: ${st()}"); shot("$lang-net-2-hotspot", 1000)
+        ui { UiState.controlCenter.value = true }; shot("$lang-net-3-panel", 2500); ui { UiState.controlCenter.value = false }
+        shell("svc data disable"); shell("svc wifi disable"); Thread.sleep(8000)
+        say("po 8 s bez sieci: ${st()}"); Thread.sleep(20_000)
+        say("po 28 s bez sieci: ${st()}"); shot("$lang-net-4-brak", 500)
+        ui { UiState.openSettings("conn") }; shot("$lang-net-5-ustawienia", 2500); ui { UiState.go(Screen.HOME) }
+        val t = System.currentTimeMillis(); shell("svc wifi enable")
+        while (n.state.value.kind.name == "NONE" && System.currentTimeMillis() - t < 90_000) Thread.sleep(200)
+        say("sieć wróciła po ${(System.currentTimeMillis() - t) / 1000} s: ${st()}"); Thread.sleep(3000); say("po chwili: ${st()}"); shot("$lang-net", 1000)
+        shell("cmd netpolicy set metered-network AndroidWifi undefined"); shell("svc data enable")
+        drive = false
+    }
+
     /** Pełny ekran (licznik) z trasą: ikonka P przy czasie przyjazdu. */
     @Test fun parkfull() {
         val lang = InstrumentationRegistry.getArguments().getString("lang") ?: "pl"

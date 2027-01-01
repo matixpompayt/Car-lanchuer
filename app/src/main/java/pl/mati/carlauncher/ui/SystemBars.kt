@@ -59,7 +59,6 @@ import androidx.compose.material.icons.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material.icons.rounded.Wifi
-import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -99,7 +98,6 @@ fun StatusBar() {
     val temp by WeatherRepository.temperature.collectAsState()
     val obd by ObdManager.status.collectAsState()
     val bt by SystemControls.bluetoothOn.collectAsState()
-    val wifi by SystemControls.wifiOn.collectAsState()
     val vol by SystemControls.volume.collectAsState()
     val ntf by NotificationRepository.items.collectAsState()
     var drag by remember { mutableFloatStateOf(0f) }
@@ -150,7 +148,7 @@ fun StatusBar() {
                 }
                 temp?.let { BarIcon(Icons.Rounded.Thermostat, "$it°C") }
                 BarIcon(if (bt) Icons.Rounded.Bluetooth else Icons.Rounded.BluetoothDisabled, null)
-                BarIcon(if (wifi) Icons.Rounded.Wifi else Icons.Rounded.WifiOff, null)
+                NetBarIcon()
                 PhoneSignal()
                 BarIcon(if (vol == 0) Icons.Rounded.VolumeOff else Icons.Rounded.VolumeUp, vol.toString())
             }
@@ -213,6 +211,7 @@ fun ControlCenter() {
 private fun ControlsColumn(modifier: Modifier, activity: Activity?) {
     val ctx = LocalContext.current
     val wifi by SystemControls.wifiOn.collectAsState()
+    val net by pl.mati.carlauncher.data.NetState.state.collectAsState()
     val bt by SystemControls.bluetoothOn.collectAsState()
     val light by pl.mati.carlauncher.data.ThemeManager.light.collectAsState()
     val manual by pl.mati.carlauncher.data.ThemeManager.override.collectAsState()
@@ -226,7 +225,7 @@ private fun ControlsColumn(modifier: Modifier, activity: Activity?) {
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            QuickTile(Icons.Rounded.Wifi, "Wi-Fi", if (wifi) "Włączone" else "Wyłączone", wifi, Modifier.weight(1f)) {
+            QuickTile(Icons.Rounded.Wifi, "Wi-Fi", pl.mati.carlauncher.data.NetState.text(net, wifi), wifi, Modifier.weight(1f)) {
                 SystemControls.openWifiPanel(ctx)
             }
             QuickTile(Icons.Rounded.Bluetooth, "Bluetooth", if (bt) "Włączony" else "Wyłączony", bt, Modifier.weight(1f)) {

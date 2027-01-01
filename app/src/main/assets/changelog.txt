@@ -2,6 +2,14 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
+## next
+Internet z hotspotu telefonu bez wyciągania go z kieszeni ¦ Internet from your phone's hotspot without taking it out of your pocket
+- CAR OS Connect 2.2 sam włącza hotspot w telefonie, gdy ten połączy się z radiem ¦ CAR OS Connect 2.2 turns on your phone's hotspot by itself when it connects to the head unit
+- Radio szybciej znajduje sieć telefonu i łączy się z nią samo (pierwszy raz wybierasz ją w Wi-Fi) ¦ The head unit finds your phone's network faster and joins it by itself (pick it once in Wi-Fi)
+- Nowa ikonka na górze: hotspot, Wi-Fi, karta SIM albo na pomarańczowo brak internetu ¦ New icon at the top: hotspot, Wi-Fi, SIM card or, in orange, no internet
+- Karta z przyciskiem, gdy Wi-Fi w radiu jest wyłączone ¦ A card with a button when Wi-Fi on the head unit is off
+- CAR OS od razu zauważa utratę internetu, wcześniej czasem myślał, że dalej jest połączony ¦ CAR OS notices a lost connection right away, before it sometimes thought it was still online
+
 ## 2.1 · 2027-01-01
 Parkingi przy celu i jazda za granicę ¦ Parking near your destination and driving abroad
 - Ikonka P przy trasie: najbliższe parkingi na liście i na mapie, darmowe wyżej, z czasem dojścia ¦ P icon by the route: nearest car parks in a list and on the map, free ones higher, with walking time

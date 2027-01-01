@@ -44,6 +44,7 @@ import androidx.compose.material.icons.rounded.ReportProblem
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material.icons.rounded.WifiTethering
 import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.mutableStateOf
@@ -181,6 +182,7 @@ private fun icon(id: String) = when (id) {
     "alarms" -> Icons.Rounded.ReportProblem
     "parking" -> Icons.Rounded.LocalParking
     "abroad" -> Icons.Rounded.Public
+    "hotspot" -> Icons.Rounded.WifiTethering
     "tutorial" -> Icons.Rounded.School
     "tips" -> Icons.Rounded.Lightbulb
     "setup", "welcome" -> Icons.Rounded.DirectionsCar
@@ -205,6 +207,7 @@ private fun HighlightButton(h: Highlights.Item, modifier: Modifier = Modifier, o
             "store" -> { Changelog.markSeen(); UiState.go(Screen.STORE) }
             "history" -> onList()
             "abroad" -> { Changelog.markSeen(); UiState.openSettings("abroad") }
+            "hotspot" -> { Changelog.markSeen(); UiState.openSettings("conn") }
             "parking" -> { Changelog.markSeen(); UiState.go(Screen.NAV) }
             "alarms" -> { Changelog.markSeen(); UiState.openSettings("alarm") }
             "widgets" -> { Changelog.markSeen(); ClusterLayout.editing.value = true; UiState.mapFull.value = true }
