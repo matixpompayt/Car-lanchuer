@@ -59,6 +59,7 @@ import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.DirectionsCar
+import androidx.compose.material.icons.rounded.DirectionsWalk
 import androidx.compose.ui.graphics.asImageBitmap
 import pl.mati.carlauncher.data.Prefs
 import pl.mati.carlauncher.data.RouteRepository
@@ -69,12 +70,17 @@ fun NavScreen() {
     val plan by RouteRepository.plan.collectAsState()
     var addingStop by remember { mutableStateOf(false) }
     var showParking by remember { mutableStateOf(false) }
+    // wyjście z nawigacji zamyka listę parkingów (i pinezki na mapie)
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { pl.mati.carlauncher.data.ParkNear.close() } }
 
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         MapCard(Modifier.weight(1f).fillMaxHeight())
         Column(Modifier.width(410.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val p = plan
-            if (showParking && p == null) {
+            val near by pl.mati.carlauncher.data.ParkNear.state.collectAsState()
+            if (near != null) {
+                ParkingsPanel(near!!)
+            } else if (showParking && p == null) {
                 ParkingPanel(onClose = { showParking = false })
             } else if (p != null && !addingStop) {
                 PlannerPanel(p, onAddStop = { addingStop = true })
@@ -214,9 +220,13 @@ private fun ColumnScope.PlannerPanel(p: RouteRepository.Plan, onAddStop: () -> U
             Waypoint(Icons.Rounded.MyLocation, "Twoja pozycja", null)
             p.stops.forEachIndexed { i, s -> Waypoint(Icons.Rounded.Place, s.name, onRemove = { RouteRepository.removeStop(i) }) }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { Waypoint(Icons.Rounded.Flag, p.dest.name, null, bold = true) }
-                StarButton(p.dest)
+                Box(Modifier.weight(1f)) { Waypoint(if (p.finalDest != null) Icons.Rounded.LocalParking else Icons.Rounded.Flag, p.dest.name, null, bold = true) }
+                // parkingi przy celu: lista i pinezki na mapie
+                ParkButton(42.dp, Modifier.padding(horizontal = 4.dp))
+                StarButton(p.finalDest ?: p.dest)
             }
+            // trasa na parking – dalej pieszo do prawdziwego celu (poprowadzi telefon)
+            p.finalDest?.let { Waypoint(Icons.Rounded.DirectionsWalk, "Pieszo: ${it.name}", { RouteRepository.planParking(null) }) }
         }
         if (p.stops.size < pl.mati.caros.core.Proto.MAX_STOPS) {
             Row(
@@ -276,6 +286,9 @@ private fun ColumnScope.PlannerPanel(p: RouteRepository.Plan, onAddStop: () -> U
                 }
             }
         }
+
+        // kraje po drodze: winiety, limity, strefy ekologiczne
+        if (!p.computing && p.error == null && p.chosen != null) AbroadPlan(p)
 
         // inteligentny plan: korki, kolejność przystanków, godzina wyjazdu, tankowanie i przerwy
         if (!p.computing && p.error == null && p.chosen != null) SmartPlanCar(p)

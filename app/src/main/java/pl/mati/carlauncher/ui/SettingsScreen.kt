@@ -150,6 +150,7 @@ fun SettingsScreen() {
                             "nav" -> navItems()
                             "traffic" -> trafficItems()
                             "warn" -> warnItems()
+                            "abroad" -> abroadItems()
                             "car" -> carItems()
                             "alarm" -> alarmItems()
                             "obd" -> obdItems()

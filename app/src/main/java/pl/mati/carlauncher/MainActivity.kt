@@ -93,6 +93,7 @@ class MainActivity : ComponentActivity() {
         pl.mati.carlauncher.data.OfflineSpeed.init(this)
         pl.mati.carlauncher.data.SpeedLimitRepository.start()
         pl.mati.carlauncher.data.RoadWatch.start(this)
+        pl.mati.carlauncher.data.AbroadWatch.start(this)
         pl.mati.carlauncher.data.TrafficRepository.start(this)
         pl.mati.carlauncher.data.ThemeManager.start(this)
         pl.mati.caros.core.StationPrices.init(this)

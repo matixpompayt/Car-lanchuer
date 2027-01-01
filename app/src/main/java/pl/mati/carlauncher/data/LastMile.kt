@@ -20,8 +20,11 @@ object LastMile {
         started = true
         scope.launch {
             RouteRepository.route.filterNotNull().collect { r ->
+                // trasa na wybrany parking: pieszo dalej do prawdziwego celu
+                val d = r.finalDest ?: r.dest
                 Prefs.store?.edit()
-                    ?.putString("lm_dest", JSONObject().put("n", r.dest.name).put("d", r.dest.detail).put("lat", r.dest.lat).put("lon", r.dest.lon).toString())
+                    ?.putString("lm_dest", JSONObject().put("n", d.name).put("d", d.detail).put("lat", d.lat).put("lon", d.lon).toString())
+                    ?.putBoolean("lm_park", r.finalDest != null)
                     ?.putLong("lm_at", System.currentTimeMillis())?.apply()
             }
         }
@@ -38,10 +41,12 @@ object LastMile {
         val dn = d.optDouble("lon", Double.NaN)
         if (dl.isNaN() || dn.isNaN()) return null
         val dist = RouteRepository.dist(lat, lon, dl, dn)
-        if (dist < 150 || dist > 3000) return null
+        // parking wybrany z listy – prowadzimy pieszo także z bliska
+        val chosen = sp.getBoolean("lm_park", false)
+        if (dist < (if (chosen) 60 else 150) || dist > 3000) return null
         // dom – pod domem zwykle bez prowadzenia
         val p = Prefs.profile.value
-        if (p.homeLat != null && p.homeLon != null && RouteRepository.dist(dl, dn, p.homeLat, p.homeLon) < 150) return null
+        if (!chosen && p.homeLat != null && p.homeLon != null && RouteRepository.dist(dl, dn, p.homeLat, p.homeLon) < 150) return null
         return d.put("m", dist.toInt())
     }
 }

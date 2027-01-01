@@ -233,7 +233,7 @@ object SpeedLimitRepository {
             signList += Sign(o.optLong("id"), kind, la, lo)
         }
         if (lastOff == null) signs.value = signList
-        val germany = isGermany(cLat, cLon)
+        val iso = AbroadWatch.countryAt(l.latitude, l.longitude)
         for (i in 0 until arr.length()) {
             val o = arr.getJSONObject(i)
             val geom = o.optJSONArray("geometry") ?: continue
@@ -248,14 +248,17 @@ object SpeedLimitRepository {
             val name = tags.optString("ref").ifBlank { null }?.let { ref -> tags.optString("name").ifBlank { null }?.let { "$ref · $it" } ?: ref }
                 ?: tags.optString("name").ifBlank { null }
             val exact = limitOf(tags)
-            if (exact != null) {
+            if (exact == 0) {
+                // „bez limitu” – droga zostaje (żeby nie pokazać limitu sąsiedniej), tylko bez znaku
+                out += Way(o.getLong("id"), null, name, lat, lon)
+            } else if (exact != null) {
                 out += Way(o.getLong("id"), exact, name, lat, lon)
             } else {
                 val mid = lat.size / 2
                 val urban = tags.optString("zone:traffic").contains("urban", true) ||
                     tags.optString("highway") == "residential" ||
                     places.any { RouteRepository.dist(lat[mid], lon[mid], it.lat, it.lon) < it.radius }
-                out += Way(o.getLong("id"), defaultLimit(tags, urban, germany), name, lat, lon, est = true)
+                out += Way(o.getLong("id"), defaultLimit(tags, urban, iso), name, lat, lon, est = true)
             }
         }
         // scal z wcześniejszymi i wyrzuć drogi dalej niż 6 km
@@ -276,44 +279,19 @@ object SpeedLimitRepository {
     }
 
     /**
-     * Gdy droga nie ma znaku w OSM – ograniczenie z przepisów:
-     * PL: teren zabudowany 50, poza 90, ekspresowa 120 (jednojezdniowa 100), autostrada 140;
-     * DE: w mieście 50, poza 100, autostrada bez limitu (nie pokazujemy).
+     * Gdy droga nie ma znaku w OSM – ograniczenie z przepisów kraju, w którym jest auto (docs/abroad.json, 13 krajów).
+     * PL: teren zabudowany 50, poza 90, ekspresowa 120 (jednojezdniowa 100), autostrada 140; DE: autostrada bez limitu.
+     * Kraj spoza listy albo nieznany – nic nie pokazujemy, zamiast zgadywać.
      */
-    private fun defaultLimit(t: JSONObject, urban: Boolean, germany: Boolean): Int? {
+    private fun defaultLimit(t: JSONObject, urban: Boolean, iso: String?): Int? {
+        val l = AbroadWatch.country(iso)?.limits() ?: return null
         val hw = t.optString("highway").removeSuffix("_link")
         val ref = t.optString("ref")
-        val oneway = t.optString("oneway") == "yes"
-        if (hw == "living_street") return if (germany) 7 else 20
-        if (hw == "motorway") return if (germany) null else 140
-        val expressway = !germany && (t.optString("motorroad") == "yes" || ref.startsWith("S"))
-        if (expressway) return if (oneway) 120 else 100
-        if (urban) return 50
-        if (germany && t.optString("motorroad") == "yes") return 100
-        return if (germany) 100 else 90
-    }
-
-    /** Czy punkt jest po niemieckiej stronie granicy (Odra / Nysa Łużycka – w przybliżeniu). */
-    fun isGermany(lat: Double, lon: Double): Boolean {
-        if (lon < 13.9) return true
-        if (lon > 15.1) return false
-        val border = listOf(
-            54.10 to 14.22, 53.75 to 14.27, 53.45 to 14.40, 53.25 to 14.44, 53.05 to 14.30, 52.90 to 14.14,
-            52.75 to 14.30, 52.65 to 14.50, 52.58 to 14.64, 52.35 to 14.55, 52.15 to 14.68, 51.95 to 14.72,
-            51.55 to 14.73, 51.30 to 14.97, 51.15 to 14.99, 50.85 to 14.82,
-        )
-        val sorted = border.sortedBy { it.first }
-        val b = when {
-            lat <= sorted.first().first -> sorted.first().second
-            lat >= sorted.last().first -> sorted.last().second
-            else -> {
-                val k = sorted.indexOfFirst { it.first >= lat }
-                val (a1, o1) = sorted[k - 1]
-                val (a2, o2) = sorted[k]
-                o1 + (o2 - o1) * (lat - a1) / (a2 - a1)
-            }
-        }
-        return lon < b
+        if (hw == "living_street") return l.living
+        if (hw == "motorway") return l.motorway?.takeIf { it > 0 }
+        val express = t.optString("motorroad") == "yes" || (iso == "PL" && ref.startsWith("S")) || (iso == "SK" && ref.startsWith("R"))
+        if (express) return if (iso == "PL" && t.optString("oneway") != "yes") 100 else l.express
+        return if (urban) l.urban else l.rural
     }
 
     /** maxspeed z tagów OSM (+ polskie wartości domyślne). */
@@ -323,6 +301,19 @@ object SpeedLimitRepository {
             val s = v.trim()
             s.toIntOrNull()?.let { return it }
             if (s.endsWith("mph")) return s.removeSuffix("mph").trim().toIntOrNull()?.let { (it * 1.609).toInt() }
+            // „CZ:urban”, „AT:motorway” – z przepisów danego kraju; 0 = bez limitu (niemiecka autostrada)
+            Regex("^([A-Z]{2}):(.+)$").find(s.uppercase(Locale.ROOT))?.let { m ->
+                val l = AbroadWatch.country(m.groupValues[1])?.limits() ?: return@let
+                when (m.groupValues[2]) {
+                    "URBAN" -> l.urban
+                    "RURAL" -> l.rural
+                    "MOTORWAY" -> l.motorway
+                    "EXPRESSWAY", "TRUNK", "MOTORROAD" -> l.express
+                    "LIVING_STREET" -> l.living
+                    else -> null
+                }?.let { return it }
+            }
+            if (s == "none") return 0
             return when (s.uppercase(Locale.ROOT)) {
                 "PL:URBAN" -> 50
                 "PL:RURAL" -> 90

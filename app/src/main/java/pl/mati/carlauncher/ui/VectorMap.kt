@@ -126,6 +126,17 @@ private class VectorHolder(ctx: Context, val chase: Boolean = false, val renderS
                     if (!previewing) main.postDelayed(autoReturn, AUTO_RETURN_MS)
                 }
             }
+            // dotknięcie pinezki parkingu = wybór na liście
+            m.addOnMapClickListener { ll ->
+                if (pl.mati.carlauncher.data.ParkNear.state.value == null || style == null) return@addOnMapClickListener false
+                val pt = m.projection.toScreenLocation(ll)
+                val r = 22 * density
+                val hit = try {
+                    m.queryRenderedFeatures(android.graphics.RectF(pt.x - r, pt.y - r, pt.x + r, pt.y + r), L_PARK).firstOrNull()?.getStringProperty("id")
+                } catch (_: Exception) { null } ?: return@addOnMapClickListener false
+                pl.mati.carlauncher.data.ParkNear.select(hit)
+                true
+            }
             loadStyle(ctx)
         }
         // styl mapy się nie wczytał (np. karta SIM jeszcze bez zasięgu po starcie) – spróbuj znowu
@@ -268,6 +279,19 @@ private class VectorHolder(ctx: Context, val chase: Boolean = false, val renderS
                     ),
                 ),
             ).also { it.minZoom = 14.5f },
+        )
+        // parkingi przy celu – pinezki z numerami jak na liście
+        st.addSource(GeoJsonSource(SRC_PARK))
+        st.addLayer(
+            org.maplibre.android.style.layers.SymbolLayer(L_PARK, SRC_PARK).withProperties(
+                PropertyFactory.iconImage(org.maplibre.android.style.expressions.Expression.get("img")),
+                PropertyFactory.iconAllowOverlap(true),
+                PropertyFactory.iconIgnorePlacement(true),
+                PropertyFactory.iconAnchor(Property.ICON_ANCHOR_BOTTOM),
+                PropertyFactory.iconPitchAlignment(Property.ICON_PITCH_ALIGNMENT_VIEWPORT),
+                PropertyFactory.iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_VIEWPORT),
+                PropertyFactory.symbolSortKey(org.maplibre.android.style.expressions.Expression.get("z")),
+            ),
         )
         st.addSource(GeoJsonSource(SRC_ME))
         st.addLayer(
@@ -718,6 +742,33 @@ private class VectorHolder(ctx: Context, val chase: Boolean = false, val renderS
         }))
     }
 
+    private var parkOn = false
+
+    /** Pinezki parkingów (null – schowaj). Przy pierwszym pokazaniu mapa obejmuje cel i parkingi, po wyborze – cel i ten parking. */
+    fun setParks(s: pl.mati.carlauncher.data.ParkNear.State?) {
+        val st = style ?: return
+        val src = st.getSourceAs<GeoJsonSource>(SRC_PARK) ?: return
+        val l = s?.spots.orEmpty()
+        src.setGeoJson(FeatureCollection.fromFeatures(l.mapIndexed { i, p ->
+            val sel = p.id == s?.selected
+            val free = p.fee == false && !p.customers
+            val k = ParkPins.key(i + 1, free, sel)
+            if (st.getImage(k) == null) st.addImage(k, ParkPins.bitmap(i + 1, free, sel, density))
+            Feature.fromGeometry(Point.fromLngLat(p.lon, p.lat)).apply {
+                addStringProperty("img", k); addStringProperty("id", p.id); addNumberProperty("z", if (sel) 100 else 50 - i)
+            }
+        }))
+        if (s == null || l.isEmpty()) { parkOn = false; return }
+        val t = GeoPoint(s.target.lat, s.target.lon)
+        setDest(t)
+        val p = l.firstOrNull { it.id == s.selected }
+        val show = (if (p != null) listOf(GeoPoint(p.lat, p.lon)) else if (!parkOn) l.take(8).map { GeoPoint(it.lat, it.lon) } else { return }) + t
+        parkOn = true
+        // margines, żeby bardzo bliski parking nie przybliżył mapy do maksimum
+        val m = 0.0009
+        showBounds(show + show.flatMap { listOf(GeoPoint(it.latitude + m, it.longitude + m * 1.6), GeoPoint(it.latitude - m, it.longitude - m * 1.6)) })
+    }
+
     fun stopFollow() {
         following = false
         main.removeCallbacks(autoReturn)
@@ -800,6 +851,8 @@ private class VectorHolder(ctx: Context, val chase: Boolean = false, val renderS
         const val SRC_JAMS = "caros-jams"
         const val L_JAMS = "caros-jams-line"
         const val SRC_ME = "caros-me"
+        const val SRC_PARK = "caros-park"
+        const val L_PARK = "caros-park-pins"
         const val SRC_SIGNS = "caros-signs"
         const val L_SIGNS = "caros-signs-layer"
         const val L_ME = "caros-me-car"
@@ -957,6 +1010,20 @@ fun VectorMap(
         h.setLine(VectorHolder.SRC_ROUTE, listOfNotNull(p.chosen?.points))
         h.setDest(p.dest.point)
         h.showBounds(p.alternatives.flatMap { it.points })
+    }
+
+    // parkingi przy celu: pinezki, a po zamknięciu listy mapa wraca do trasy / auta
+    val park by pl.mati.carlauncher.data.ParkNear.state.collectAsState()
+    var parkSeen by remember { mutableStateOf(false) }
+    LaunchedEffect(park?.spots, park?.selected, park == null, ready) {
+        if (!ready) return@LaunchedEffect
+        if (park == null && !parkSeen) return@LaunchedEffect
+        h.setParks(park)
+        if (park != null) { parkSeen = true; return@LaunchedEffect }
+        parkSeen = false
+        val p = plan
+        h.setDest(p?.dest?.point ?: route?.dest?.point)
+        if (p != null && p.alternatives.isNotEmpty()) h.showBounds(p.alternatives.flatMap { it.points }) else if (p == null) h.follow()
     }
 
     // korki: warstwa natężenia ruchu (odświeżana co 5 min) i korki na trasie

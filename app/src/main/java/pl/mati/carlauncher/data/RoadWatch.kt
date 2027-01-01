@@ -29,7 +29,7 @@ import kotlin.math.sin
  * Ostrzeżenia o fotoradarach i odcinkowym pomiarze prędkości z danych OpenStreetMap.
  *  – fotoradary: węzły highway=speed_camera (te same dane co znaki na mapie, offline albo Overpass),
  *  – odcinki: relacje enforcement=average_speed (plik sections.json z wydania speed-data, co tydzień).
- * W Niemczech ostrzeganie kierowcy jest zabronione (§23 ust. 1c StVO) – tam wszystko jest wyłączone.
+ * W Niemczech (§23 ust. 1c StVO) i Szwajcarii (art. 98a SVG) ostrzeganie kierowcy jest zabronione – tam wszystko jest wyłączone.
  */
 object RoadWatch {
 
@@ -178,9 +178,10 @@ object RoadWatch {
         val secOn = Prefs.sectionAlerts.value
         if (!camOn && !secOn) { reset(); return }
         val l = LocationRepository.location.value ?: return
-        if (isGermany(l.latitude, l.longitude)) {
+        val no = blockedAt(l.latitude, l.longitude)
+        if (no != null) {
             reset()
-            state.value = State(blocked = "W Niemczech ostrzeganie o fotoradarach jest zabronione – wyłączone")
+            state.value = State(blocked = "Tu ostrzeganie o fotoradarach jest zabronione (${pl.mati.caros.core.Countries.name(no)}) – wyłączone")
             return
         }
         val kmh = LocationRepository.gpsSpeed.value ?: (l.speed * 3.6f).roundToInt()
@@ -382,29 +383,16 @@ object RoadWatch {
         }
     }
 
-    /** Granica Polska–Niemcy (w przybliżeniu, wystarcza do decyzji „po której stronie”). */
-    private val BORDER = arrayOf(
-        doubleArrayOf(53.93, 14.23), doubleArrayOf(53.55, 14.27), doubleArrayOf(53.33, 14.40), doubleArrayOf(53.25, 14.45),
-        doubleArrayOf(53.03, 14.30), doubleArrayOf(52.81, 14.13), doubleArrayOf(52.59, 14.62), doubleArrayOf(52.35, 14.55),
-        doubleArrayOf(52.07, 14.75), doubleArrayOf(51.95, 14.72), doubleArrayOf(51.53, 14.72), doubleArrayOf(51.15, 14.99),
-        doubleArrayOf(50.88, 14.83),
-    )
+    // kraj z ostrzeżeniami zabronionymi – liczony co ~150 m, nie co sekundę
+    private var bLat = 999.0
+    private var bLon = 999.0
+    private var bIso: String? = null
 
-    fun isGermany(lat: Double, lon: Double): Boolean {
-        if (lat < 47.2 || lat > 55.1 || lon < 5.8 || lon > 15.1) return false
-        if (lat < 50.9) return lon < 12.6 // na południe – Czechy od wschodu; tu tylko orientacyjnie
-        if (lon < 14.1) return true
-        if (lon > 15.05) return false
-        // szukaj odcinka granicy na tej szerokości
-        for (i in 0 until BORDER.lastIndex) {
-            val a = BORDER[i]; val b = BORDER[i + 1]
-            val hi = max(a[0], b[0]); val lo = min(a[0], b[0])
-            if (lat in lo..hi) {
-                val t = if (hi - lo < 1e-9) 0.0 else (lat - a[0]) / (b[0] - a[0])
-                val bl = a[1] + (b[1] - a[1]) * t
-                return lon < bl
-            }
+    private fun blockedAt(lat: Double, lon: Double): String? {
+        if (abs(lat - bLat) > 0.0014 || abs(lon - bLon) > 0.002) {
+            bIso = AbroadWatch.camsBlocked(lat, lon)
+            bLat = lat; bLon = lon
         }
-        return lat > 53.93 && lon < 14.23
+        return bIso
     }
 }

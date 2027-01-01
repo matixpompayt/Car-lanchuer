@@ -142,8 +142,8 @@ object AlongRoute {
 
     private val racer = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
 
-    /** Zapytanie Overpass „na wyścigi” do kilku serwerów; pierwsza poprawna odpowiedź wygrywa. */
-    private suspend fun overpass(q: String, fuelTag: String? = null): List<Cand> {
+    /** Zapytanie Overpass „na wyścigi” do kilku serwerów; pierwsza poprawna odpowiedź wygrywa (też parkingi i strefy). */
+    internal suspend fun race(q: String): JSONObject {
         val body = "data=" + URLEncoder.encode(q, "UTF-8")
         val res = kotlinx.coroutines.CompletableDeferred<JSONObject>()
         val started = java.util.concurrent.atomic.AtomicInteger(0)
@@ -180,6 +180,11 @@ object AlongRoute {
         } finally {
             hedge.cancel()
         }
+        return js
+    }
+
+    private suspend fun overpass(q: String, fuelTag: String? = null): List<Cand> {
+        val js = race(q)
         val out = ArrayList<Cand>()
         val els = js.optJSONArray("elements") ?: return out
         for (i in 0 until els.length()) {

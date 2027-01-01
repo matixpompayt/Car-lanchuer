@@ -218,7 +218,7 @@ fun MapCard(
                 r != null -> {
                     Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
                         if (p?.arrived == true) {
-                            Text("Jesteś na miejscu", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                            Text(if (r.finalDest != null) "Jesteś na parkingu" else "Jesteś na miejscu", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                         } else {
                             val remM = p?.remainingM ?: r.distanceM
                             val remS = p?.remainingS ?: r.durationS
@@ -241,6 +241,7 @@ fun MapCard(
                         }
                     }
                     if (mediaInBar) BarMedia(Modifier.weight(1.5f))
+                    if (p?.arrived != true) ParkButton(46.dp)
                     if (guide != null) {
                         val voice by Prefs.navVoice.collectAsState()
                         Box(

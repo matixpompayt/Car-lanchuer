@@ -325,6 +325,7 @@ object ConnectRepository {
                 .put("ver", BuildConfig.VERSION_NAME)
                 .put("look", LookSync.current().toJson())
                 .put("share", TripShare.statusJson() ?: JSONObject.NULL)
+                .put("vig", JSONObject(Prefs.vignettes.value.filterValues { it > System.currentTimeMillis() } as Map<*, *>)).put("green", Prefs.greenSticker.value)
                 // protokół 2: wersja i lista obsługiwanych komend – telefon sprawdza je przed wysłaniem
                 .put(Proto.PV, Proto.VERSION).put(Proto.CAPS, Proto.capsJson())
             send(o)
@@ -586,7 +587,10 @@ object ConnectRepository {
                 val shape = o.optJSONArray("shape")?.let { a ->
                     (0 until a.length()).mapNotNull { i -> a.optJSONArray(i)?.let { q -> org.osmdroid.util.GeoPoint(q.getDouble(0), q.getDouble(1)) } }
                 }.orEmpty()
-                RouteRepository.planTo(p, via, shape)
+                // cel to parking wybrany w telefonie – prawdziwy cel, do którego potem pieszo
+                val fin = o.optJSONObject("final")?.let { f -> try { place(f) } catch (_: Exception) { null } }
+                o.optJSONObject("vig")?.let { AbroadWatch.mergeVignettes(it) }
+                RouteRepository.planTo(p, via, shape, fin)
                 UiState.go(Screen.NAV)
                 say("Trasa z telefonu: ${p.name}" + if (via.isNotEmpty()) " przez ${via.size} ${punktow(via.size)}" else "")
             }
