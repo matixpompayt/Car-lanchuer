@@ -289,7 +289,7 @@ private fun LazyListScope.connItems() {
         val net by pl.mati.carlauncher.data.NetState.state.collectAsState()
         SettingRow("Wi-Fi", pl.mati.carlauncher.data.NetState.text(net, wifi), onClick = { SystemControls.openWifiPanel(ctx) }) { Chevron() }
     }
-    if (!pl.mati.carlauncher.BuildConfig.PLAY) item {
+    item {
         val ctx = LocalContext.current
         SettingRow(
             "Hotspot telefonu",

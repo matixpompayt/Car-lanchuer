@@ -65,7 +65,7 @@ object SettingsNav {
 
     /** Strony i ustawienia, których nie ma w wersji z Google Play. */
     private val NOT_IN_PLAY_PAGES = setOf("adas")
-    private val NOT_IN_PLAY = setOf("Hotspot telefonu", "Sprawdź aktualizacje", "Sprawdzaj automatycznie", "Wersje testowe (beta)", "Pobieraj tylko przez Wi-Fi", "Działanie nad każdą aplikacją", "Usługa dostępności CAR OS", "Przełącznik usługi jest wyszarzony?")
+    private val NOT_IN_PLAY = setOf("Sprawdź aktualizacje", "Sprawdzaj automatycznie", "Wersje testowe (beta)", "Pobieraj tylko przez Wi-Fi", "Działanie nad każdą aplikacją", "Usługa dostępności CAR OS", "Przełącznik usługi jest wyszarzony?")
 
     val GROUPS = listOf(
         Group(null, listOf(

@@ -18,12 +18,8 @@ object Highlights {
         Item("screens", 0, "Porządek na ekranach", "Kafle i pogoda nie zasłaniają już limitu ani przycisków mapy.", null, "2.0.5"),
     )
 
-    /** Na razie tylko GitHub: automatyczny hotspot w telefonie ma tylko CAR OS Connect z GitHuba. */
-    private val GITHUB_ONLY = listOf(
+    val ALL = listOf(
         Item("hotspot", 100236, "Internet z telefonu", "Hotspot w telefonie włącza się sam, a ikonka na górze pokazuje, czy radio ma internet.", "Otwórz", "2.2"),
-    )
-
-    val ALL = (if (BuildConfig.PLAY) emptyList() else GITHUB_ONLY) + listOf(
         Item("parking", 100235, "Parkingi przy celu", "Ikonka P przy trasie: najbliższe parkingi, a dalej pieszo prowadzi telefon.", "Otwórz", "2.1"),
         Item("abroad", 100235, "Za granicą", "Przed granicą limity i winieta, przed miastem strefa ekologiczna.", "Zobacz", "2.1"),
         Item("alarms", 100233, "Alarmy auta", "Przegrzanie, brak ładowania i brak doładowania na cały ekran.", "Zobacz", "2.0.6"),

@@ -3,6 +3,14 @@
 # i kartę w data/Highlights.kt. Z pierwszego wpisu powstają też „Informacje o wersji” w Google Play (do 500 znaków).
 # Nie wpisuj rzeczy, których w tej wersji nie ma (sklep, aktualizacje z GitHuba, ADAS).
 
+## 2.2 · 2027-01-02
+Internet z hotspotu telefonu ¦ Internet from your phone's hotspot
+- Radio szybciej łączy się z hotspotem, a CAR OS Connect 2.2 sam go włącza ¦ The head unit joins the hotspot faster, and CAR OS Connect 2.2 turns it on by itself
+- Nowa ikonka na górze: hotspot, Wi-Fi, karta SIM albo brak internetu ¦ New icon at the top: hotspot, Wi-Fi, SIM card or no internet
+- Przycisk, gdy Wi-Fi w radiu jest wyłączone ¦ A button when Wi-Fi on the head unit is off
+- Utrata internetu jest widoczna od razu ¦ A lost connection shows right away
+- Zmiana układu ekranu w kreatorze nie wyłącza już CAR OS ¦ Changing the layout in the wizard no longer crashes CAR OS
+
 ## 2.1 · 2027-01-01
 Parkingi, jazda za granicę i alarmy auta ¦ Parking, driving abroad and car alarms
 - Ikonka P: parkingi przy celu, darmowe wyżej, dalej prowadzi telefon ¦ P icon: parking near your destination, free ones higher, then your phone guides you
