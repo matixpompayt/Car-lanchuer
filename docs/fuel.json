@@ -746,9 +746,14 @@
    "date": "2027-01-01",
    "price": 3.88,
    "src": "www.autocentrum.pl"
+  },
+  {
+   "date": "2027-01-02",
+   "price": 3.79,
+   "src": "www.autocentrum.pl"
   }
  ],
  "source": "Ceny maksymalne: obwieszczenia Ministra Energii (Monitor Polski). LPG: średnia detaliczna z serwisów cenowych.",
- "updated": "2027-01-01T14:52:42+00:00",
+ "updated": "2027-01-02T15:33:45+00:00",
  "v": 2
 }
