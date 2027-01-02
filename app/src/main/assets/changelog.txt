@@ -2,7 +2,7 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
-## next
+## 2.2-beta.1 · 2027-01-02
 Internet z hotspotu telefonu bez wyciągania go z kieszeni ¦ Internet from your phone's hotspot without taking it out of your pocket
 - CAR OS Connect 2.2 sam włącza hotspot w telefonie, gdy ten połączy się z radiem ¦ CAR OS Connect 2.2 turns on your phone's hotspot by itself when it connects to the head unit
 - Radio szybciej znajduje sieć telefonu i łączy się z nią samo (pierwszy raz wybierasz ją w Wi-Fi) ¦ The head unit finds your phone's network faster and joins it by itself (pick it once in Wi-Fi)
