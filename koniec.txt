@@ -1,0 +1,32 @@
+ACTIVITY MANAGER PROCESS EXIT INFO (dumpsys activity exit-info)
+Last Timestamp of Persistence Into Persistent Storage: 2027-01-02 15:40:36.491
+  package: pl.mati.carlauncher.emu
+    Historical Process Exit for uid=10148
+        ApplicationExitInfo #0:
+          timestamp=2027-01-02 15:39:07.842
+          pid=9894
+          realUid=10148
+          packageUid=10148
+          definingUid=10148
+          user=0
+          process=pl.mati.carlauncher.emu
+          reason=2 (SIGNALED)
+          subreason=3 (TOO MANY EMPTY PROCS)
+          status=9
+          importance=400
+          pss=0.00
+          rss=0.00
+          description=null
+          state=empty
+          trace=null
+        ApplicationExitInfo #1:
+          timestamp=2027-01-02 15:38:22.248
+          pid=9672
+          realUid=10148
+          packageUid=10148
+          definingUid=10148
+          user=0
+          process=pl.mati.carlauncher.emu
+          reason=2 (SIGNALED)
+ACTIVITY MANAGER PROCESS EXIT INFO (dumpsys activity exit-info)
+Last Timestamp of Persistence Into Persistent Storage: 2027-01-02 15:40:36.491

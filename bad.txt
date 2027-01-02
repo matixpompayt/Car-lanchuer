@@ -1,0 +1,1 @@
+01-02 16:36:23.454   549  1886 I ActivityManager: Process com.google.android.apps.photos (pid 5185) has died: cch+5 CEM 

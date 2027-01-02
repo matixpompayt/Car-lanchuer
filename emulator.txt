@@ -1,0 +1,40 @@
+INFO         | Destroyed VkDevice:0x561e746a8010
+INFO         | Destroyed VkInstance:0x561e76bf2000 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Destroyed VkDevice:0x561e84f28010
+INFO         | Destroyed VkInstance:0x561e4e3dd000 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkInstance:0x561e85221800 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkDevice:0x561e75464010 for application:'maplibre-native' instance:0x561e85221800. ASTC emulation:on CPU decoding:off. Protected memory:off
+INFO         | Destroyed VkDevice:0x561e8ff46010
+INFO         | Destroyed VkInstance:0x561e162ae000 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkInstance:0x561e162b1000 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkDevice:0x561e77094010 for application:'maplibre-native' instance:0x561e162b1000. ASTC emulation:on CPU decoding:off. Protected memory:off
+INFO         | Destroyed VkDevice:0x561e75772010
+INFO         | Destroyed VkInstance:0x561e6af2e800 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkInstance:0x561e76bf2000 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkDevice:0x561e86e26010 for application:'maplibre-native' instance:0x561e76bf2000. ASTC emulation:on CPU decoding:off. Protected memory:off
+INFO         | Destroyed VkDevice:0x561e75464010
+INFO         | Destroyed VkInstance:0x561e85221800 for application:'maplibre-native' engine:'maplibre-native'.
+ERROR        | Failed to find ColorBuffer: 637
+ERROR        | Failed to bind to texture: invalid color buffer.
+INFO         | Destroyed VkDevice:0x561e86e26010
+INFO         | Destroyed VkInstance:0x561e76bf2000 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Destroyed VkDevice:0x561e77094010
+INFO         | Destroyed VkInstance:0x561e162b1000 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkInstance:0x561e3f552000 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkDevice:0x561e8ff5e010 for application:'maplibre-native' instance:0x561e3f552000. ASTC emulation:on CPU decoding:off. Protected memory:off
+INFO         | Created VkInstance:0x561e6af2e800 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkDevice:0x561e41f12010 for application:'maplibre-native' instance:0x561e6af2e800. ASTC emulation:on CPU decoding:off. Protected memory:off
+INFO         | Destroyed VkDevice:0x561e8ff5e010
+INFO         | Destroyed VkInstance:0x561e3f552000 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Destroyed VkDevice:0x561e41f12010
+INFO         | Destroyed VkInstance:0x561e6af2e800 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkInstance:0x561e6b11e800 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkDevice:0x561e87682010 for application:'maplibre-native' instance:0x561e6b11e800. ASTC emulation:on CPU decoding:off. Protected memory:off
+INFO         | Destroyed VkDevice:0x561e87682010
+INFO         | Destroyed VkInstance:0x561e6b11e800 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkInstance:0x561e460ea800 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkDevice:0x561e7c55e010 for application:'maplibre-native' instance:0x561e460ea800. ASTC emulation:on CPU decoding:off. Protected memory:off
+INFO         | Destroyed VkDevice:0x561e7c55e010
+INFO         | Destroyed VkInstance:0x561e460ea800 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkInstance:0x561e24f57000 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkDevice:0x561e396be010 for application:'maplibre-native' instance:0x561e24f57000. ASTC emulation:on CPU decoding:off. Protected memory:off
