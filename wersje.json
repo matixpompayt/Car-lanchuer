@@ -1,0 +1,78 @@
+{
+ "car": {
+  "stable": {
+   "wersja": "2.1",
+   "tag": "v2.1-b100235",
+   "mostek": "a02f24f23d44",
+   "kod": 1000026,
+   "pliki": {
+    "arm64-v8a": {
+     "plik": "car-stable-2.1-1000026-arm64-v8a.apk",
+     "rozmiar": 52418510,
+     "sha256": "225a65653f2d2ef66af92b1c511406899d572d61f0be93e7bf970e9f0a97d4b2"
+    },
+    "x86_64": {
+     "plik": "car-stable-2.1-1000026-x86_64.apk",
+     "rozmiar": 54169655,
+     "sha256": "f1136bc39aac54044c14de3d097ebe519607b81db22b5d4b86f293aaa3a7f8c4"
+    }
+   }
+  },
+  "beta": {
+   "wersja": "2.2-beta.2",
+   "tag": "v2.2-beta.2-b100237",
+   "mostek": "a02f24f23d44",
+   "kod": 1000027,
+   "pliki": {
+    "arm64-v8a": {
+     "plik": "car-beta-2.2-beta.2-1000027-arm64-v8a.apk",
+     "rozmiar": 52445642,
+     "sha256": "117aecc8324af75ad929f8541622fb72b2dcd6471971a22114456d2c4630cf4b"
+    },
+    "x86_64": {
+     "plik": "car-beta-2.2-beta.2-1000027-x86_64.apk",
+     "rozmiar": 54196795,
+     "sha256": "c6cf6464fedbe969f17d354f63d6403e89bb1da2c952e83b427323aab94c4ba5"
+    }
+   }
+  }
+ },
+ "phone": {
+  "stable": {
+   "wersja": "2.1",
+   "tag": "v2.1-b100148",
+   "mostek": "a02f24f23d44",
+   "kod": 1000026,
+   "pliki": {
+    "arm64-v8a": {
+     "plik": "phone-stable-2.1-1000026-arm64-v8a.apk",
+     "rozmiar": 17242838,
+     "sha256": "535a4f4c8b04790764e57f0e40dfd1cee117f4c29b567c038fb408dfab46374b"
+    },
+    "x86_64": {
+     "plik": "phone-stable-2.1-1000026-x86_64.apk",
+     "rozmiar": 19000779,
+     "sha256": "41d8395def5e7e52630891ebc7630eac2bc6e9d8a2b93de39049dcbaa5d8f3d7"
+    }
+   }
+  },
+  "beta": {
+   "wersja": "2.2-beta.2",
+   "tag": "v2.2-beta.2-b100150",
+   "mostek": "a02f24f23d44",
+   "kod": 1000027,
+   "pliki": {
+    "arm64-v8a": {
+     "plik": "phone-beta-2.2-beta.2-1000027-arm64-v8a.apk",
+     "rozmiar": 17282838,
+     "sha256": "a73cce6aa3a03cbe78a4e06d73ef90367243b0395c2af5060c80dc60557da380"
+    },
+    "x86_64": {
+     "plik": "phone-beta-2.2-beta.2-1000027-x86_64.apk",
+     "rozmiar": 19040795,
+     "sha256": "a60f82d191ea72e8b18567c93cf989f44946e82068b36b06f980bb284b9b22b9"
+    }
+   }
+  }
+ }
+}
