@@ -1,9 +1,10 @@
-Naprawiona instalacja CAR OS i Connect w emulatorze na telefonie:
+Całkowite wyłączanie emulatora:
 
-- Otwiera się zwykły instalator Androida, tak samo jak przy aktualizacji CAR OS Connect.
-- Pobrana paczka zostaje w pamięci. Powtórka instalacji nie pobiera jej od nowa.
-- Zerwane pobieranie wznawia się samo od miejsca, w którym stanęło.
-- Lista wersji jest wbudowana, a gdy coś nie wyjdzie, emulator pokazuje powód i inne sposoby instalacji.
+- Przycisk zasilania u góry ekranu. „Wyłącz wszystko” zamyka CAR OS, CAR OS Connect i sam emulator, także w tle: usługi, powiadomienia, zadania i alarmy. Na komputerze zamyka się też Android i program.
+- „Tylko CAR OS i Connect” wyłącza same aplikacje, emulator zostaje. Dotknięcie ekranu włącza je z powrotem.
+- Zamknięcie emulatora z listy ostatnich aplikacji też wyłącza CAR OS i Connect.
+- Ustawienia i parowanie zostają.
+- Jest CAR OS 2.1 i Connect 2.1 oraz beta 2.2-beta.1.
 
 Telefon (Android 10 lub nowszy): CarOS-Emulator-telefon.apk
 Windows 10/11: CarOS-Emulator-komputer.exe (resztę pobiera sam)

@@ -56,6 +56,30 @@ class MainActivity : ComponentActivity() {
     var pc = false
     private var followNav = false
 
+    /** Okienko z wyłączaniem. */
+    var askOff by mutableStateOf(false)
+    /** Trwa zamykanie wszystkiego. */
+    var leaving by mutableStateOf(false)
+
+    /** Wyłącza CAR OS i Connect całkowicie, emulator zostaje. */
+    fun appsOff() { askOff = false; setDrive(false); radio.stop(); phone.stop() }
+
+    /** Wyłącza wszystko: CAR OS, Connect i sam emulator, a na komputerze także Androida. */
+    fun quit() {
+        if (leaving) return
+        leaving = true; appsOff(); elm.stop()
+        val h = android.os.Handler(mainLooper)
+        h.postDelayed({
+            // wersje sprzed tej zmiany nie zamykają się same: resztę sprząta system
+            val am = getSystemService(android.app.ActivityManager::class.java)
+            Kind.entries.forEach { k -> Channel.entries.forEach { c -> try { am.killBackgroundProcesses(k.base + c.suffix) } catch (_: Exception) {} } }
+            // program na Windows czeka na ten plik i zamyka Androida
+            prefs.getString("sesja", null)?.let { s -> try { java.io.File(getExternalFilesDir(null), "wylacz-$s").writeText("1") } catch (_: Exception) {} }
+            finishAndRemoveTask()
+            h.postDelayed({ android.os.Process.killProcess(android.os.Process.myPid()) }, 800)
+        }, Device.GONE)
+    }
+
     fun device(s: Shown) = if (s == Shown.PHONE) phone else radio
 
     fun toggle(s: Shown) {
@@ -77,6 +101,7 @@ class MainActivity : ComponentActivity() {
             systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
         }
+        try { getExternalFilesDir(null)?.listFiles { f -> f.name.startsWith("wylacz-") }?.forEach { it.delete() } } catch (_: Exception) {}
         Apps.init(this)
         prefs.getString("ekrany", null)?.split(',')?.mapNotNull { n -> Shown.entries.firstOrNull { it.name == n } }?.toSet()?.takeIf { it.isNotEmpty() }?.let { shown = it }
         section = if (resources.configuration.screenWidthDp >= 900) Section.ROUTE else null
@@ -124,6 +149,7 @@ class MainActivity : ComponentActivity() {
 
     /** Włącza widoczne ekrany, których aplikacje są zainstalowane. */
     fun startShown() {
+        if (leaving) return
         if (Apps.has(Kind.CAR) && (Shown.RADIO in shown || Shown.CLUSTER in shown)) radio.start()
         if (Apps.has(Kind.PHONE) && Shown.PHONE in shown) phone.start()
     }
@@ -132,6 +158,8 @@ class MainActivity : ComponentActivity() {
 
     /** Próby na GitHubie ustawiają układ poleceniem: ekrany i otwarty panel. */
     private fun test(i: Intent) {
+        i.getStringExtra("sesja")?.let { prefs.edit().putString("sesja", it).apply() }
+        if (i.getBooleanExtra("wylacz", false)) quit()
         i.getStringExtra("ekrany")?.let { t -> shown = t.split(',').mapNotNull { n -> Shown.entries.firstOrNull { it.name == n } }.toSet(); focus = null; startShown() }
         i.getStringExtra("panel")?.let { t -> section = Section.entries.firstOrNull { it.name == t } }
         i.getStringExtra("kanal")?.let { t -> Channel.entries.firstOrNull { it.key == t }?.let { c -> Kind.entries.forEach { Apps.choose(it, c) } } }
@@ -203,7 +231,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() { super.onResume(); Apps.resumed(); Apps.check(self = !pc); listOf(radio, phone).forEach { if (it.running) it.send(13) } }
 
-    override fun onDestroy() { radio.stop(); phone.stop(); super.onDestroy() }
+    override fun onDestroy() { radio.stop(); phone.stop(); elm.stop(); super.onDestroy() }
 
     /** Klawiatura komputera pisze na ekranie, którego dotknięto ostatnio. */
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {

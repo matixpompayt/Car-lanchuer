@@ -40,7 +40,7 @@ static class Program
             Console.WriteLine(e.Run(e.EmuExe, "-version", 60));
             Console.WriteLine(e.Run(e.EmuExe, "-list-avds", 60));
             Console.WriteLine("ACCEL: " + e.Run(e.EmuExe, "-accel-check", 60));
-            if (File.Exists(Path.Combine(e.Apps, "wersja.txt"))) { e.Gpu = "swiftshader_indirect"; e.Local = true; e.Start(); Console.WriteLine("URUCHOMIONY"); Thread.Sleep(100000); e.Shot("out\\pc-emulator.png"); e.Stop(); }
+            if (File.Exists(Path.Combine(e.Apps, "wersja.txt"))) { e.Gpu = "swiftshader_indirect"; e.Local = true; e.Start(); Console.WriteLine("URUCHOMIONY"); Thread.Sleep(100000); e.Shot("out\\pc-emulator.png"); if (!e.TestOff()) return 1; }
             return 0;
         }
         catch (Exception x) { Console.WriteLine("BŁĄD " + x); return 1; }
@@ -328,10 +328,42 @@ class Core
         Open();
     }
 
+    // znak tego uruchomienia: po nim program rozpoznaje „Wyłącz wszystko” naciśnięte w emulatorze
+    readonly string session = Guid.NewGuid().ToString("N").Substring(0, 12);
+
     public void Open()
     {
-        A("shell am start -n pl.mati.caros.emulator/.MainActivity --ez pc true" + (Gpu == "host" ? "" : " --ez auto true"));
+        A("shell am start -n pl.mati.caros.emulator/.MainActivity --ez pc true --es sesja " + session + (Gpu == "host" ? "" : " --ez auto true"));
         say("Działa. Emulator jest w osobnym oknie", 100);
+    }
+
+    /// Czeka, aż w emulatorze ktoś naciśnie „Wyłącz wszystko”. False: Android zamknął się inaczej.
+    public bool WaitOff()
+    {
+        var f = "/sdcard/Android/data/pl.mati.caros.emulator/files/wylacz-" + session;
+        while (Emu != null && !Emu.HasExited)
+        {
+            if (A("shell \"while [ ! -f " + f + " ]; do sleep 1; done; echo WYLACZ\"", 1000000).Contains("WYLACZ")) return true;
+            Thread.Sleep(3000);
+        }
+        return false;
+    }
+
+    // próba na GitHubie: „Wyłącz wszystko” zamyka obie aplikacje, emulator i Androida
+    public bool TestOff()
+    {
+        bool seen = false;
+        var t = new Thread(delegate() { seen = WaitOff(); }) { IsBackground = true }; t.Start();
+        Thread.Sleep(3000);
+        A("shell am start -n pl.mati.caros.emulator/.MainActivity --ez wylacz true");
+        t.Join(60000);
+        Console.WriteLine("WYLACZ: " + seen);
+        Thread.Sleep(3000);
+        var left = A("shell pidof pl.mati.carlauncher.emu pl.mati.carosconnect.emu pl.mati.caros.emulator");
+        Console.WriteLine("ZOSTALO: [" + left + "]");
+        Stop();
+        Console.WriteLine("ANDROID ZAMKNIETY: " + Emu.HasExited);
+        return seen && left == "" && Emu.HasExited;
     }
 
     // zrzut całego ekranu Androida (próba na GitHubie)
@@ -405,7 +437,7 @@ class Main : Form
                 {
                     var free = new DriveInfo(Path.GetPathRoot(core.Dir)).AvailableFreeSpace >> 30;
                     if (!core.Installed && free < 12) throw new UserError("Za mało miejsca na dysku: wolne " + free + " GB, potrzeba 12 GB.");
-                    core.Prepare(); core.Start();
+                    core.Prepare(); core.Start(); Watch();
                 }
             }
             catch (UserError x) { err = x.Message; }
@@ -423,6 +455,12 @@ class Main : Form
             }
             catch { }
         }) { IsBackground = true }.Start();
+    }
+
+    /// „Wyłącz wszystko” w emulatorze zamyka też Androida i ten program.
+    void Watch()
+    {
+        new Thread(delegate() { try { if (core.WaitOff() && !closing) BeginInvoke((Action)Close); } catch { } }) { IsBackground = true }.Start();
     }
 
     void OnClose(object s, FormClosingEventArgs e)

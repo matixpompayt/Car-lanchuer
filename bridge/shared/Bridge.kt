@@ -2,11 +2,15 @@ package pl.mati.emu
 
 import android.app.Activity
 import android.app.Application
+import android.app.NotificationManager
 import android.app.Service
+import android.app.job.JobScheduler
+import android.content.ComponentName
 import android.content.ContentProvider
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ComponentInfo
 import android.content.pm.PackageManager
 import android.database.Cursor
 import android.hardware.display.DisplayManager
@@ -33,6 +37,69 @@ import android.view.inspector.WindowInspector
 import android.view.inputmethod.EditorInfo
 import java.io.File
 
+/**
+ * Pełne wyłączenie aplikacji: usługi, powiadomienia, zadania i alarmy w tle, na końcu sam proces.
+ * Dane, ustawienia i parowanie zostają. Wszystko wraca, gdy emulator znowu włączy ekran.
+ */
+object Off {
+    private val h = Handler(Looper.getMainLooper())
+    private lateinit var ctx: Context
+    private var step = 0
+    @Volatile var going = false; private set
+
+    private val run = object : Runnable {
+        override fun run() {
+            if (step == 0) background(false)
+            val left = stopServices()
+            // zatrzymana jazda potrafi jeszcze włączyć czuwanie, dlatego kilka podejść
+            if (++step < 3 || (left > 0 && step < 8)) { h.postDelayed(this, 250); return }
+            try { ctx.getSystemService(NotificationManager::class.java).cancelAll() } catch (_: Exception) {}
+            android.util.Log.i("EMU", "off ${ctx.packageName}")
+            kill()
+        }
+    }
+
+    fun kill() = android.os.Process.killProcess(android.os.Process.myPid())
+
+    fun start(c: Context) { ctx = c.applicationContext; going = true; step = 0; h.removeCallbacks(run); h.postDelayed(run, 200) }
+
+    fun cancel(c: Context) { ctx = c.applicationContext; going = false; h.removeCallbacks(run); background(true) }
+
+    /** System obudził aplikację (alarm, widżet, start telefonu), a emulator jest wyłączony: zamyka się sama. */
+    fun guard(c: Context) {
+        h.postDelayed({ if (!BridgeService.alive && !going) { if (Screens.windows > 0) guard(c) else start(c) } }, 20_000)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun stopServices(): Int = try {
+        val l = ctx.getSystemService(android.app.ActivityManager::class.java).getRunningServices(100).filter { it.service.packageName == ctx.packageName && it.started }
+        l.forEach { try { ctx.stopService(Intent().setComponent(it.service)) } catch (_: Exception) {} }
+        l.size
+    } catch (_: Exception) { 0 }
+
+    /** Odbiorniki (alarmy, start telefonu, Bluetooth auta) oraz dostęp do powiadomień i ułatwienia dostępu działają tylko przy włączonym emulatorze. */
+    @Suppress("DEPRECATION")
+    private fun background(on: Boolean) {
+        try {
+            val pm = ctx.packageManager
+            val p = pm.getPackageInfo(ctx.packageName, PackageManager.GET_RECEIVERS or PackageManager.GET_SERVICES or PackageManager.GET_META_DATA or PackageManager.MATCH_DISABLED_COMPONENTS)
+            val system = setOf("android.permission.BIND_NOTIFICATION_LISTENER_SERVICE", "android.permission.BIND_ACCESSIBILITY_SERVICE")
+            val list: List<ComponentInfo> = p.receivers.orEmpty().filter { it.name.startsWith("pl.mati.") && it.metaData?.containsKey("android.appwidget.provider") != true } +
+                p.services.orEmpty().filter { it.permission in system }
+            val want = if (on) PackageManager.COMPONENT_ENABLED_STATE_DEFAULT else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+            for (i in list) {
+                val n = ComponentName(ctx, i.name)
+                if (pm.getComponentEnabledSetting(n) != want) pm.setComponentEnabledSetting(n, want, PackageManager.DONT_KILL_APP)
+            }
+        } catch (e: Exception) { android.util.Log.w("EMU", "background $on: $e") }
+        // zadania okresowe WorkManager sam odtworzy przy następnym starcie
+        if (!on) try {
+            val js = ctx.getSystemService(JobScheduler::class.java)
+            if (Build.VERSION.SDK_INT >= 34) js.cancelInAllNamespaces() else js.cancelAll()
+        } catch (_: Exception) {}
+    }
+}
+
 /** Start razem z procesem: dziennik awarii, przełącznik internetu, lista ekranów aplikacji. */
 class EmuInit : ContentProvider() {
     override fun onCreate(): Boolean {
@@ -41,11 +108,13 @@ class EmuInit : ContentProvider() {
         val file = File(ctx.filesDir, "emu_crash.txt")
         val prev = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
+            if (Off.going) Off.kill()
             try { file.writeText("Wątek: ${t.name}\n" + android.util.Log.getStackTraceString(e)) } catch (_: Throwable) {}
             prev?.uncaughtException(t, e)
         }
         if (Build.VERSION.SDK_INT >= 30) Thread { nativeCrash(ctx, file) }.start()
         (ctx.applicationContext as? Application)?.registerActivityLifecycleCallbacks(Screens)
+        Off.guard(ctx)
         return true
     }
     /** Awaria w bibliotece natywnej (np. mapa) albo zawieszenie: opis od systemu, bo zwykły dziennik ich nie łapie. */
@@ -144,10 +213,12 @@ object Screens : Application.ActivityLifecycleCallbacks {
 
     override fun onActivityCreated(a: Activity, b: Bundle?) {}
     override fun onActivityDestroyed(a: Activity) { if (a === main) { main = null } }
-    override fun onActivityStarted(a: Activity) {}
+    /** Ile okien aplikacji jest otwartych, także poza emulatorem (np. udostępnianie z Map). */
+    var windows = 0; private set
+    override fun onActivityStarted(a: Activity) { windows++ }
     override fun onActivityResumed(a: Activity) {}
     override fun onActivityPaused(a: Activity) {}
-    override fun onActivityStopped(a: Activity) {}
+    override fun onActivityStopped(a: Activity) { windows-- }
     override fun onActivitySaveInstanceState(a: Activity, b: Bundle) {}
 }
 
@@ -196,6 +267,8 @@ class BridgeService : Service() {
         const val STATE = 6; const val STOP = 7; const val WIPE = 8; const val PAIR = 9; const val PAYLOAD = 10; const val ROUTE = 11; const val POWER = 12; const val RESUME = 13; const val SKIP = 14; const val CLUSTER = 15
         const val INFO = 100; const val READY = 101; const val EDIT = 102
         var startError: String? = null
+        /** Emulator jest połączony. */
+        @Volatile var alive = false
     }
 
     private val messenger = Messenger(object : Handler(Looper.getMainLooper()) {
@@ -204,9 +277,10 @@ class BridgeService : Service() {
         }
     })
 
-    override fun onBind(i: Intent?): IBinder = messenger.binder
+    override fun onBind(i: Intent?): IBinder { alive = true; Off.cancel(this); return messenger.binder }
 
-    override fun onUnbind(i: Intent?): Boolean { shutdown(); return false }
+    // emulator wyłączył ten ekran albo sam się zamknął: aplikacja nie zostaje w tle
+    override fun onUnbind(i: Intent?): Boolean { alive = false; shutdown(); Off.start(this); return false }
 
     private fun shutdown() {
         Screens.close()

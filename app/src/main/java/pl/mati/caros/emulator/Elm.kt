@@ -15,7 +15,7 @@ class Elm(private val e: Engine) {
     fun start() {
         if (server != null) return
         thread(name = "elm", isDaemon = true) {
-            while (true) {
+            while (!off) {
                 try {
                     val s = ServerSocket(35000, 1, InetAddress.getByName("127.0.0.1")); server = s
                     while (true) {
@@ -25,11 +25,14 @@ class Elm(private val e: Engine) {
                         thread(isDaemon = true) { try { talk(c) } catch (_: Exception) {} finally { try { c.close() } catch (_: Exception) {} } }
                     }
                 } catch (_: Exception) {
-                    Thread.sleep(3000)
+                    if (!off) Thread.sleep(3000)
                 }
             }
         }
     }
+
+    @Volatile private var off = false
+    fun stop() { off = true; drop(); try { server?.close() } catch (_: Exception) {} }
 
     /** Wyjęty adapter: połączenie znika w środku rozmowy. */
     fun drop() { try { client?.close() } catch (_: Exception) {} }

@@ -149,6 +149,7 @@ private fun AppsPanel(a: MainActivity) {
     Choice(listOf(1280 to "1280×720", 1024 to "1024×600"), a.radio.w, Modifier.fillMaxWidth()) { size(a, it) }
     Choice(listOf(1920 to "1920×1080", 2000 to "2000×1200"), a.radio.w, Modifier.fillMaxWidth()) { size(a, it) }
     Head("Emulator ${BuildConfig.VERSION_NAME}")
+    Btn("Wyłącz emulator", icon = R.drawable.i_power_settings_new, modifier = Modifier.fillMaxWidth()) { a.askOff = true }
     Apps.emulator?.let { u ->
         Apps.emulatorProgress?.let { p -> T("Pobieram ${u.version}, ${(p * 100).toInt()}%", 14, C.Dim) }
             ?: Btn("Zaktualizuj emulator do ${u.version}", Look.MAIN, R.drawable.i_download, Modifier.fillMaxWidth()) { Apps.installEmulator() }

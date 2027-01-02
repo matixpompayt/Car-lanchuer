@@ -26,10 +26,15 @@ sub("app/build.gradle.kts", [
     (f'else "{pkg}"', f'else "{pkg}" + System.getenv("EMU_SUFFIX")', 1),
     ("versionCode = (if (play) 200_000 else 100_000) + buildNumber", 'versionCode = 1_000_000 + System.getenv("EMU_RUN").toInt()', 1),
     ('listOf("arm64-v8a", "armeabi-v7a")', 'listOf(System.getenv("EMU_ABI"))', 1),
-    # na komputerze mapa przez Vulkan: sterownik OpenGL emulatora wysypuje się przy rysowaniu mapy
-    ('(if (emu) "org.maplibre.gl:android-sdk-vulkan:" else "org.maplibre.gl:android-sdk:") + if (play) project.property("maplibrePlay") else "11.5.2"',
-     'if (System.getenv("EMU_ABI") == "x86_64") "org.maplibre.gl:android-sdk-vulkan:11.13.5" else "org.maplibre.gl:android-sdk:11.5.2"', 1),
 ])
+
+# na komputerze mapa przez Vulkan: sterownik OpenGL emulatora wysypuje się przy rysowaniu mapy.
+# Cała linijka z biblioteką mapy jest podmieniana, więc zmiana jej zapisu w aplikacji niczego nie psuje.
+g = repo / "app/build.gradle.kts"
+t, n = re.subn(r'(?m)^(\s*)implementation\(.*org\.maplibre\.gl:android-sdk.*$',
+    r'\1implementation(if (System.getenv("EMU_ABI") == "x86_64") "org.maplibre.gl:android-sdk-vulkan:11.13.5" else "org.maplibre.gl:android-sdk:11.5.2")', g.read_text())
+if n != 1: sys.exit(f"::error::app/build.gradle.kts: biblioteka mapy ({n}×)")
+g.write_text(t)
 
 # okna dialogowe Compose na wyświetlaczu emulatora: DialogWrapper dostaje własne show()
 g = repo / "app/build.gradle.kts"

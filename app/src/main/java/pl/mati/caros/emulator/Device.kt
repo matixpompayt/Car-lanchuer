@@ -152,7 +152,7 @@ class Device(private val act: Activity, val title: String, pkg0: String, w0: Int
         if (p == pkg && !on) return
         val was = on
         stop(); pkg = p; version = ""
-        if (was) main.postDelayed({ start() }, 1200)
+        if (was) start()
     }
 
     private fun attach() {
@@ -181,9 +181,21 @@ class Device(private val act: Activity, val title: String, pkg0: String, w0: Int
 
     private fun unbind() { if (bound) try { act.unbindService(conn) } catch (_: Exception) {}; bound = false; srv = null }
 
-    fun start() { if (on) return; on = true; status = "łączenie"; bind() }
-    fun stop() { on = false; cluster = false; if (editing) keyboard(false); send(7); unbind(); running = false; launched = 0; status = "wyłączony" }
-    fun restart() { stop(); main.postDelayed({ start() }, 1500) }
+    private var stopped = 0L
+    /** Zaraz po wyłączeniu aplikacja jeszcze kończy proces, więc nowy start czeka, aż zniknie. */
+    fun start() {
+        if (on) return
+        on = true; status = "łączenie"
+        val wait = GONE - (android.os.SystemClock.elapsedRealtime() - stopped)
+        if (stopped > 0 && wait > 0) main.postDelayed({ if (on && !bound) bind() }, wait) else bind()
+    }
+    /** Wyłącza aplikację całkowicie: po rozłączeniu mostek zamyka jej usługi i proces. */
+    fun stop() {
+        if (on) stopped = android.os.SystemClock.elapsedRealtime()
+        on = false; cluster = false; if (editing) keyboard(false)
+        send(7); unbind(); running = false; launched = 0; status = "wyłączony"
+    }
+    fun restart() { stop(); start() }
     fun relaunch() { launched = 0; if (srv == null) { unbind(); bind() } else attach() }
     fun back() = send(4, Bundle().apply { putInt("code", android.view.KeyEvent.KEYCODE_BACK) })
     fun key(c: Int) = send(4, Bundle().apply { putInt("code", c) })
@@ -203,7 +215,11 @@ class Device(private val act: Activity, val title: String, pkg0: String, w0: Int
         attach()
     }
 
-    companion object { var last: Device? = null }
+    companion object {
+        var last: Device? = null
+        /** Tyle aplikacja potrzebuje, żeby po wyłączeniu zamknąć usługi i proces. */
+        const val GONE = 1500L
+    }
 }
 
 /** Licznik w aucie dostaje obraz radia i rozciąga go na swój ekran. Rysuje tę samą teksturę drugi raz, bez kopiowania. */

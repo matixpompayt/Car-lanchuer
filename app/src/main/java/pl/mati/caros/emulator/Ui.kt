@@ -3,6 +3,7 @@ package pl.mati.caros.emulator
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,6 +31,10 @@ fun Ui(a: MainActivity) = MaterialTheme(darkColorScheme(primary = C.Accent, onPr
     val tick = Apps.tick
     val ready = remember(tick) { Kind.entries.all { Apps.has(it) } }
     Box(Modifier.fillMaxSize().background(C.Bench).systemBarsPadding().imePadding()) {
+        if (a.leaving) {
+            Column(Modifier.fillMaxSize(), Arrangement.spacedBy(14.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) { Glyph(R.drawable.i_power_settings_new, C.Dim, 40.dp); T("Wyłączam CAR OS i Connect", 18) }
+            return@Box
+        }
         if (!ready && a.radio.on.not() && a.phone.on.not()) { First(a); return@Box }
         val cfg = LocalConfiguration.current
         val side = cfg.screenWidthDp > cfg.screenHeightDp; val low = side && cfg.screenHeightDp < 520; val big = side && !low
@@ -49,6 +54,8 @@ fun Ui(a: MainActivity) = MaterialTheme(darkColorScheme(primary = C.Accent, onPr
                     Shown.entries.forEach { x -> IconBtn(x.icon, x.label, 42.dp, if (x in a.shown) C.Accent else C.Dim) { a.toggle(x) } }
                     Box(Modifier.width(42.dp).padding(vertical = 4.dp).height(1.dp).background(C.Edge))
                     Section.entries.forEach { x -> IconBtn(x.icon, x.label, 42.dp, if (x == s) C.Accent else C.Ink) { a.section = if (x == s) null else x } }
+                    Box(Modifier.width(42.dp).padding(vertical = 4.dp).height(1.dp).background(C.Edge))
+                    IconBtn(R.drawable.i_power_settings_new, "Wyłącz emulator", 42.dp, C.Hot) { a.askOff = true }
                 }
             }
             big -> Column(Modifier.fillMaxSize()) {
@@ -75,19 +82,38 @@ fun Ui(a: MainActivity) = MaterialTheme(darkColorScheme(primary = C.Accent, onPr
     }
     }
     listOf(a.radio to "CAR OS", a.phone to "CAR OS Connect").forEach { (d, n) -> d.crash?.let { Crash(a, d, n, it) } }
+    if (a.askOff) Off(a)
 }
 
 /** Które ekrany stoją na stole. Licznik pojawia się dopiero po włączeniu. */
 @Composable
-private fun Screens(a: MainActivity) = Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-    listOf(Shown.RADIO, Shown.PHONE, Shown.CLUSTER).forEach { s ->
-        val on = s in a.shown
-        Row(
-            Modifier.clip(RoundedCornerShape(11.dp)).background(if (on) C.Panel else Color.Transparent).clickable(role = Role.Checkbox, onClickLabel = if (on) "Ukryj" else "Pokaż") { a.toggle(s) }.padding(horizontal = 12.dp, vertical = 9.dp),
-            Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
-        ) { Glyph(s.icon, if (on) C.Accent else C.Dim, 20.dp); T(s.label, 15, if (on) C.Ink else C.Dim, FontWeight.Medium, lines = 1) }
+private fun Screens(a: MainActivity) = Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+    Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        listOf(Shown.RADIO, Shown.PHONE, Shown.CLUSTER).forEach { s ->
+            val on = s in a.shown
+            Row(
+                Modifier.clip(RoundedCornerShape(11.dp)).background(if (on) C.Panel else Color.Transparent).clickable(role = Role.Checkbox, onClickLabel = if (on) "Ukryj" else "Pokaż") { a.toggle(s) }.padding(horizontal = 12.dp, vertical = 9.dp),
+                Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
+            ) { Glyph(s.icon, if (on) C.Accent else C.Dim, 20.dp); T(s.label, 15, if (on) C.Ink else C.Dim, FontWeight.Medium, lines = 1) }
+        }
     }
+    IconBtn(R.drawable.i_power_settings_new, "Wyłącz emulator", 44.dp, C.Hot) { a.askOff = true }
 }
+
+/** Całkowite wyłączenie. Druga możliwość zostawia sam emulator. */
+@Composable
+private fun Off(a: MainActivity) = AlertDialog(
+    { a.askOff = false }, containerColor = C.Panel,
+    title = { T("Wyłączyć emulator?", 20, w = FontWeight.SemiBold) },
+    text = {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            T("CAR OS i CAR OS Connect zamkną się całkowicie, także w tle. Ustawienia i parowanie zostają." + if (a.pc) " Zamknie się też okno Androida." else "", 15, C.Dim)
+            Btn("Wyłącz wszystko", Look.HOT, R.drawable.i_power_settings_new, Modifier.fillMaxWidth()) { a.askOff = false; a.quit() }
+            if (a.radio.on || a.phone.on) Btn("Tylko CAR OS i Connect", modifier = Modifier.fillMaxWidth()) { a.appsOff() }
+        }
+    },
+    confirmButton = { Btn("Anuluj") { a.askOff = false } },
+)
 
 @Composable
 private fun Tab(s: Section, on: Boolean, m: Modifier, click: () -> Unit) = Column(

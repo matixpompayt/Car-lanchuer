@@ -21,7 +21,7 @@ adb shell settings put system screen_off_timeout 1800000; adb shell setprop pers
 adb shell settings put global policy_control 'immersive.full=*'; adb shell settings put secure immersive_mode_confirmations confirmed
 inst() { for n in 1 2 3; do adb install -r -g $1 | tee /tmp/i | grep Success && return; cat /tmp/i; sleep 8; done; }
 # dotknięcie przycisku po napisie
-tapt() { adb shell uiautomator dump /sdcard/u.xml > /dev/null; local b=$(adb shell cat /sdcard/u.xml | tr '>' '\n' | grep -E "text=\"($1)" | head -1 | grep -oE 'bounds="[^"]*"' | grep -oE '[0-9]+' | tr '\n' ' '); [ -n "$b" ] || { echo "brak: $1" >> $S/pierwsze.txt; return 1; }; set -- $b; adb shell input tap $((($1+$3)/2)) $((($2+$4)/2)); }
+tapt() { adb shell uiautomator dump /sdcard/u.xml > /dev/null; local b=$(adb shell cat /sdcard/u.xml | tr '>' '\n' | grep -E "(text|content-desc)=\"($1)" | head -1 | grep -oE 'bounds="[^"]*"' | grep -oE '[0-9]+' | tr '\n' ' '); [ -n "$b" ] || { echo "brak: $1" >> $S/pierwsze.txt; return 1; }; set -- $b; adb shell input tap $((($1+$3)/2)) $((($2+$4)/2)); }
 pic() { adb exec-out screencap -p > $S/$1.png; }
 # pierwsze uruchomienie na telefonie: bez internetu, potem pobranie i instalacja obu aplikacji palcem
 inst emulator/app-release.apk; adb shell appops set $EMU REQUEST_INSTALL_PACKAGES allow
@@ -72,6 +72,25 @@ adb shell wm size 2400x1080; sleep 8; am --es panel CAR; cap 17-poziom
 adb shell wm size reset; adb shell wm density reset; sleep 8
 adb shell input keyevent KEYCODE_HOME; sleep 5; am; sleep 3; cap 18-powrot
 adb logcat -d > /tmp/log.txt
+# całkowite wyłączenie: najpierw same aplikacje, potem wszystko; nic nie może zostać ani wrócić w tle
+OFF=$S/wylaczanie.txt; : > $OFF; rm -f /tmp/off-bad
+stan() { # stan OPIS CAR TEL EMU (1 = ma działać, 0 = ma być zamknięte)
+  echo "== $1" >> $OFF
+  for x in "$CAR $2" "$TEL $3" "$EMU $4"; do set -- $x; local p=$(adb shell pidof $1 | tr -d '\r'); echo "$1: [$p] oczekiwane $2" >> $OFF
+    { [ "$2" = 1 ] && [ -n "$p" ]; } || { [ "$2" = 0 ] && [ -z "$p" ]; } || { echo "  ŹLE" >> $OFF; touch /tmp/off-bad; }; done
+}
+tlo() { { echo "-- w tle"; adb shell dumpsys activity services $TEL | grep -c ServiceRecord; adb shell dumpsys activity services $CAR | grep -c ServiceRecord; adb shell dumpsys notification --noredact | grep -E "NotificationRecord.*(carlauncher|carosconnect).emu"; adb shell dumpsys jobscheduler | grep -E "^ *JOB .*(carlauncher|carosconnect).emu"; } >> $OFF 2>&1; }
+wcisnij() { for n in 1 2 3 4; do tapt "$1" && return; sleep 2; done; echo "  ŹLE: nie ma przycisku $1" >> $OFF; touch /tmp/off-bad; }
+adb logcat -c; am --es panel BRAK --es ekrany RADIO,PHONE; stan "przed" 1 1 1; tlo
+wcisnij "Wyłącz emulator"; sleep 3; pic 30-okienko; wcisnij "Tylko CAR OS"; sleep 7; stan "tylko aplikacje" 0 0 1; tlo; pic 31-same-aplikacje
+adb shell am broadcast -n $TEL/pl.mati.carosconnect.WorkReceiver > /dev/null; sleep 3; stan "alarm przy wyłączonym" 0 0 1
+adb shell am broadcast -n $TEL/pl.mati.carosconnect.CarWidget -a android.appwidget.action.APPWIDGET_UPDATE > /dev/null; sleep 4; stan "obudzony widżetem" 0 1 1; sleep 32; stan "widżet: po 36 s" 0 0 1
+r 640 360 1; t 540 1170 25; stan "włączone z powrotem dotknięciem" 1 1 1; pic 32-wlaczone
+adb shell am force-stop $EMU; sleep 7; stan "emulator zdjęty z ostatnich" 0 0 0
+am; sleep 25; stan "otwarty od nowa" 1 1 1; pic 33-otwarty
+wcisnij "Wyłącz emulator"; sleep 3; wcisnij "Wyłącz wszystko"; sleep 1; pic 34-wylaczam; sleep 7; stan "wszystko" 0 0 0; tlo; pic 35-po; sleep 50; stan "wszystko: po minucie" 0 0 0
+am; sleep 25; stan "po wszystkim otwarty" 1 1 1; pic 36-znowu
+adb logcat -d > /tmp/off.txt; grep -E " EMU |FATAL EXCEPTION|Fatal signal" /tmp/off.txt | tail -40 >> $OFF; grep -A30 "FATAL EXCEPTION" /tmp/off.txt | head -80 >> $OFF
 # instalowanie jednej aplikacji z emulatora (gdy lista wersji jest już na GitHubie)
 adb shell appops set $EMU REQUEST_INSTALL_PACKAGES allow
 adb uninstall $TEL; am --es panel APPS --es instaluj phone; sleep 25; adb exec-out screencap -p > $S/19-instalacja.png
@@ -88,7 +107,8 @@ grep -E " ($PIDS) " /tmp/log.txt | grep -E " [WEF] |EMU" | cut -c1-260 | head -4
 tail -40 /tmp/emu.log | cut -c1-250 > $S/emulator.txt
 cat $S/proba.txt $S/instalacja.txt; head -60 $S/crash.txt
 # wynik: wszystko ma przeżyć całą próbę bez ponownego startu
-bad=0
+cat $OFF; bad=0
+[ -e /tmp/off-bad ] && { echo "::error::Wyłączanie: coś zostało włączone albo nie wróciło (Android $API, $CH)"; bad=1; }
 for p in $CAR $TEL $EMU; do
   n=$(grep "^$p:" $S/proba.txt | sort -u | wc -l)
   [ "$n" = 1 ] && ! grep -q "^$p: *$" $S/proba.txt || { echo "::error::$p: aplikacja się zamknęła podczas próby (Android $API, $CH)"; bad=1; }
