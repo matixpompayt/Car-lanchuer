@@ -1,0 +1,7 @@
+01-02 11:11:54.869   550  1536 W UnsafeUtil: platform method missing - proto runtime falling back to safer methods: java.lang.NoSuchMethodException: sun.misc.Unsafe.copyMemory [class java.lang.Object, long, class java.lang.Object, long, long]
+01-02 11:11:55.639  4621  5063 W UnsafeUtil: platform method missing - proto runtime falling back to safer methods: java.lang.NoSuchMethodException: sun.misc.Unsafe.copyMemory [class java.lang.Object, long, class java.lang.Object, long, long]
+01-02 11:11:57.659   550  1605 I ActivityManager: Process com.google.android.gms (pid 1296) has died: fg  BTOP
+01-02 11:11:57.833   550   589 I ActivityManager: Process com.google.android.gms.persistent (pid 1155) has died: fg  BTOP
+01-02 11:11:58.324   550  3695 I ActivityManager: Process com.google.android.gm (pid 4238) has died: prev LAST
+01-02 11:12:01.137   550  1171 I ActivityManager: Process com.google.android.apps.maps:server_recovery_process (pid 5937) has died: cch+5 CEM 
+01-02 11:13:19.557  7667  7667 W UnsafeUtil: platform method missing - proto runtime falling back to safer methods: java.lang.NoSuchMethodException: sun.misc.Unsafe.copyMemory [class java.lang.Object, long, class java.lang.Object, long, long]

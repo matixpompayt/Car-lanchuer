@@ -1,0 +1,25 @@
+pierwsza instalacja, zapamiętana wersja:  <int name="cl_seen_code" value="200001" />  <string name="cl_seen_ver">2.2</string> 
+po zamknięciu:  <string name="cl_seen_ver">2.2</string>  <int name="cl_seen_code" value="200001" /> 
+ekrany gotowe, pid: 7880
+      1 Events injected: 3500
+total 4380
+drwxr-xr-x  2 runner runner    4096 Jan  2 11:18 .
+drwxrwxrwt 16 root   root      4096 Jan  2 11:18 ..
+-rw-r--r--  1 runner runner 4475132 Jan  1  1981 classes.dex
+klasy: 4351, skrócone nazwy: 4146 (95%)
+     89 org/maplibre/android
+     43 org/maplibre/geojson
+     24 androidx/compose/foundation
+     21 androidx/compose/ui
+      4 com/google/gson
+      3 pl/mati/carlauncher
+      3 androidx/core/app
+      2 androidx/core/graphics
+      2 android/support/v4
+      1 okhttp3/internal/publicsuffix
+      1 androidx/versionedparcelable/ParcelImpl
+      1 androidx/versionedparcelable/CustomVersionedParcelable
+      1 androidx/startup/InitializationProvider
+      1 androidx/profileinstaller/ProfileInstallerInitializer
+      1 androidx/profileinstaller/ProfileInstallReceiver
+-rw-r--r-- 1 runner runner 10309624 Jan  2 11:10 app/build/outputs/apk/release/app-release.apk
