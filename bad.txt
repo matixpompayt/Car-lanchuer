@@ -1,0 +1,10 @@
+01-02 11:11:07.084  1139  1139 I NearbyShared: java.lang.NoSuchMethodException: android.bluetooth.BluetoothAdapter.registerBluetoothConnectionCallback [interface java.util.concurrent.Executor, class android.bluetooth.BluetoothAdapter$BluetoothConnectionCallback]
+01-02 11:11:30.436  1139  1139 I NearbyShared: java.lang.NoSuchMethodException: android.bluetooth.BluetoothAdapter.registerBluetoothConnectionCallback [interface java.util.concurrent.Executor, class android.bluetooth.BluetoothAdapter$BluetoothConnectionCallback]
+01-02 11:11:32.299   547  1161 I ActivityManager: Process com.google.android.apps.maps:server_recovery_process (pid 5312) has died: cch+5 CEM 
+01-02 11:11:38.253   547  1560 W UnsafeUtil: platform method missing - proto runtime falling back to safer methods: java.lang.NoSuchMethodException: sun.misc.Unsafe.copyMemory [class java.lang.Object, long, class java.lang.Object, long, long]
+01-02 11:11:39.955  5070  5432 W UnsafeUtil: platform method missing - proto runtime falling back to safer methods: java.lang.NoSuchMethodException: sun.misc.Unsafe.copyMemory [class java.lang.Object, long, class java.lang.Object, long, long]
+01-02 11:11:40.738   547  1779 I ActivityManager: Process com.google.android.apps.maps:server_recovery_process (pid 5777) has died: cch+5 CEM 
+01-02 11:11:47.253   547  1040 I ActivityManager: Process com.google.android.gms (pid 1297) has died: fg  BFGS
+01-02 11:11:47.327   547  2676 I ActivityManager: Process com.google.android.gms.persistent (pid 1139) has died: fg  BFGS
+01-02 11:11:47.871   547  2444 I ActivityManager: Process com.google.android.gm (pid 4686) has died: cch+5 CEM 
+01-02 11:12:27.831  7096  7096 W UnsafeUtil: platform method missing - proto runtime falling back to safer methods: java.lang.NoSuchMethodException: sun.misc.Unsafe.copyMemory [class java.lang.Object, long, class java.lang.Object, long, long]

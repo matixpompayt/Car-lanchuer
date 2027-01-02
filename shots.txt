@@ -1,0 +1,18 @@
+01-02 11:11:14.749  3932  3950 I SHOTS   : start: State(kind=WIFI, ok=true, ssid=null) offline=false wifi=true karta=false
+01-02 11:11:18.187  3932  3950 I SHOTS   : pl-net-1-wifi 1920x1080
+01-02 11:11:24.836  3932  3950 I SHOTS   : sieć z limitem: State(kind=HOTSPOT, ok=true, ssid=null) offline=false wifi=true karta=false
+01-02 11:11:26.719  3932  3950 I SHOTS   : pl-net-2-hotspot 1920x1080
+01-02 11:11:29.819  3932  3950 I SHOTS   : pl-net-3-panel 1920x1080
+01-02 11:11:39.104  3932  3950 I SHOTS   : po 8 s bez sieci: State(kind=NONE, ok=false, ssid=null) offline=false wifi=false karta=false
+01-02 11:11:59.106  3932  3950 I SHOTS   : po 28 s bez sieci: State(kind=NONE, ok=false, ssid=null) offline=true wifi=false karta=true
+01-02 11:12:00.113  3932  3950 I SHOTS   : pl-net-4-brak 1920x1080
+01-02 11:12:03.215  3932  3950 I SHOTS   : pl-net-5-ustawienia 1920x1080
+01-02 11:12:07.726  3932  3950 I SHOTS   : sieć wróciła po 4 s: State(kind=HOTSPOT, ok=false, ssid=null) offline=true wifi=true karta=false
+01-02 11:12:10.728  3932  3950 I SHOTS   : po chwili: State(kind=HOTSPOT, ok=true, ssid=null) offline=false wifi=true karta=false
+01-02 11:12:12.118  3932  3950 I SHOTS   : pl-net 1920x1080
+01-02 11:12:26.944  6876  6909 I SHOTS   : en-wizard-1 1920x1080
+01-02 11:12:32.236  6876  6909 I SHOTS   : układy 1: krok 9, faza SETUP, motyw CLASSIC
+01-02 11:12:37.452  6876  6909 I SHOTS   : układy 2: krok 9, faza SETUP, motyw CLASSIC
+01-02 11:12:42.642  6876  6909 I SHOTS   : układy 3: krok 9, faza SETUP, motyw CLASSIC
+01-02 11:12:47.833  6876  6909 I SHOTS   : układy 4: krok 9, faza SETUP, motyw CLASSIC
+01-02 11:12:49.680  6876  6909 I SHOTS   : en-wizard 1920x1080
