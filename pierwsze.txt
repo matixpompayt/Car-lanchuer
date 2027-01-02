@@ -1,0 +1,6 @@
+brak: Cancel|CANCEL|Anuluj
+brak: Zainstaluj .*pobrane
+brak: Install|INSTALL|Update
+brak: Install|INSTALL|Update
+pl.mati.carlauncher.emubeta 
+pl.mati.carosconnect.emubeta 

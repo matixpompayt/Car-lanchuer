@@ -1,0 +1,68 @@
+== przed
+pl.mati.carlauncher.emubeta: [7187] oczekiwane 1
+pl.mati.carosconnect.emubeta: [7189] oczekiwane 1
+pl.mati.caros.emulator: [7154] oczekiwane 1
+-- w tle
+2
+1
+    NotificationRecord(0x0a5c7ec2: pkg=pl.mati.carosconnect.emubeta user=UserHandle{0} id=3 tag=null importance=3 key=0|pl.mati.carosconnect.emubeta|3|null|10147: Notification(channel=service shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x10 color=0x00000000 vis=PRIVATE))
+    NotificationRecord(0x09e2553c: pkg=pl.mati.carosconnect.emubeta user=UserHandle{0} id=1 tag=null importance=2 key=0|pl.mati.carosconnect.emubeta|1|null|10147: Notification(channel=drive shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x62 color=0x00000000 vis=PRIVATE))
+  JOB #u0a147/1: 5a8b2e5 pl.mati.carosconnect.emubeta/androidx.work.impl.background.systemjob.SystemJobService
+== tylko aplikacje
+pl.mati.carlauncher.emubeta: [] oczekiwane 0
+pl.mati.carosconnect.emubeta: [] oczekiwane 0
+pl.mati.caros.emulator: [7154] oczekiwane 1
+-- w tle
+0
+0
+== alarm przy wyłączonym
+pl.mati.carlauncher.emubeta: [] oczekiwane 0
+pl.mati.carosconnect.emubeta: [] oczekiwane 0
+pl.mati.caros.emulator: [7154] oczekiwane 1
+== obudzony widżetem
+pl.mati.carlauncher.emubeta: [] oczekiwane 0
+pl.mati.carosconnect.emubeta: [9214] oczekiwane 1
+pl.mati.caros.emulator: [7154] oczekiwane 1
+== widżet: po 18 s
+pl.mati.carlauncher.emubeta: [] oczekiwane 0
+pl.mati.carosconnect.emubeta: [] oczekiwane 0
+pl.mati.caros.emulator: [7154] oczekiwane 1
+== włączone z powrotem dotknięciem
+pl.mati.carlauncher.emubeta: [9264] oczekiwane 1
+pl.mati.carosconnect.emubeta: [9337] oczekiwane 1
+pl.mati.caros.emulator: [7154] oczekiwane 1
+== radio uruchomione od nowa
+pl.mati.carlauncher.emubeta: [9560] oczekiwane 1
+pl.mati.carosconnect.emubeta: [9337] oczekiwane 1
+pl.mati.caros.emulator: [7154] oczekiwane 1
+== emulator zdjęty z ostatnich
+pl.mati.carlauncher.emubeta: [] oczekiwane 0
+pl.mati.carosconnect.emubeta: [] oczekiwane 0
+pl.mati.caros.emulator: [] oczekiwane 0
+== otwarty od nowa
+pl.mati.carlauncher.emubeta: [9756] oczekiwane 1
+pl.mati.carosconnect.emubeta: [9760] oczekiwane 1
+pl.mati.caros.emulator: [9726] oczekiwane 1
+== wszystko
+pl.mati.carlauncher.emubeta: [] oczekiwane 0
+pl.mati.carosconnect.emubeta: [] oczekiwane 0
+pl.mati.caros.emulator: [] oczekiwane 0
+-- w tle
+0
+0
+== wszystko: po minucie
+pl.mati.carlauncher.emubeta: [] oczekiwane 0
+pl.mati.carosconnect.emubeta: [] oczekiwane 0
+pl.mati.caros.emulator: [] oczekiwane 0
+== po wszystkim otwarty
+pl.mati.carlauncher.emubeta: [10164] oczekiwane 1
+pl.mati.carosconnect.emubeta: [10165] oczekiwane 1
+pl.mati.caros.emulator: [10135] oczekiwane 1
+01-02 16:37:32.513  7189  7189 I EMU     : off pl.mati.carosconnect.emubeta
+01-02 16:37:32.879  7187  7187 I EMU     : off pl.mati.carlauncher.emubeta
+01-02 16:37:49.714  9214  9214 I EMU     : off pl.mati.carosconnect.emubeta
+01-02 16:38:31.303  9264  9264 I EMU     : off pl.mati.carlauncher.emubeta
+01-02 16:38:51.471  9337  9337 I EMU     : off pl.mati.carosconnect.emubeta
+01-02 16:38:52.513  9560  9560 I EMU     : off pl.mati.carlauncher.emubeta
+01-02 16:39:38.533  9760  9760 I EMU     : off pl.mati.carosconnect.emubeta
+01-02 16:39:38.696  9756  9756 I EMU     : off pl.mati.carlauncher.emubeta

@@ -1,0 +1,2 @@
+01-02 16:36:18.107   556  1608 I ActivityManager: Process com.google.android.apps.messaging (pid 3006) has died: cch+55 CEM 
+01-02 16:36:26.693   556  3316 I ActivityManager: Process com.google.android.apps.photos (pid 4024) has died: cch+15 CEM 

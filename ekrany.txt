@@ -1,0 +1,6 @@
+Display #0 (activities from top to bottom):
+    mResumedActivity: ActivityRecord{dc37ba u0 pl.mati.caros.emulator/.MainActivity t23}
+      * Hist #0: ActivityRecord{dc37ba u0 pl.mati.caros.emulator/.MainActivity t23}
+      * Hist #0: ActivityRecord{8d7cda4 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t11}
+      * Hist #0: ActivityRecord{6dedd78 u0 pl.mati.carlauncher.emubeta/pl.mati.emu.StartActivity t24}
+Display #9 (activities from top to bottom):

@@ -1,0 +1,40 @@
+INFO         | Created VkInstance:0x558ca848c000 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkDevice:0x558ceae6c010 for application:'maplibre-native' instance:0x558ca848c000. ASTC emulation:on CPU decoding:off. Protected memory:off
+INFO         | Destroyed VkDevice:0x558ced9ae010
+INFO         | Destroyed VkInstance:0x558cc4651000 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Destroyed VkDevice:0x558cf8618010
+INFO         | Destroyed VkInstance:0x558d02a50000 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkInstance:0x558cf869b000 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkDevice:0x558cf8618010 for application:'maplibre-native' instance:0x558cf869b000. ASTC emulation:on CPU decoding:off. Protected memory:off
+INFO         | Destroyed VkDevice:0x558cf8618010
+INFO         | Destroyed VkInstance:0x558cf869b000 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Destroyed VkDevice:0x558ceae6c010
+INFO         | Destroyed VkInstance:0x558ca848c000 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkInstance:0x558c8dcde800 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkDevice:0x558ce1f4e010 for application:'maplibre-native' instance:0x558c8dcde800. ASTC emulation:on CPU decoding:off. Protected memory:off
+INFO         | Created VkInstance:0x558cda937800 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkDevice:0x558cf8618010 for application:'maplibre-native' instance:0x558cda937800. ASTC emulation:on CPU decoding:off. Protected memory:off
+INFO         | Destroyed VkDevice:0x558ce1f4e010
+INFO         | Destroyed VkInstance:0x558c8dcde800 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Destroyed VkDevice:0x558cf8618010
+INFO         | Destroyed VkInstance:0x558cda937800 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkInstance:0x558c8fe68800 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkDevice:0x558cee2bc010 for application:'maplibre-native' instance:0x558c8fe68800. ASTC emulation:on CPU decoding:off. Protected memory:off
+INFO         | Destroyed VkDevice:0x558cee2bc010
+INFO         | Destroyed VkInstance:0x558c8fe68800 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkInstance:0x558c98c19000 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkDevice:0x558cecbbe010 for application:'maplibre-native' instance:0x558c98c19000. ASTC emulation:on CPU decoding:off. Protected memory:off
+INFO         | Created VkInstance:0x558cf869c800 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkDevice:0x558cee2bc010 for application:'maplibre-native' instance:0x558cf869c800. ASTC emulation:on CPU decoding:off. Protected memory:off
+INFO         | Destroyed VkDevice:0x558cecbbe010
+INFO         | Destroyed VkInstance:0x558c98c19000 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Destroyed VkDevice:0x558cee2bc010
+INFO         | Destroyed VkInstance:0x558cf869c800 for application:'maplibre-native' engine:'maplibre-native'.
+ERROR        | Failed to find ColorBuffer: 728
+ERROR        | Failed to bind to texture: invalid color buffer.
+INFO         | Created VkInstance:0x558c98c19000 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkDevice:0x558d02bbe010 for application:'maplibre-native' instance:0x558c98c19000. ASTC emulation:on CPU decoding:off. Protected memory:off
+INFO         | Destroyed VkDevice:0x558d02bbe010
+INFO         | Destroyed VkInstance:0x558c98c19000 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkInstance:0x558c97045000 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkDevice:0x558cde542010 for application:'maplibre-native' instance:0x558c97045000. ASTC emulation:on CPU decoding:off. Protected memory:off
