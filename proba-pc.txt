@@ -1,0 +1,37 @@
+Narzędzia: sprawdzam plik
+Narzędzia: rozpakowuję
+Silnik emulatora: sprawdzam plik
+Silnik emulatora: rozpakowuję
+System Android: sprawdzam plik
+System Android: rozpakowuję
+Android emulator version 37.3.10.0 (build_id 16970787) (CL:N/A)
+Copyright (C) 2006-2024 The Android Open Source Project and many others.
+This program is a derivative of the QEMU CPU emulator (www.qemu.org).
+
+  This software is licensed under the terms of the GNU General Public
+  License version 2, as published by the Free Software Foundation, and
+  may be copied, distributed, and modified under those terms.
+
+  This program is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU General Public License for more details.
+
+INFO         | Android emulator version 37.3.10.0 (build_id 16970787) (CL:N/A)
+INFO         | Graphics backend: gfxstream
+caros
+ACCEL: accel:
+0
+WHPX(10.0.26100) is installed and usable.
+accel
+Uruchamiam Androida (pierwszy raz trwa kilka minut)
+Instaluję aplikacje: caros.apk
+Instaluję aplikacje: connect.apk
+Instaluję aplikacje: emulator.apk
+URUCHOMIONY
+/data/local/tmp/s.png: 1 file pulled, 0 skipped. 11.5 MB/s (356653 bytes in 0.030s)
+5016 5101 5103
+WYLACZ: True
+ZOSTALO po 1 s: []
+Zamykam Androida
+ANDROID ZAMKNIETY: True
