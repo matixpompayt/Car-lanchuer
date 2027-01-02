@@ -32,8 +32,17 @@ import java.net.URL
  *  - instaluje i aktualizuje go z GitHuba (Ustawienia → Samochód → Dodatki).
  */
 object Adas {
-    const val PKG = "pl.mati.caros.adas"
-    private const val SERVICE = "$PKG.AdasService"
+    /** ADAS z GitHuba (radio, aktualizacje przez CAR OS) albo z Google Play (inna nazwa pakietu, inny podpis) */
+    const val PKG_GITHUB = "pl.mati.caros.adas"
+    const val PKG_PLAY = "com.caros.adas"
+    private val PKGS = listOf(PKG_GITHUB, PKG_PLAY)
+    /** pakiet zainstalowanego ADAS (gdy oba – ten z GitHuba) */
+    @Volatile var PKG = PKG_GITHUB
+        private set
+    /** klasa usługi jest taka sama w obu wersjach */
+    private const val SERVICE = "pl.mati.caros.adas.AdasService"
+    /** zainstalowany ADAS jest z Google Play – aktualizuje go sklep, nie CAR OS */
+    val fromPlay: Boolean get() = PKG == PKG_PLAY && installed.value != null
     private const val REPO = "matixpompayt/Caros-adas"
     private const val STATE_ACTION = "pl.mati.caros.adas.STATE"
     private const val TRIPS_ACTION = "pl.mati.caros.adas.TRIPS"
@@ -255,7 +264,7 @@ object Adas {
         }
         ContextCompat.registerReceiver(app, object : BroadcastReceiver() {
             override fun onReceive(c: Context, i: Intent) {
-                if (i.data?.schemeSpecificPart != PKG) return
+                if (i.data?.schemeSpecificPart !in PKGS) return
                 refreshInstalled()
                 if (i.action == Intent.ACTION_PACKAGE_REMOVED) state.value = null
                 if (upd.value is Upd.Ready) upd.value = Upd.UpToDate
@@ -297,14 +306,16 @@ object Adas {
 
     fun refreshInstalled() {
         if (BuildConfig.PLAY) return
-        installed.value = try {
-            val pi = app.packageManager.getPackageInfo(PKG, 0)
+        for (p in PKGS) {
+            val pi = try { app.packageManager.getPackageInfo(p, 0) } catch (_: Exception) { null } ?: continue
+            PKG = p
             installedCode = if (Build.VERSION.SDK_INT >= 28) pi.longVersionCode else @Suppress("DEPRECATION") pi.versionCode.toLong()
-            pi.versionName ?: "?"
-        } catch (_: Exception) {
-            installedCode = 0
-            null
+            installed.value = pi.versionName ?: "?"
+            return
         }
+        PKG = PKG_GITHUB
+        installedCode = 0
+        installed.value = null
     }
 
     // ------------------------------------------------------------------ sterowanie
@@ -377,6 +388,8 @@ object Adas {
 
     fun check(silent: Boolean = false) {
         if (BuildConfig.PLAY || upd.value is Upd.Downloading) return
+        // ADAS ze Sklepu Play ma inny podpis – APK z GitHuba by się na niego nie zainstalował
+        if (fromPlay) { if (!silent) upd.value = Upd.Error("ADAS z Google Play – aktualizacje przez Sklep Play"); return }
         job?.cancel()
         job = scope.launch {
             if (!silent) upd.value = Upd.Checking

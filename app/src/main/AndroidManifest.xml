@@ -35,6 +35,7 @@
     <queries>
         <!-- dodatek CAR OS ADAS -->
         <package android:name="pl.mati.caros.adas" />
+        <package android:name="com.caros.adas" />
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>
