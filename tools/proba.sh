@@ -86,6 +86,7 @@ wcisnij "Wyłącz emulator"; sleep 3; pic 30-okienko; wcisnij "Tylko CAR OS"; sl
 adb shell am broadcast -n $TEL/pl.mati.carosconnect.WorkReceiver > /dev/null; sleep 3; stan "alarm przy wyłączonym" 0 0 1
 adb shell am broadcast -n $TEL/pl.mati.carosconnect.CarWidget -a android.appwidget.action.APPWIDGET_UPDATE > /dev/null; sleep 4; stan "obudzony widżetem" 0 1 1; sleep 14; stan "widżet: po 18 s" 0 0 1
 r 640 360 1; t 540 1170 25; stan "włączone z powrotem dotknięciem" 1 1 1; pic 32-wlaczone
+P1=$(adb shell pidof $CAR); wcisnij "Uruchom od nowa"; sleep 20; stan "radio uruchomione od nowa" 1 1 1; [ "$P1" != "$(adb shell pidof $CAR)" ] || { echo "  ŹLE: ten sam proces" >> $OFF; touch /tmp/off-bad; }
 adb shell am force-stop $EMU; sleep 7; stan "emulator zdjęty z ostatnich" 0 0 0
 am; sleep 25; stan "otwarty od nowa" 1 1 1; pic 33-otwarty
 wcisnij "Wyłącz emulator"; sleep 3; wcisnij "Wyłącz wszystko"; sleep 1; pic 34-wylaczam; sleep 7; stan "wszystko" 0 0 0; tlo; pic 35-po; sleep 50; stan "wszystko: po minucie" 0 0 0
