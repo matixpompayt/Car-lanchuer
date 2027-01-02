@@ -1,0 +1,10 @@
+Display #0 (activities from top to bottom):
+    * Hist  #1: ActivityRecord{233604732 u0 com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity t27}
+    * Hist  #0: ActivityRecord{92417175 u0 pl.mati.carosconnect.emu/pl.mati.emu.StartActivity t27}
+    * Hist  #1: ActivityRecord{207004690 u0 com.google.android.packageinstaller/com.android.packageinstaller.InstallSuccess t26}
+    * Hist  #0: ActivityRecord{27245766 u0 com.google.android.packageinstaller/com.android.packageinstaller.DeleteStagedFileOnResult t26}
+    * Hist  #0: ActivityRecord{38494483 u0 pl.mati.caros.emulator/.MainActivity t23}
+      * Hist  #1: ActivityRecord{169517546 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t6}
+    * Hist  #0: ActivityRecord{61691800 u0 pl.mati.carlauncher.emu/pl.mati.emu.StartActivity t24}
+Display #12 (activities from top to bottom):
+Display #13 (activities from top to bottom):

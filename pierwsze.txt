@@ -1,0 +1,2 @@
+pl.mati.carlauncher.emu     versionName=2.1
+pl.mati.carosconnect.emu     versionName=2.1

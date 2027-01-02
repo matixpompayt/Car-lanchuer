@@ -1,0 +1,40 @@
+INFO         | Created VkDevice:0x558341df4010 for application:'maplibre-native' instance:0x55832dd70000. ASTC emulation:on CPU decoding:off. Protected memory:off
+INFO         | Destroyed VkDevice:0x55836b7fe010
+INFO         | Destroyed VkInstance:0x55833a97a000 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Destroyed VkDevice:0x55834d358010
+INFO         | Destroyed VkInstance:0x558324f64000 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkInstance:0x55833a97e800 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkDevice:0x558335f5e010 for application:'maplibre-native' instance:0x55833a97e800. ASTC emulation:on CPU decoding:off. Protected memory:off
+INFO         | Destroyed VkDevice:0x55836a1a0010
+INFO         | Destroyed VkInstance:0x55834c50b000 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Destroyed VkDevice:0x558341df4010
+INFO         | Destroyed VkInstance:0x55832dd70000 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Destroyed VkDevice:0x558335f5e010
+INFO         | Destroyed VkInstance:0x55833a97e800 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkInstance:0x5583286d6800 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkDevice:0x558340aa8010 for application:'maplibre-native' instance:0x5583286d6800. ASTC emulation:on CPU decoding:off. Protected memory:off
+INFO         | Created VkInstance:0x558338553800 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkDevice:0x55833a498010 for application:'maplibre-native' instance:0x558338553800. ASTC emulation:on CPU decoding:off. Protected memory:off
+INFO         | Destroyed VkDevice:0x558340aa8010
+INFO         | Destroyed VkInstance:0x5583286d6800 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Destroyed VkDevice:0x55833a498010
+INFO         | Destroyed VkInstance:0x558338553800 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkInstance:0x55832508e000 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkDevice:0x558374c64010 for application:'maplibre-native' instance:0x55832508e000. ASTC emulation:on CPU decoding:off. Protected memory:off
+INFO         | Destroyed VkDevice:0x558374c64010
+INFO         | Destroyed VkInstance:0x55832508e000 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkInstance:0x55836aafd800 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkDevice:0x558325984010 for application:'maplibre-native' instance:0x55836aafd800. ASTC emulation:on CPU decoding:off. Protected memory:off
+INFO         | Destroyed VkDevice:0x558325984010
+INFO         | Destroyed VkInstance:0x55836aafd800 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkInstance:0x5583286d6800 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkDevice:0x558325984010 for application:'maplibre-native' instance:0x5583286d6800. ASTC emulation:on CPU decoding:off. Protected memory:off
+INFO         | Destroyed VkDevice:0x558325984010
+INFO         | Destroyed VkInstance:0x5583286d6800 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkInstance:0x55834c4db800 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkDevice:0x55832d244010 for application:'maplibre-native' instance:0x55834c4db800. ASTC emulation:on CPU decoding:off. Protected memory:off
+INFO         | Destroyed VkDevice:0x55832d244010
+INFO         | Destroyed VkInstance:0x55834c4db800 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkInstance:0x558339f9d000 for application:'maplibre-native' engine:'maplibre-native'.
+INFO         | Created VkDevice:0x5583408f6010 for application:'maplibre-native' instance:0x558339f9d000. ASTC emulation:on CPU decoding:off. Protected memory:off
+ERROR        | bad color buffer handle 1429

@@ -1,0 +1,22 @@
+ACTIVITY MANAGER PROCESS EXIT INFO (dumpsys activity exit-info)
+Last Timestamp of Persistence Into Persistent Storage: 2027-01-02 15:40:54.268
+  package: pl.mati.carlauncher.emu
+    Historical Process Exit for uid=10219
+        ApplicationExitInfo #0:
+          timestamp=2027-01-02 15:39:23.859 pid=8164 realUid=10219 packageUid=10219 definingUid=10219 user=0
+          process=pl.mati.carlauncher.emu reason=2 (SIGNALED) subreason=0 (UNKNOWN) status=9
+          importance=400 pss=0.00 rss=0.00 description=null state=empty trace=null
+        ApplicationExitInfo #1:
+          timestamp=2027-01-02 15:38:38.231 pid=8001 realUid=10219 packageUid=10219 definingUid=10219 user=0
+          process=pl.mati.carlauncher.emu reason=2 (SIGNALED) subreason=0 (UNKNOWN) status=9
+          importance=400 pss=0.00 rss=0.00 description=null state=empty trace=null
+        ApplicationExitInfo #2:
+          timestamp=2027-01-02 15:38:16.165 pid=7767 realUid=10219 packageUid=10219 definingUid=10219 user=0
+          process=pl.mati.carlauncher.emu reason=2 (SIGNALED) subreason=0 (UNKNOWN) status=9
+          importance=400 pss=0.00 rss=0.00 description=null state=empty trace=null
+        ApplicationExitInfo #3:
+          timestamp=2027-01-02 15:37:17.284 pid=5849 realUid=10219 packageUid=10219 definingUid=10219 user=0
+          process=pl.mati.carlauncher.emu reason=2 (SIGNALED) subreason=0 (UNKNOWN) status=9
+          importance=400 pss=0.00 rss=0.00 description=null state=empty trace=null
+ACTIVITY MANAGER PROCESS EXIT INFO (dumpsys activity exit-info)
+Last Timestamp of Persistence Into Persistent Storage: 2027-01-02 15:40:54.268
