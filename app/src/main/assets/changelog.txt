@@ -2,7 +2,7 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
-## next
+## 2.2-beta.2 · 2027-01-02
 Poprawka wyłączania się aplikacji w kreatorze ¦ Fixed a crash in the setup wizard
 - Zmiana układu ekranu głównego w kreatorze nie wyłącza już CAR OS ¦ Changing the home screen layout in the wizard no longer crashes CAR OS
 
