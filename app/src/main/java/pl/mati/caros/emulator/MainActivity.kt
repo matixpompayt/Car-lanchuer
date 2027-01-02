@@ -69,7 +69,10 @@ class MainActivity : ComponentActivity() {
         if (leaving) return
         leaving = true; appsOff(); elm.stop()
         val h = android.os.Handler(mainLooper)
-        h.postDelayed({
+        lifecycleScope.launch {
+            val limit = android.os.SystemClock.elapsedRealtime() + Device.LIMIT
+            delay(700)
+            while (!(radio.gone && phone.gone) && android.os.SystemClock.elapsedRealtime() < limit) delay(100)
             // wersje sprzed tej zmiany nie zamykają się same: resztę sprząta system
             val am = getSystemService(android.app.ActivityManager::class.java)
             Kind.entries.forEach { k -> Channel.entries.forEach { c -> try { am.killBackgroundProcesses(k.base + c.suffix) } catch (_: Exception) {} } }
@@ -77,7 +80,7 @@ class MainActivity : ComponentActivity() {
             prefs.getString("sesja", null)?.let { s -> try { java.io.File(getExternalFilesDir(null), "wylacz-$s").writeText("1") } catch (_: Exception) {} }
             finishAndRemoveTask()
             h.postDelayed({ android.os.Process.killProcess(android.os.Process.myPid()) }, 800)
-        }, Device.GONE)
+        }
     }
 
     fun device(s: Shown) = if (s == Shown.PHONE) phone else radio

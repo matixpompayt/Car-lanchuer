@@ -76,7 +76,7 @@ class Device(private val act: Activity, val title: String, pkg0: String, w0: Int
     })
 
     private val conn = object : ServiceConnection {
-        override fun onServiceConnected(n: ComponentName?, b: IBinder?) { srv = Messenger(b); attach() }
+        override fun onServiceConnected(n: ComponentName?, b: IBinder?) { link = b; srv = Messenger(b); attach() }
         override fun onServiceDisconnected(n: ComponentName?) {
             srv = null; running = false; launched = 0
             if (on) {
@@ -183,17 +183,22 @@ class Device(private val act: Activity, val title: String, pkg0: String, w0: Int
 
     private fun unbind() { if (bound) try { act.unbindService(conn) } catch (_: Exception) {}; bound = false; srv = null }
 
-    private var stopped = 0L
-    /** Zaraz po wyłączeniu aplikacja jeszcze kończy proces, więc nowy start czeka, aż zniknie. */
+    private var link: IBinder? = null
+    private var old: IBinder? = null
+    /** Proces wyłączonej aplikacji już się zakończył. */
+    val gone get() = old?.isBinderAlive != true
+
+    /** Zaraz po wyłączeniu aplikacja jeszcze zamyka usługi, więc nowy start czeka, aż jej proces zniknie. */
     fun start() {
         if (on) return
         on = true; status = "łączenie"
-        val wait = GONE - (android.os.SystemClock.elapsedRealtime() - stopped)
-        if (stopped > 0 && wait > 0) main.postDelayed({ if (on && !bound) bind() }, wait) else bind()
+        val limit = android.os.SystemClock.elapsedRealtime() + LIMIT
+        fun go() { if (on && !bound) { if (gone || android.os.SystemClock.elapsedRealtime() > limit) bind() else main.postDelayed({ go() }, 150) } }
+        go()
     }
     /** Wyłącza aplikację całkowicie: po rozłączeniu mostek zamyka jej usługi i proces. */
     fun stop() {
-        if (on) stopped = android.os.SystemClock.elapsedRealtime()
+        if (on) old = link
         on = false; cluster = false; if (editing) keyboard(false)
         send(7); unbind(); running = false; launched = 0; status = "wyłączony"
     }
@@ -219,8 +224,8 @@ class Device(private val act: Activity, val title: String, pkg0: String, w0: Int
 
     companion object {
         var last: Device? = null
-        /** Tyle aplikacja potrzebuje, żeby po wyłączeniu zamknąć usługi i proces. */
-        const val GONE = 1500L
+        /** Najdłuższe czekanie, aż wyłączona aplikacja zakończy proces. */
+        const val LIMIT = 4000L
     }
 }
 
