@@ -53,6 +53,8 @@ class Device(private val act: Activity, val title: String, pkg0: String, w0: Int
 
     private val inbox = Messenger(object : Handler(Looper.getMainLooper()) {
         override fun handleMessage(m: Message) {
+            // spóźniona odpowiedź z wyłączanej aplikacji nie może jej pokazać jako działającej
+            if (!on) return
             val b = m.data
             when (m.what) {
                 101 -> if (!b.getBoolean("running")) launch()

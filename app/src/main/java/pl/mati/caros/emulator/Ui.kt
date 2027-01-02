@@ -103,7 +103,7 @@ private fun Screens(a: MainActivity) = Row(Modifier.fillMaxWidth().padding(start
 /** Całkowite wyłączenie. Druga możliwość zostawia sam emulator. */
 @Composable
 private fun Off(a: MainActivity) = AlertDialog(
-    { a.askOff = false }, containerColor = C.Panel,
+    { a.askOff = false }, containerColor = C.Panel, tonalElevation = 0.dp,
     title = { T("Wyłączyć emulator?", 20, w = FontWeight.SemiBold) },
     text = {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -162,7 +162,7 @@ private fun First(a: MainActivity) {
 
 @Composable
 private fun Crash(a: MainActivity, d: Device, name: String, text: String) = AlertDialog(
-    { d.crash = null }, containerColor = C.Panel,
+    { d.crash = null }, containerColor = C.Panel, tonalElevation = 0.dp,
     title = { T("$name się wyłączył", 20, w = FontWeight.SemiBold) },
     text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { T("Emulator uruchamia aplikację od nowa. Opis błędu:", 15, C.Dim); Text(text, Modifier.heightIn(max = 300.dp).clip(RoundedCornerShape(10.dp)).background(C.Bench).verticalScroll(rememberScrollState()).padding(12.dp), C.Ink, 11.sp, fontFamily = FontFamily.Monospace) } },
     confirmButton = { Btn("Wyślij opis", Look.MAIN) { a.share("$name ${d.version}\n$text") } },

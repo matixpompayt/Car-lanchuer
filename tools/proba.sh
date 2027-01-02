@@ -81,10 +81,10 @@ stan() { # stan OPIS CAR TEL EMU (1 = ma działać, 0 = ma być zamknięte)
 }
 tlo() { { echo "-- w tle"; adb shell dumpsys activity services $TEL | grep -c ServiceRecord; adb shell dumpsys activity services $CAR | grep -c ServiceRecord; adb shell dumpsys notification --noredact | grep -E "NotificationRecord.*(carlauncher|carosconnect).emu"; adb shell dumpsys jobscheduler | grep -E "^ *JOB .*(carlauncher|carosconnect).emu"; } >> $OFF 2>&1; }
 wcisnij() { for n in 1 2 3 4; do tapt "$1" && return; sleep 2; done; echo "  ŹLE: nie ma przycisku $1" >> $OFF; touch /tmp/off-bad; }
-adb logcat -c; am --es panel BRAK --es ekrany RADIO,PHONE; stan "przed" 1 1 1; tlo
+am --es panel BRAK --es ekrany RADIO,PHONE; stan "przed" 1 1 1; tlo
 wcisnij "Wyłącz emulator"; sleep 3; pic 30-okienko; wcisnij "Tylko CAR OS"; sleep 7; stan "tylko aplikacje" 0 0 1; tlo; pic 31-same-aplikacje
 adb shell am broadcast -n $TEL/pl.mati.carosconnect.WorkReceiver > /dev/null; sleep 3; stan "alarm przy wyłączonym" 0 0 1
-adb shell am broadcast -n $TEL/pl.mati.carosconnect.CarWidget -a android.appwidget.action.APPWIDGET_UPDATE > /dev/null; sleep 4; stan "obudzony widżetem" 0 1 1; sleep 32; stan "widżet: po 36 s" 0 0 1
+adb shell am broadcast -n $TEL/pl.mati.carosconnect.CarWidget -a android.appwidget.action.APPWIDGET_UPDATE > /dev/null; sleep 4; stan "obudzony widżetem" 0 1 1; sleep 14; stan "widżet: po 18 s" 0 0 1
 r 640 360 1; t 540 1170 25; stan "włączone z powrotem dotknięciem" 1 1 1; pic 32-wlaczone
 adb shell am force-stop $EMU; sleep 7; stan "emulator zdjęty z ostatnich" 0 0 0
 am; sleep 25; stan "otwarty od nowa" 1 1 1; pic 33-otwarty

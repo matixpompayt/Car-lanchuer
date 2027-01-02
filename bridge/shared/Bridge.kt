@@ -45,6 +45,7 @@ object Off {
     private val h = Handler(Looper.getMainLooper())
     private lateinit var ctx: Context
     private var step = 0
+    @Volatile private var turn = 0
     @Volatile var going = false; private set
 
     private val run = object : Runnable {
@@ -61,13 +62,18 @@ object Off {
 
     fun kill() = android.os.Process.killProcess(android.os.Process.myPid())
 
-    fun start(c: Context) { ctx = c.applicationContext; going = true; step = 0; h.removeCallbacks(run); h.postDelayed(run, 200) }
+    fun start(c: Context) {
+        ctx = c.applicationContext; going = true; step = 0; h.removeCallbacks(run); h.postDelayed(run, 200)
+        // gdyby główny wątek utknął (np. na zamykaniu mapy), proces i tak się kończy
+        val t = ++turn
+        Thread { SystemClock.sleep(3000); if (going && t == turn) { android.util.Log.i("EMU", "off po czasie"); kill() } }.apply { isDaemon = true }.start()
+    }
 
-    fun cancel(c: Context) { ctx = c.applicationContext; going = false; h.removeCallbacks(run); background(true) }
+    fun cancel(c: Context) { ctx = c.applicationContext; going = false; turn++; h.removeCallbacks(run); background(true) }
 
-    /** System obudził aplikację (alarm, widżet, start telefonu), a emulator jest wyłączony: zamyka się sama. */
+    /** System obudził aplikację (alarm, widżet, start telefonu), a emulator jest wyłączony: zamyka się sama, zanim system ją zamrozi (ok. 10 s). */
     fun guard(c: Context) {
-        h.postDelayed({ if (!BridgeService.alive && !going) { if (Screens.windows > 0) guard(c) else start(c) } }, 20_000)
+        h.postDelayed({ if (!BridgeService.alive && !going) { if (Screens.windows > 0) guard(c) else start(c) } }, 7_000)
     }
 
     @Suppress("DEPRECATION")
@@ -280,7 +286,7 @@ class BridgeService : Service() {
     override fun onBind(i: Intent?): IBinder { alive = true; Off.cancel(this); return messenger.binder }
 
     // emulator wyłączył ten ekran albo sam się zamknął: aplikacja nie zostaje w tle
-    override fun onUnbind(i: Intent?): Boolean { alive = false; shutdown(); Off.start(this); return false }
+    override fun onUnbind(i: Intent?): Boolean { alive = false; Off.start(this); shutdown(); return false }
 
     private fun shutdown() {
         Screens.close()

@@ -358,9 +358,13 @@ class Core
         A("shell am start -n pl.mati.caros.emulator/.MainActivity --ez wylacz true");
         t.Join(60000);
         Console.WriteLine("WYLACZ: " + seen);
-        Thread.Sleep(3000);
-        var left = A("shell pidof pl.mati.carlauncher.emu pl.mati.carosconnect.emu pl.mati.caros.emulator");
-        Console.WriteLine("ZOSTALO: [" + left + "]");
+        string left = "?";
+        for (int n = 0; n < 12 && left != ""; n++)
+        {
+            Thread.Sleep(1000);
+            left = A("shell ps -A -o PID,NAME | grep pl.mati").Trim();
+            Console.WriteLine("ZOSTALO po " + (n + 1) + " s: [" + left + "]");
+        }
         Stop();
         Console.WriteLine("ANDROID ZAMKNIETY: " + Emu.HasExited);
         return seen && left == "" && Emu.HasExited;
