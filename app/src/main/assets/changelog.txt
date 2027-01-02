@@ -2,6 +2,10 @@
 # "## next" = wersja w przygotowaniu: GitHub Actions przy budowaniu wstawia numer wersji i datę.
 # Pierwsza linia pod nagłówkiem = tytuł, linie z "- " = punkty.
 
+## next
+Poprawka wyłączania się aplikacji w kreatorze ¦ Fixed a crash in the setup wizard
+- Zmiana układu ekranu głównego w kreatorze nie wyłącza już CAR OS ¦ Changing the home screen layout in the wizard no longer crashes CAR OS
+
 ## 2.2-beta.1 · 2027-01-02
 Internet z hotspotu telefonu bez wyciągania go z kieszeni ¦ Internet from your phone's hotspot without taking it out of your pocket
 - CAR OS Connect 2.2 sam włącza hotspot w telefonie, gdy ten połączy się z radiem ¦ CAR OS Connect 2.2 turns on your phone's hotspot by itself when it connects to the head unit

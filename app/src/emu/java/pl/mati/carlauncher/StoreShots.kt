@@ -452,6 +452,24 @@ class StoreShots {
         drive = false
     }
 
+    /** Kreator, wybór układu ekranu: przełączanie układów nie może wyłączyć aplikacji (sprężysta animacja makiety). */
+    @Test fun wizard() {
+        val lang = InstrumentationRegistry.getArguments().getString("lang") ?: "pl"
+        begin(lang); Prefs.mapEngine.value = "osm"; line = listOf(52.20560 to 21.01750, 52.2135 to 21.0293); parked = true
+        launch()
+        ui { Prefs.animations.value = true; Prefs.uiTheme.value = "classic"; UiState.openSetup(9) }
+        shot("$lang-wizard-1", 3000)
+        for (k in 1..4) {
+            ui { Prefs.setHomeShowMedia(false) }; Thread.sleep(1200)
+            ui { Prefs.setHomeShowMedia(true) }; Thread.sleep(1200)
+            ui { Prefs.setHomeShowMap(false) }; Thread.sleep(1200)
+            ui { Prefs.setHomeShowMap(true); Prefs.setHomeSwap(k % 2 == 1) }; Thread.sleep(1200)
+            say("układy $k: krok ${UiState.setupStep.value}, faza ${UiState.phase.value}, motyw ${pl.mati.carlauncher.ui.CarColors.theme.home}")
+        }
+        shot("$lang-wizard", 500)
+        drive = false
+    }
+
     /** Skąd jest internet: Wi-Fi, hotspot (sieć z limitem), brak sieci i karta „Wi-Fi wyłączone”. */
     @Test fun net() {
         val lang = InstrumentationRegistry.getArguments().getString("lang") ?: "pl"

@@ -693,7 +693,8 @@ private fun HomeMini(l: HomeLayout, tiles: Int, modifier: Modifier) {
         val th = h * (0.38f + 0.62f * (1f - media))
         if (media > 0.02f) {
             drawRoundRect(card, Offset(rx, g), Size(rw, (h - th - g).coerceAtLeast(0f)), r)
-            drawCircle(accent.copy(alpha = media), size.height * 0.07f, Offset(rx + rw / 2, g + (h - th - g) / 2))
+            // sprężyna przestrzeliwuje ponad 1, a kolor przyjmuje tylko 0..1
+            drawCircle(accent.copy(alpha = media.coerceIn(0f, 1f)), size.height * 0.07f, Offset(rx + rw / 2, g + (h - th - g) / 2))
         }
         val n = tiles.coerceIn(1, 8)
         val cols = if (n > 4 || n == 4) (n + 1) / 2 else n
